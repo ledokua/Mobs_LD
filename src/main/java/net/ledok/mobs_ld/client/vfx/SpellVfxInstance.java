@@ -3,10 +3,12 @@ package net.ledok.mobs_ld.client.vfx;
 import net.ledok.mobs_ld.network.SpellVfxKind;
 import net.ledok.mobs_ld.network.SpellVfxPayload;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Live client-side state of one procedural 3D spell effect received via {@link SpellVfxPayload}.
@@ -693,6 +695,151 @@ final class SpellVfxInstance {
                         level.addParticle(i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CLOUD,
                                 x, y + 1.2, z,
                                 Math.cos(theta) * spd, 0.08 + rand.nextDouble() * 0.12, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case KRAMPUS_BIRCH_SNAP -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double d = rand.nextDouble() * length;
+                    double s = (rand.nextDouble() - 0.5) * width;
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + fx * d + rx * s, y + 0.12, z + fz * d + rz * s,
+                            0.0, 0.04, 0.0);
+                } else if (justImpacted) {
+                    var birch = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BIRCH_LOG.defaultBlockState());
+                    var leaves = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BIRCH_LEAVES.defaultBlockState());
+                    level.addParticle(ParticleTypes.SWEEP_ATTACK, x + fx * (length * 0.55), y + 1.25, z + fz * (length * 0.55),
+                            0.0, 0.0, 0.0);
+                    for (int i = 0; i < 16; i++) {
+                        double d = rand.nextDouble() * length;
+                        double s = (rand.nextDouble() - 0.5) * width;
+                        level.addParticle(i % 2 == 0 ? birch : leaves,
+                                x + fx * d + rx * s, y + 0.4 + rand.nextDouble() * 0.9, z + fz * d + rz * s,
+                                fx * 0.18, 0.12 + rand.nextDouble() * 0.12, fz * 0.18);
+                    }
+                }
+            }
+            case KRAMPUS_BELL_DROP -> {
+                if (inWindup && (ageTicks % 3) == 0) {
+                    level.addParticle(ParticleTypes.NOTE, x + (rand.nextDouble() - 0.5) * 0.9,
+                            y + 1.8 + rand.nextDouble() * 1.2, z + (rand.nextDouble() - 0.5) * 0.9,
+                            0.12, 0.0, 0.0);
+                } else if (justImpacted) {
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    var gold = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState());
+                    for (int i = 0; i < 18; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.08 + rand.nextDouble() * 0.18;
+                        level.addParticle(i % 4 == 0 ? gold : snow,
+                                x + Math.cos(theta) * 0.4, y + 0.25, z + Math.sin(theta) * 0.4,
+                                Math.cos(theta) * spd, 0.14 + rand.nextDouble() * 0.14, Math.sin(theta) * spd);
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        double theta = i * (Math.PI * 0.5);
+                        level.addParticle(ParticleTypes.NOTE, x + Math.cos(theta) * 0.9, y + 1.1, z + Math.sin(theta) * 0.9,
+                                0.18 * i, 0.0, 0.0);
+                    }
+                }
+            }
+            case KRAMPUS_HOOF_KICK -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    level.addParticle(ParticleTypes.POOF, x + fx * 0.7 + rx * (rand.nextDouble() - 0.5) * width * 0.6,
+                            y + 0.15, z + fz * 0.7 + rz * (rand.nextDouble() - 0.5) * width * 0.6,
+                            fx * 0.05, 0.03, fz * 0.05);
+                } else if (justImpacted) {
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    var stone = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState());
+                    for (int i = 0; i < 18; i++) {
+                        double d = 0.4 + rand.nextDouble() * (length * 0.75);
+                        double s = (rand.nextDouble() - 0.5) * width * 0.85;
+                        level.addParticle(i % 3 == 0 ? stone : snow,
+                                x + fx * d + rx * s, y + 0.35 + rand.nextDouble() * 0.7, z + fz * d + rz * s,
+                                fx * 0.24, 0.14 + rand.nextDouble() * 0.12, fz * 0.24);
+                    }
+                }
+            }
+            case KRAMPUS_SNOWPLOW -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double d = rand.nextDouble() * length;
+                    double side = (rand.nextBoolean() ? 0.5 : -0.5) * width;
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + fx * d + rx * side, y + 0.15,
+                            z + fz * d + rz * side, 0.0, 0.04, 0.0);
+                } else if (!inWindup && ap < 0.78F) {
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    double tip = length * Math.min(1.0F, ap * 1.45F);
+                    for (int i = 0; i < 5; i++) {
+                        double side = (i % 2 == 0 ? 1.0 : -1.0) * (width * 0.55);
+                        level.addParticle(i == 0 ? ParticleTypes.ITEM_SNOWBALL : snow,
+                                x + fx * tip + rx * side, y + 0.35 + rand.nextDouble() * 0.7, z + fz * tip + rz * side,
+                                rx * (side > 0 ? 0.18 : -0.18), 0.14 + rand.nextDouble() * 0.12, rz * (side > 0 ? 0.18 : -0.18));
+                    }
+                }
+            }
+            case KRAMPUS_COAL_TOSS -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double r = rand.nextDouble() * radius * 0.85;
+                    level.addParticle(ParticleTypes.SMOKE, x + Math.cos(theta) * r, y + 0.12, z + Math.sin(theta) * r,
+                            0.0, 0.04, 0.0);
+                } else if (justImpacted) {
+                    var coal = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COAL_BLOCK.defaultBlockState());
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    for (int i = 0; i < 20; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.08 + rand.nextDouble() * 0.18;
+                        level.addParticle(i % 3 == 0 ? snow : coal,
+                                x + Math.cos(theta) * 0.35, y + 0.25, z + Math.sin(theta) * 0.35,
+                                Math.cos(theta) * spd, 0.15 + rand.nextDouble() * 0.16, Math.sin(theta) * spd);
+                    }
+                    level.addParticle(ParticleTypes.POOF, x, y + 0.35, z, 0.0, 0.06, 0.0);
+                }
+            }
+            case KRAMPUS_CHAIN_LASH -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double d = rand.nextDouble() * length;
+                    level.addParticle(ParticleTypes.CRIT, x + fx * d, y + 0.22, z + fz * d, 0.0, 0.05, 0.0);
+                } else if (justImpacted) {
+                    var iron = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.IRON_BLOCK.defaultBlockState());
+                    for (int i = 0; i < 16; i++) {
+                        double d = rand.nextDouble() * length;
+                        level.addParticle(i % 2 == 0 ? iron : ParticleTypes.CRIT,
+                                x + fx * d, y + 0.8 + rand.nextDouble() * 0.6, z + fz * d,
+                                (rand.nextDouble() - 0.5) * 0.12, 0.10, (rand.nextDouble() - 0.5) * 0.12);
+                    }
+                }
+            }
+            case KRAMPUS_ICE_WALL -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double d = rand.nextDouble() * length;
+                    double s = (rand.nextDouble() - 0.5) * width * 0.9;
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + fx * d + rx * s, y + 0.14, z + fz * d + rz * s,
+                            0.0, 0.05, 0.0);
+                } else if (justImpacted) {
+                    var ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    for (int i = 0; i < 24; i++) {
+                        double d = rand.nextDouble() * length;
+                        double s = (rand.nextDouble() - 0.5) * width * 0.9;
+                        level.addParticle(i % 3 == 0 ? snow : ice,
+                                x + fx * d + rx * s, y + 0.3 + rand.nextDouble() * 1.4, z + fz * d + rz * s,
+                                (rand.nextDouble() - 0.5) * 0.12, 0.16 + rand.nextDouble() * 0.16, (rand.nextDouble() - 0.5) * 0.12);
+                    }
+                }
+            }
+            case KRAMPUS_GIFT_POP -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double r = Mth.lerp(rand.nextDouble(), Math.min(width, radius * 0.85), radius);
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + Math.cos(theta) * r, y + 0.2, z + Math.sin(theta) * r,
+                            0.0, 0.06, 0.0);
+                } else if (justImpacted) {
+                    var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                    var gold = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GOLD_BLOCK.defaultBlockState());
+                    for (int i = 0; i < 20; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double r = Mth.lerp(rand.nextDouble(), Math.min(width, radius * 0.85), radius);
+                        level.addParticle(i % 4 == 0 ? gold : snow,
+                                x + Math.cos(theta) * r, y + 0.35, z + Math.sin(theta) * r,
+                                Math.cos(theta) * 0.10, 0.14 + rand.nextDouble() * 0.12, Math.sin(theta) * 0.10);
                     }
                 }
             }

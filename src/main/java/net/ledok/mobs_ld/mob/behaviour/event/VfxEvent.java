@@ -462,6 +462,8 @@ public record VfxEvent(
             case TEMPEST_CYCLONE -> 6.2;
             case THUNDER_SPEAR_DIVE -> 4.2;
             case STORM_NOVA -> 7.5;
+            case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS -> 2.2;
+            case KRAMPUS_GIFT_POP -> 5.6;
             default -> 4.8;
         };
     }
@@ -476,6 +478,8 @@ public record VfxEvent(
             case ROLL_TRAIL -> 15.0;
             case STORM_GALE -> 12.0;
             case THUNDER_SPEAR_DIVE -> 15.0;
+            case KRAMPUS_BIRCH_SNAP, KRAMPUS_HOOF_KICK -> 4.6;
+            case KRAMPUS_SNOWPLOW, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL -> 14.0;
             default -> 6.0;
         };
     }
@@ -487,6 +491,11 @@ public record VfxEvent(
             case CINDER_ERUPTION -> 3.0;
             case ROLL_TRAIL -> 2.8;
             case THUNDER_SPEAR_DIVE -> 2.6;
+            case KRAMPUS_BIRCH_SNAP, KRAMPUS_SNOWPLOW -> 2.2;
+            case KRAMPUS_HOOF_KICK -> 2.6;
+            case KRAMPUS_CHAIN_LASH -> 2.4;
+            case KRAMPUS_ICE_WALL -> 2.8;
+            case KRAMPUS_GIFT_POP -> 2.4;
             default -> 2.0;
         };
     }
@@ -518,6 +527,14 @@ public record VfxEvent(
             case TEMPEST_CYCLONE -> 4.2;
             case THUNDER_SPEAR_DIVE -> 7.0;
             case STORM_NOVA -> 3.6;
+            case KRAMPUS_BIRCH_SNAP -> 1.4;
+            case KRAMPUS_BELL_DROP -> 3.6;
+            case KRAMPUS_HOOF_KICK -> 1.3;
+            case KRAMPUS_SNOWPLOW -> 1.5;
+            case KRAMPUS_COAL_TOSS -> 5.2;
+            case KRAMPUS_CHAIN_LASH -> 1.3;
+            case KRAMPUS_ICE_WALL -> 2.8;
+            case KRAMPUS_GIFT_POP -> 1.8;
             default -> 2.5;
         };
     }

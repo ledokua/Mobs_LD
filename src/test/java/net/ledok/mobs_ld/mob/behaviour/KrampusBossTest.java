@@ -160,116 +160,67 @@ class KrampusBossTest {
         assertTrue(p1Count == 6 && p2Count == 8 && p3Count == 10,
                 "Gift waves must escalate 6 -> 8 -> 10 by phase");
 
-        // Verify 1:1 hitbox/reach alignment on every attack.
-        MobBehaviour.Ability whip = krampus.abilities().get("birch_whip");
-        HitEvent whipHit = whip.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertTrue(whipHit.shape() instanceof Shape.Cone cone && cone.radius() >= whip.range().max(),
-                "birch_whip cone must always reach targets in ability range");
+        // Verify 1:1 hitbox alignment & zero duplicate mechanics across all Krampus-exclusive attacks.
+        assertTrue(krampus.boss().orElseThrow().recovery() >= 0.9, "Krampus keeps boss punish recovery window");
+        assertTrue(krampus.globalCooldown() >= krampus.boss().orElseThrow().recovery());
 
-        MobBehaviour.Ability slam = krampus.abilities().get("bell_slam");
-        HitEvent slamHit = slam.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertTrue(slamHit.shape() instanceof Shape.Circle c && slamHit.offset() >= c.radius(),
-                "bell_slam must sit purely in front of Krampus (zero hits behind his back)");
+        MobBehaviour.Ability birch = krampus.abilities().get("birch_switch");
+        assertNotNull(birch);
+        HitEvent birchHit = birch.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
+        assertTrue(birchHit.shape() instanceof Shape.Rectangle r && r.length() >= birch.range().max(),
+                "birch_switch rectangle must cover full melee range");
+        assertTrue(birch.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_BIRCH_SNAP));
 
-        MobBehaviour.Ability charge = krampus.abilities().get("horn_charge");
-        DashEvent chargeDash = charge.events().stream().filter(DashEvent.class::isInstance).map(DashEvent.class::cast).findFirst().orElseThrow();
-        assertEquals(Optional.of(2.0), chargeDash.width().blocks());
-        assertTrue(charge.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.LANCE_LUNGE
-                && v.origin() == VfxEvent.VfxOrigin.LOCKED && v.windup() >= 0.90),
-                "horn_charge uses lance_lunge locked 1:1 rails matching dash width");
+        MobBehaviour.Ability bellSlam = krampus.abilities().get("bell_toll_slam");
+        assertNotNull(bellSlam);
+        List<HitEvent> twinBells = bellSlam.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
+        assertEquals(2, twinBells.size(), "bell_toll_slam drops two side-by-side bells leaving a center safe gap");
+        assertEquals(-2.2, twinBells.get(0).side(), 1.0e-6);
+        assertEquals(2.2, twinBells.get(1).side(), 1.0e-6);
+        assertTrue(bellSlam.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_BELL_DROP));
 
-        MobBehaviour.Ability volley = krampus.abilities().get("frost_volley");
-        assertEquals("frost_hurl", volley.clip());
-        HitEvent volleyHit = volley.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertTrue(volleyHit.lead().isEmpty(), "frost_volley locks where players stand without sneaky lead");
-        assertTrue(volleyHit.at() - volleyHit.begin() >= 1.0, "frost_volley gives >= 1.0 s dodge window");
-
-        MobBehaviour.Ability wrath = krampus.abilities().get("krampus_wrath");
-        HitEvent wrathRays = wrath.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertTrue(wrathRays.shape() instanceof Shape.Rays r && Math.abs(r.widen() - 0.12) < 1.0e-6,
-                "krampus_wrath rays widen=0.12 matches MAGMA_FISSURES 1:1");
-
-        MobBehaviour.Ability bells = krampus.abilities().get("bell_toll_aoe");
-        List<HitEvent> bellRings = bells.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
-        assertEquals(3, bellRings.size());
-        for (int i = 0; i < bellRings.size(); i++) {
-            assertTrue(bellRings.get(i).at() - bellRings.get(i).begin() >= 0.85, "Each bell ring needs >= 0.85 s windup");
-            if (i > 0) {
-                assertTrue(bellRings.get(i).at() - bellRings.get(i - 1).at() >= 0.75,
-                        "Bell rings must give >= 0.75 s spacing to weave between bands");
-                Shape.Ring prev = (Shape.Ring) bellRings.get(i - 1).shape();
-                Shape.Ring cur = (Shape.Ring) bellRings.get(i).shape();
-                assertTrue(cur.inner() > prev.outer(), "Consecutive bell rings must not overlap");
-            }
-        }
-
-        // Verify all 7 new unique attacks & their 1:1 mechanics.
-        MobBehaviour.Ability kick = krampus.abilities().get("hoof_kick");
+        MobBehaviour.Ability kick = krampus.abilities().get("hoof_back_kick");
         assertNotNull(kick);
-        assertTrue(kick.behind().isPresent(), "hoof_kick triggers against players camping behind Krampus");
+        assertTrue(kick.behind().isPresent(), "hoof_back_kick punishes players camping behind Krampus");
         HitEvent kickHit = kick.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertEquals(Optional.of(180.0), kickHit.rotate(), "hoof_kick strikes directly behind Krampus");
-        assertTrue(kickHit.shape() instanceof Shape.Cone);
+        assertEquals(Optional.of(180.0), kickHit.rotate(), "hoof_back_kick strikes directly behind Krampus");
+        assertTrue(kickHit.shape() instanceof Shape.Rectangle);
+        assertTrue(kick.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_HOOF_KICK));
 
-        MobBehaviour.Ability leap = krampus.abilities().get("goat_leap");
-        assertNotNull(leap);
-        LeapEvent leapEvent = leap.events().stream().filter(LeapEvent.class::isInstance).map(LeapEvent.class::cast).findFirst().orElseThrow();
-        assertFalse(leapEvent.telegraph().show());
-        assertEquals(3.4, leapEvent.radius(), 1.0e-6);
-        assertTrue(leapEvent.end() - leapEvent.begin() >= 1.25, "goat_leap gives >= 1.25 s total dodge telegraph");
-        assertTrue(leap.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.NOVA_DOME
-                && v.origin() == VfxEvent.VfxOrigin.LOCKED
-                && FxEvent.sameMoment(v.at() + v.windup(), leapEvent.end())),
-                "goat_leap locks nova_dome 1:1 to leap landing");
+        MobBehaviour.Ability plow = krampus.abilities().get("snowplow_trench");
+        assertNotNull(plow);
+        DashEvent plowDash = plow.events().stream().filter(DashEvent.class::isInstance).map(DashEvent.class::cast).findFirst().orElseThrow();
+        assertEquals(Optional.of(2.2), plowDash.width().blocks());
+        assertTrue(plow.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_SNOWPLOW
+                && v.origin() == VfxEvent.VfxOrigin.LOCKED && v.windup() >= 0.90),
+                "snowplow_trench uses blocky snowplow VFX locked 1:1 to dash corridor");
 
-        MobBehaviour.Ability gale = krampus.abilities().get("winter_gale");
-        assertNotNull(gale);
-        HitEvent galeHit = gale.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).findFirst().orElseThrow();
-        assertTrue(galeHit.shape() instanceof Shape.Cone cone && cone.radius() >= 11.0);
-        PullEvent galePush = gale.events().stream().filter(PullEvent.class::isInstance).map(PullEvent.class::cast).findFirst().orElseThrow();
-        assertEquals(PullEvent.Mode.OUTWARD, galePush.mode());
-        assertEquals(0.0, galePush.lift(), 1.0e-9, "winter_gale pushes horizontally without lifting players");
-        assertTrue(gale.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.FLAME_WAVE
-                && v.origin() == VfxEvent.VfxOrigin.LOCKED));
+        MobBehaviour.Ability coal = krampus.abilities().get("coal_barrage");
+        assertNotNull(coal);
+        List<HitEvent> coalHits = coal.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
+        assertEquals(3, coalHits.size(), "coal_barrage hurls 3 parabolic coal blocks from Krampus's basket");
+        assertTrue(coal.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_COAL_TOSS));
 
-        MobBehaviour.Ability spikes = krampus.abilities().get("ice_spike_line");
-        assertNotNull(spikes);
-        List<HitEvent> spikeHits = spikes.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
-        assertEquals(4, spikeHits.size(), "ice_spike_line erupts in 4 cascading glacier spires");
-        assertEquals(List.of(3.0, 6.0, 9.0, 12.0), spikeHits.stream().map(HitEvent::offset).toList());
-        for (HitEvent spire : spikeHits) {
-            assertTrue(spire.once(), "Overlapping glacier spires only strike each player once");
-            assertTrue(spire.at() - spire.begin() >= 0.88);
-        }
+        MobBehaviour.Ability chain = krampus.abilities().get("chain_snare_yank");
+        assertNotNull(chain);
+        PullEvent chainPull = chain.events().stream().filter(PullEvent.class::isInstance).map(PullEvent.class::cast).findFirst().orElseThrow();
+        assertEquals(PullEvent.Mode.INWARD, chainPull.mode());
+        assertEquals(0.0, chainPull.lift(), 1.0e-9, "chain_snare_yank pulls horizontally with zero air lift");
+        assertTrue(chain.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_CHAIN_LASH));
 
-        MobBehaviour.Ability snatch = krampus.abilities().get("basket_snatch");
-        assertNotNull(snatch);
-        GrabEvent grab = snatch.events().stream().filter(GrabEvent.class::isInstance).map(GrabEvent.class::cast).findFirst().orElseThrow();
-        assertFalse(grab.telegraph().show());
-        assertTrue(grab.at() - grab.begin() >= 0.90, "basket_snatch gives >= 0.90 s dodge windup");
-        assertTrue(grab.rescueDamage().orElse(0.0) >= 20.0, "Allies can break Krampus's basket grab");
-        assertTrue(grab.onCatchMessage().isPresent() && grab.onRescueMessage().isPresent());
-        assertTrue(snatch.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.MADNESS_GRASP
-                && v.origin() == VfxEvent.VfxOrigin.LOCKED
-                && FxEvent.sameMoment(v.at() + v.windup(), grab.at())),
-                "basket_snatch locks madness_grasp 1:1 to grab catch moment");
+        MobBehaviour.Ability pincerP2 = krampus.abilities().get("glacier_pincer");
+        assertNotNull(pincerP2);
+        List<HitEvent> wallsP2 = pincerP2.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
+        assertEquals(2, wallsP2.size(), "glacier_pincer raises two parallel outer packed-ice walls (center safe)");
+        assertEquals(-4.0, wallsP2.get(0).side(), 1.0e-6);
+        assertEquals(4.0, wallsP2.get(1).side(), 1.0e-6);
 
-        MobBehaviour.Ability cyclone = krampus.abilities().get("chain_whirlwind");
-        assertNotNull(cyclone);
-        PullEvent orbit = cyclone.events().stream().filter(PullEvent.class::isInstance).map(PullEvent.class::cast).findFirst().orElseThrow();
-        assertEquals(PullEvent.Mode.ORBIT, orbit.mode());
-        assertEquals(0.0, orbit.lift(), 1.0e-9, "chain_whirlwind swirls horizontally with zero lift");
-        assertEquals(2, cyclone.events().stream().filter(HitEvent.class::isInstance).count());
-        assertEquals(2, cyclone.events().stream().filter(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.VORTEX_SLASH).count());
-
-        MobBehaviour.Ability midnight = krampus.abilities().get("midnight_bells");
-        assertNotNull(midnight);
-        assertTrue(krampus.phases().get(2).abilities().contains("midnight_bells"), "midnight_bells is Krampus's Phase 3 climax");
-        List<HitEvent> stars = midnight.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
-        assertEquals(2, stars.size());
-        assertTrue(stars.get(0).shape() instanceof Shape.Rays r0 && r0.count() == 8 && Math.abs(r0.widen() - 0.12) < 1.0e-6);
-        assertTrue(stars.get(1).shape() instanceof Shape.Rays r1 && r1.count() == 8 && Math.abs(r1.widen() - 0.12) < 1.0e-6);
-        assertEquals(Optional.of(22.5), stars.get(1).rotate(), "Second 8-ray frost star rotates 22.5 degrees");
+        MobBehaviour.Ability pincerP3 = krampus.abilities().get("glacier_pincer_p3");
+        assertNotNull(pincerP3);
+        assertTrue(krampus.phases().get(2).abilities().contains("glacier_pincer_p3"), "Phase 3 upgrades to flanks-then-center ice walls");
+        List<HitEvent> wallsP3 = pincerP3.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast).toList();
+        assertEquals(3, wallsP3.size(), "glacier_pincer_p3 raises outer walls first, then center wall");
+        assertEquals(0.0, wallsP3.get(2).side(), 1.0e-6);
 
         // Check localization + fair combat invariants across all timelines.
         JsonObject enUs = readJson("/assets/mobs_ld/lang/en_us.json").getAsJsonObject();
@@ -280,11 +231,10 @@ class KrampusBossTest {
                 "entity.mobs_ld.krampus", "item.mobs_ld.krampus_spawn_egg",
                 "death.attack.mobs_ld.krampus_frost", "death.attack.mobs_ld.krampus_frost.player",
                 "mobs_ld.stacks.naughty_list", "mobs_ld.cue.krampus.phase3",
-                "mobs_ld.cue.krampus.hoof_kick", "mobs_ld.cue.krampus.goat_leap",
-                "mobs_ld.cue.krampus.winter_gale", "mobs_ld.cue.krampus.ice_spike_line",
-                "mobs_ld.cue.krampus.basket_snatch", "mobs_ld.cue.krampus.grab_caught",
-                "mobs_ld.cue.krampus.grab_broken", "mobs_ld.cue.krampus.chain_whirlwind",
-                "mobs_ld.cue.krampus.midnight_bells")) {
+                "mobs_ld.cue.krampus.bell_toll_slam", "mobs_ld.cue.krampus.hoof_kick",
+                "mobs_ld.cue.krampus.horn_charge", "mobs_ld.cue.krampus.coal_barrage",
+                "mobs_ld.cue.krampus.chain_snare_yank", "mobs_ld.cue.krampus.glacier_pincer",
+                "mobs_ld.cue.krampus.glacier_pincer_p3")) {
             assertTrue(enUs.has(key), "en_us missing " + key);
             assertTrue(ukUa.has(key), "uk_ua missing " + key);
         }
@@ -310,9 +260,10 @@ class KrampusBossTest {
         int frostHits = 0;
         for (MobBehaviour.Ability ability : combatTimelines) {
             boolean hasDamage = ability.events().stream().anyMatch(e ->
-                    e instanceof HitEvent || e instanceof TraceEvent || e instanceof LeapEvent || e instanceof GrabEvent
-                            || (e instanceof DashEvent d && d.hit().isPresent()));
+                    e instanceof HitEvent || e instanceof TraceEvent || (e instanceof DashEvent d && d.hit().isPresent()));
             for (AbilityEvent event : ability.events()) {
+                assertFalse(event instanceof GrabEvent, "Krampus must not duplicate Midra's grab");
+                assertFalse(event instanceof LeapEvent, "Krampus must not duplicate Midra/Nameless King leaps");
                 if (event instanceof FxEvent fx) {
                     fx.sound().ifPresent(s -> assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(s.id()),
                             "Unknown sound: " + s.id()));
@@ -321,17 +272,17 @@ class KrampusBossTest {
                         assertTrue(ukUa.has(m.key()), "uk_ua missing cue " + m.key());
                     });
                 } else if (event instanceof HitEvent hit) {
-                    assertFalse(hit.telegraph().show(), "Krampus uses 3D VFX instead of flat ground boxes");
+                    assertFalse(hit.telegraph().show(), "Krampus uses blocky Minecraft VFX instead of flat ground boxes");
                     assertFalse(hit.telegraph().arrow(), "Krampus must not draw ground arrows");
+                    assertFalse(hit.shape() instanceof Shape.Rays, "Krampus must not duplicate radial star rays");
                     assertTrue(hit.at() - hit.begin() >= 0.78 - 1.0e-6,
                             "Every hit in " + ability.clip() + " needs >= 0.78 s dodge window, got " + (hit.at() - hit.begin()));
-                    // Every hit must have a matching early-locked VFX at the exact same impact moment!
                     boolean hasLockedVfx = ability.events().stream().anyMatch(other ->
                             other instanceof VfxEvent vfx && vfx.origin() == VfxEvent.VfxOrigin.LOCKED
                                     && FxEvent.sameMoment(vfx.at() + vfx.windup(), hit.at())
                                     && FxEvent.sameMoment(vfx.at(), hit.begin()));
                     assertTrue(hasLockedVfx, "Hit at " + hit.at() + " in " + ability.clip()
-                            + " must be paired 1:1 with a locked VFX matching its exact windup and impact");
+                            + " must be paired 1:1 with a locked Minecraft-block VFX matching its exact windup and impact");
                     if (hit.hit().damageType().filter(id -> id.equals(ModDamageTypes.KRAMPUS_FROST.location())).isPresent()) {
                         frostHits++;
                     }
@@ -339,24 +290,8 @@ class KrampusBossTest {
                             "Krampus must not inflict status-effect debuffs on players (" + ability.clip() + ")");
                 } else if (event instanceof DashEvent dash && dash.hit().isPresent()) {
                     assertFalse(dash.telegraph().show());
-                    assertTrue(dash.at() - dash.begin() >= 0.90 - 1.0e-6, "Horn charge needs >= 0.90 s telegraph");
+                    assertTrue(dash.at() - dash.begin() >= 0.90 - 1.0e-6, "Snowplow charge needs >= 0.90 s telegraph");
                     assertTrue(dash.hit().get().effects().isEmpty(), "Dash must not inflict status-effect debuffs");
-                } else if (event instanceof LeapEvent lp) {
-                    assertFalse(lp.telegraph().show());
-                    assertTrue(lp.hit().effects().isEmpty(), "Leap must not inflict status-effect debuffs");
-                } else if (event instanceof GrabEvent gr) {
-                    assertFalse(gr.telegraph().show());
-                    gr.onCatchMessage().ifPresent(k -> {
-                        assertTrue(enUs.has(k), "en_us missing " + k);
-                        assertTrue(ukUa.has(k), "uk_ua missing " + k);
-                    });
-                    gr.onRescueMessage().ifPresent(k -> {
-                        assertTrue(enUs.has(k), "en_us missing " + k);
-                        assertTrue(ukUa.has(k), "uk_ua missing " + k);
-                    });
-                    gr.catchHit().ifPresent(h -> assertTrue(h.effects().isEmpty(), "Grab catch must not apply debuffs"));
-                    gr.tickHit().ifPresent(t -> assertTrue(t.hit().effects().isEmpty(), "Grab tick must not apply debuffs"));
-                    gr.releaseHit().ifPresent(h -> assertTrue(h.effects().isEmpty(), "Grab release must not apply debuffs"));
                 } else if (event instanceof PullEvent pull) {
                     assertEquals(0.0, pull.lift(), 1.0e-9, "Krampus pulls must stay horizontal (no air lift)");
                 } else if (event instanceof VulnerableEvent) {
@@ -365,11 +300,13 @@ class KrampusBossTest {
                     assertTrue(hasDamage, "No VFX on non-damaging ability " + ability.clip());
                     assertEquals(VfxEvent.VfxOrigin.LOCKED, vfx.origin(),
                             "All Krampus combat VFX must lock 1:1 to server hitboxes");
+                    assertTrue(vfx.kind().isKrampusBlocky(),
+                            "Krampus must exclusively use his own Minecraft-block VFX, not " + vfx.kind());
                 }
             }
         }
-        assertTrue(vulnerableCount >= 8, "Expected fair melee vulnerable windows across expanded kit, got " + vulnerableCount);
-        assertTrue(frostHits >= 12, "Expected krampus_frost spell hits across expanded kit, got " + frostHits);
+        assertTrue(vulnerableCount >= 5, "Expected fair melee vulnerable windows, got " + vulnerableCount);
+        assertTrue(frostHits >= 8, "Expected krampus_frost spell hits across coal & ice walls, got " + frostHits);
     }
 
     private static int verifyGiftTossWave(MobBehaviour krampus, String abilityName, int expectedSoloTotal) {
@@ -472,6 +409,8 @@ class KrampusBossTest {
             assertTrue(ring.inner() >= 2.4 && ring.outer() <= 6.2, present + " ring bounds");
             assertTrue(burst.at() - burst.begin() >= 1.2 - 1.0e-6, present + " burst needs >= 1.2 s telegraph");
             assertTrue(burst.hit().effects().isEmpty(), present + " burst must not inflict player status debuffs");
+            assertTrue(empower.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_GIFT_POP),
+                    present + " must use blocky Minecraft KRAMPUS_GIFT_POP VFX");
 
             for (MobBehaviour.Ability ab : behaviour.abilities().values()) {
                 for (AbilityEvent ev : ab.events()) {

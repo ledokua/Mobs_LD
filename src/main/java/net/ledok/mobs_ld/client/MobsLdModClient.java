@@ -28,6 +28,7 @@ import net.ledok.mobs_ld.client.renderer.AttackPreviewRenderer;
 import net.ledok.mobs_ld.client.renderer.AttackZoneVisualRenderer;
 import net.ledok.mobs_ld.client.renderer.BladeTrailRenderer;
 import net.ledok.mobs_ld.client.renderer.SandstoneSpikesRenderer;
+import net.ledok.mobs_ld.client.vfx.KrampusBlockVfxRenderer;
 import net.ledok.mobs_ld.client.vfx.SpellVfxManager;
 import net.ledok.mobs_ld.client.vfx.SpellVfxRenderer;
 import net.ledok.mobs_ld.mob.MobClientHooks;
@@ -86,6 +87,7 @@ public class MobsLdModClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> SpellVfxManager.spawn(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpellVfxCancelPayload.TYPE,
                 (payload, context) -> context.client().execute(() -> SpellVfxManager.cancel(payload.id())));
+        WorldRenderEvents.AFTER_ENTITIES.register(KrampusBlockVfxRenderer::renderAllBlocks);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(SpellVfxRenderer::render);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

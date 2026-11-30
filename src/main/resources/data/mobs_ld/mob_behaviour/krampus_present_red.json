@@ -49,7 +49,7 @@
           "type": "fx",
           "at": 0.1,
           "sound": { "id": "minecraft:block.note_block.bell", "pitch": 1.35, "volume": 1.3 },
-          "particles": { "id": "minecraft:flame", "at": "self", "count": 6, "spread": 0.35, "speed": 0.03 }
+          "particles": { "id": "minecraft:snowflake", "at": "self", "count": 6, "spread": 0.35, "speed": 0.03 }
         },
         {
           "type": "fx",
@@ -98,7 +98,7 @@
           "type": "fx",
           "at": 1.35,
           "sound": { "id": "minecraft:entity.evoker.prepare_wololo", "pitch": 0.95, "volume": 2.4 },
-          "particles": { "id": "minecraft:flame", "at": "self", "count": 20, "spread": 0.6, "speed": 0.08 },
+          "particles": { "id": "minecraft:poof", "at": "self", "count": 16, "spread": 0.6, "speed": 0.08 },
           "message": { "key": "mobs_ld.cue.krampus.present_empowered", "where": "actionbar" }
         },
         {
@@ -118,7 +118,7 @@
         {
           "type": "vfx",
           "at": 0.15,
-          "kind": "shockwave_ring",
+          "kind": "krampus_gift_pop",
           "origin": "locked",
           "windup": 1.2,
           "duration": 1.75,

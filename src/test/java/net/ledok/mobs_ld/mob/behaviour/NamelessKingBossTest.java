@@ -266,11 +266,21 @@ class NamelessKingBossTest {
                 readJson("/data/mobs_ld/mob_behaviour/sand_golem_colossus.json")).getOrThrow();
         Set<SpellVfxKind> colossusKinds = collectVfxKinds(colossus);
         assertEquals(Set.of(SpellVfxKind.SAND_SWEEP), colossusKinds);
+        MobBehaviour krampus = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                readJson("/data/mobs_ld/mob_behaviour/krampus.json")).getOrThrow();
+        MobBehaviour present = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                readJson("/data/mobs_ld/mob_behaviour/krampus_present_red.json")).getOrThrow();
+        Set<SpellVfxKind> krampusKinds = new HashSet<>(collectVfxKinds(krampus));
+        krampusKinds.addAll(collectVfxKinds(present));
+        assertEquals(8, krampusKinds.size(), "Krampus and his presents own 8 exclusive Minecraft-block VFX kinds");
         for (Set<SpellVfxKind> bossKinds : List.of(midraKinds, bruteKinds, emberKinds, kingKinds)) {
             assertTrue(Collections.disjoint(colossusKinds, bossKinds), "The Colossus must have its own VFX");
+            assertTrue(Collections.disjoint(krampusKinds, bossKinds), "Krampus must not share VFX with other bosses");
         }
+        assertTrue(Collections.disjoint(krampusKinds, colossusKinds), "Krampus must not share VFX with the Colossus");
         assertEquals(SpellVfxKind.values().length,
-                midraKinds.size() + bruteKinds.size() + emberKinds.size() + kingKinds.size() + colossusKinds.size(),
+                midraKinds.size() + bruteKinds.size() + emberKinds.size() + kingKinds.size()
+                        + colossusKinds.size() + krampusKinds.size(),
                 "Every SpellVfxKind must belong uniquely to a boss");
     }
 

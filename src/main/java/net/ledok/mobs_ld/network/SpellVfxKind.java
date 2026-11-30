@@ -69,7 +69,23 @@ public enum SpellVfxKind implements StringRepresentable {
     /** Contracting storm-mist updraft sphere erupting into radial golden floor lightning arcs and a cyan wind ring. */
     STORM_NOVA("storm_nova"),
     /** A muted dust crescent following the radius and angle of a broad melee sweep. */
-    SAND_SWEEP("sand_sweep");
+    SAND_SWEEP("sand_sweep"),
+    /** Krampus: voxel birch-log/leaves & snow-block splinter snap down a narrow lane. */
+    KRAMPUS_BIRCH_SNAP("krampus_birch_snap"),
+    /** Krampus: blocky gold-and-spruce alpine bell slamming onto a pixelated snow circle. */
+    KRAMPUS_BELL_DROP("krampus_bell_drop"),
+    /** Krampus: twin rear hoof kick launching snow, cobblestone, and packed-ice clods backward. */
+    KRAMPUS_HOOF_KICK("krampus_hoof_kick"),
+    /** Krampus: snowplow horn charge heaving twin packed-ice & snow-block ridges along both rails. */
+    KRAMPUS_SNOWPLOW("krampus_snowplow"),
+    /** Krampus: tumbling Minecraft coal block arcing from his basket and smashing into coal & snow chunks. */
+    KRAMPUS_COAL_TOSS("krampus_coal_toss"),
+    /** Krampus: chunky iron-block chain links snapping straight down a narrow lane and reeling back. */
+    KRAMPUS_CHAIN_LASH("krampus_chain_lash"),
+    /** Krampus: stepped Minecraft packed-ice, blue-ice, and snow-block wall erupting across a rectangle. */
+    KRAMPUS_ICE_WALL("krampus_ice_wall"),
+    /** Krampus Present: hollow ring burst of real colored wool, gold-ribbon, and snow blocks. */
+    KRAMPUS_GIFT_POP("krampus_gift_pop");
 
     public static final Codec<SpellVfxKind> CODEC = StringRepresentable.fromEnum(SpellVfxKind::values);
     private static final SpellVfxKind[] VALUES = values();
@@ -78,6 +94,15 @@ public enum SpellVfxKind implements StringRepresentable {
 
     SpellVfxKind(String name) {
         this.name = name;
+    }
+
+    /** True for Krampus's vanilla-Minecraft blocky VFX (real textured blocks + crisp voxel ground grids). */
+    public boolean isKrampusBlocky() {
+        return switch (this) {
+            case KRAMPUS_BIRCH_SNAP, KRAMPUS_BELL_DROP, KRAMPUS_HOOF_KICK, KRAMPUS_SNOWPLOW,
+                 KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP -> true;
+            default -> false;
+        };
     }
 
     @Override
