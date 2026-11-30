@@ -1,0 +1,26 @@
+{
+  "width": 1.8,
+  "height": 3.85,
+  "eye_height": 3.15,
+  "tracking_range": 16,
+  "fire_immune": false,
+  "death_ticks": 52,
+  "attributes": {
+    "minecraft:generic.max_health": 540.0,
+    "minecraft:generic.movement_speed": 0.25,
+    "minecraft:generic.attack_damage": 13.5,
+    "minecraft:generic.armor": 14.0,
+    "minecraft:generic.armor_toughness": 4.0,
+    "minecraft:generic.knockback_resistance": 1.0,
+    "minecraft:generic.step_height": 1.1,
+    "minecraft:generic.follow_range": 42.0
+  },
+  "spawn_egg": {
+    "primary": 2563880,
+    "secondary": 12659500
+  },
+  "render": {
+    "walk_blocks_per_cycle": 3.0,
+    "shadow_radius": 1.15
+  }
+}

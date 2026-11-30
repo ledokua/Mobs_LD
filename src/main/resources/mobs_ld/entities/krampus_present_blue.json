@@ -1,0 +1,25 @@
+{
+  "width": 0.95,
+  "height": 1.05,
+  "eye_height": 0.55,
+  "body": "ground",
+  "category": "monster",
+  "fire_immune": false,
+  "death_ticks": 16,
+  "attributes": {
+    "minecraft:generic.max_health": 10.0,
+    "minecraft:generic.armor": 0.0,
+    "minecraft:generic.movement_speed": 0.0,
+    "minecraft:generic.attack_damage": 8.0,
+    "minecraft:generic.follow_range": 36.0,
+    "minecraft:generic.knockback_resistance": 1.0,
+    "minecraft:generic.step_height": 1.0
+  },
+  "render": {
+    "shadow_radius": 0.52
+  },
+  "spawn_egg": {
+    "primary": 2515080,
+    "secondary": 11524351
+  }
+}

@@ -57,6 +57,20 @@ public abstract class LivingEntityCombatMixin implements DeathDrops {
         return combat != null ? combat.adjustDamage(source, amount) : amount;
     }
 
+    /** Enforces exact {@code hits_to_break} HP steps after armour/magic/absorption, right before health drops. */
+    @ModifyVariable(
+            method = "actuallyHurt",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/LivingEntity;getCombatTracker()Lnet/minecraft/world/damagesource/CombatTracker;"
+            ),
+            argsOnly = true
+    )
+    private float mobs_ld$applyFixedHits(float amount, DamageSource source) {
+        MobCombat combat = mobs_ld$combatFor(source);
+        return combat != null ? combat.adjustActualDamage(source, amount) : amount;
+    }
+
     /** The {@code on_death} timeline plays out while the body falls, whatever the subclass does in tickDeath. */
     @Inject(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;tickDeath()V"))
     private void mobs_ld$tickDeathTimeline(CallbackInfo ci) {

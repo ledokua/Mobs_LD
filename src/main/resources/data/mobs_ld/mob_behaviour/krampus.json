@@ -1,0 +1,1752 @@
+{
+  "reference_attributes": {
+    "minecraft:generic.attack_damage": 13.5
+  },
+  "target_slots": {
+    "naughty_prey": {
+      "rule": "spread",
+      "range": 38,
+      "line_of_sight": false,
+      "repick": [8, 11],
+      "lost_after": 3
+    }
+  },
+  "movement": {
+    "style": "standoff",
+    "distance": 2.8,
+    "speed": 1.0,
+    "reach_height": 3.6,
+    "reach_depth": 2.0,
+    "reach_rule": "path",
+    "ground_scan": 10
+  },
+  "global_cooldown": 0.65,
+  "intro": {
+    "clip": "spawn",
+    "duration": 2.0,
+    "invulnerable": true,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.0,
+        "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.72, "volume": 2.6 },
+        "message": { "key": "mobs_ld.cue.krampus.intro", "where": "actionbar" }
+      },
+      {
+        "type": "fx",
+        "at": 0.85,
+        "sound": { "id": "minecraft:entity.ravager.roar", "pitch": 0.78, "volume": 2.8 },
+        "particles": { "id": "minecraft:snowflake", "at": "heads", "count": 18, "spread": 0.6, "speed": 0.07 }
+      },
+      {
+        "type": "fx",
+        "at": 1.45,
+        "sound": { "id": "minecraft:block.bell.use", "pitch": 0.82, "volume": 2.2 }
+      }
+    ]
+  },
+  "stagger": {
+    "clip": "hurt",
+    "duration": 1.6,
+    "recover": 0.4
+  },
+  "on_death": {
+    "clip": "death",
+    "duration": 2.4,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.0,
+        "sound": { "id": "minecraft:entity.ravager.roar", "pitch": 0.58, "volume": 2.6 },
+        "message": { "key": "mobs_ld.cue.krampus.death", "where": "actionbar" }
+      },
+      {
+        "type": "fx",
+        "at": 1.05,
+        "sound": { "id": "minecraft:block.bell.use", "pitch": 0.62, "volume": 2.0 }
+      },
+      {
+        "type": "fx",
+        "at": 1.85,
+        "sound": { "id": "minecraft:entity.iron_golem.death", "pitch": 0.7, "volume": 2.6 }
+      }
+    ]
+  },
+  "abilities": {
+    "birch_whip": {
+      "clip": "birch_whip",
+      "duration": 1.65,
+      "cooldown": [3.0, 3.8],
+      "weight": 4,
+      "no_repeat": true,
+      "range": { "max": 4.1 },
+      "track_until": 0.08,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.25,
+          "sound": { "id": "minecraft:entity.fishing_bobber.throw", "pitch": 0.75, "volume": 1.8 }
+        },
+        {
+          "type": "hit",
+          "at": 0.9,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "cone", "radius": 4.5, "angle": 120.0 },
+          "telegraph": { "show": false, "from": 0.08 },
+          "hit": {
+            "amount": 11.5,
+            "knockback": 0.45,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.08,
+          "kind": "slash_arc",
+          "origin": "locked",
+          "windup": 0.82,
+          "duration": 1.32,
+          "height": 1.35,
+          "tilt": 12.0,
+          "color": "#C83232",
+          "secondary_color": "#D8F4FF"
+        },
+        {
+          "type": "fx",
+          "at": 0.9,
+          "sound": { "id": "minecraft:entity.player.attack.sweep", "pitch": 0.82, "volume": 2.1 }
+        }
+      ]
+    },
+    "bell_slam": {
+      "clip": "bell_slam",
+      "duration": 1.9,
+      "cooldown": [5.2, 6.6],
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "max": 5.0 },
+      "track_until": 0.15,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.15,
+          "sound": { "id": "minecraft:block.bell.use", "pitch": 1.15, "volume": 2.0 }
+        },
+        {
+          "type": "fx",
+          "at": 0.58,
+          "sound": { "id": "minecraft:block.note_block.bell", "pitch": 1.3, "volume": 1.8 }
+        },
+        {
+          "type": "hit",
+          "at": 1.1,
+          "offset": 2.8,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 2.8 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 16.0,
+            "knockback": 0.7,
+            "knock_up": 0.25,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "ground_fracture",
+          "origin": "locked",
+          "windup": 0.95,
+          "duration": 1.65,
+          "height": 1.3,
+          "count": 6,
+          "color": "#52B8E8",
+          "secondary_color": "#F2FAFF"
+        },
+        {
+          "type": "fx",
+          "at": 1.1,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.85, "volume": 2.6 }
+        },
+        {
+          "type": "fx",
+          "at": 1.12,
+          "sound": { "id": "minecraft:entity.iron_golem.attack", "pitch": 0.72, "volume": 2.4 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 1.25,
+          "until": 1.85,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "double_lash": {
+      "clip": "double_lash",
+      "duration": 2.45,
+      "cooldown": [6.5, 8.0],
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "max": 4.2 },
+      "track_until": 0.12,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.3,
+          "sound": { "id": "minecraft:entity.fishing_bobber.throw", "pitch": 0.8, "volume": 1.9 }
+        },
+        {
+          "type": "hit",
+          "at": 0.9,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "cone", "radius": 4.5, "angle": 115.0 },
+          "telegraph": { "show": false, "from": 0.12 },
+          "hit": {
+            "amount": 10.0,
+            "knockback": 0.1,
+            "pull": 0.35
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.12,
+          "kind": "slash_arc",
+          "origin": "locked",
+          "windup": 0.78,
+          "duration": 1.25,
+          "height": 1.3,
+          "tilt": 12.0,
+          "color": "#C83232",
+          "secondary_color": "#FFE4C4"
+        },
+        {
+          "type": "fx",
+          "at": 0.9,
+          "sound": { "id": "minecraft:entity.player.attack.sweep", "pitch": 0.85, "volume": 2.1 }
+        },
+        {
+          "type": "fx",
+          "at": 1.25,
+          "sound": { "id": "minecraft:block.bell.use", "pitch": 1.05, "volume": 2.2 }
+        },
+        {
+          "type": "hit",
+          "at": 1.75,
+          "aim_side": 0.0,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "cone", "radius": 4.7, "angle": 125.0 },
+          "telegraph": { "show": false, "from": 0.95 },
+          "hit": {
+            "amount": 14.0,
+            "knockback": 0.75,
+            "knock_up": 0.22,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.95,
+          "kind": "slash_arc",
+          "origin": "locked",
+          "windup": 0.8,
+          "duration": 1.3,
+          "height": 1.45,
+          "tilt": -14.0,
+          "reverse": true,
+          "color": "#58C2F0",
+          "secondary_color": "#FFF2B2"
+        },
+        {
+          "type": "fx",
+          "at": 1.75,
+          "sound": { "id": "minecraft:entity.iron_golem.attack", "pitch": 0.85, "volume": 2.2 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 1.88,
+          "until": 2.4,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "hoof_kick": {
+      "clip": "hoof_kick",
+      "duration": 1.65,
+      "cooldown": [6.0, 8.0],
+      "weight": 5,
+      "no_repeat": true,
+      "range": { "max": 5.5 },
+      "when": {
+        "behind": { "players": 1, "for": 2.0, "range": 4.5, "angle": 140.0, "height": 3.0 }
+      },
+      "track_until": 0.07,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.08,
+          "sound": { "id": "minecraft:entity.ravager.step", "pitch": 1.15, "volume": 2.0 },
+          "message": { "key": "mobs_ld.cue.krampus.hoof_kick", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 0.92,
+          "rotate": 180.0,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "cone", "radius": 4.6, "angle": 120.0 },
+          "telegraph": { "show": false, "from": 0.07 },
+          "hit": {
+            "amount": 13.5,
+            "knockback": 1.15,
+            "knock_up": 0.26
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.07,
+          "kind": "slash_arc",
+          "origin": "locked",
+          "windup": 0.85,
+          "duration": 1.35,
+          "height": 1.0,
+          "tilt": 0.0,
+          "color": "#C83232",
+          "secondary_color": "#FFF2C4"
+        },
+        {
+          "type": "fx",
+          "at": 0.92,
+          "sound": { "id": "minecraft:entity.iron_golem.attack", "pitch": 0.95, "volume": 2.3 }
+        }
+      ]
+    },
+    "horn_charge": {
+      "clip": "horn_charge",
+      "duration": 2.5,
+      "cooldown": [9.5, 12.0],
+      "initial_cooldown": 5.5,
+      "weight": 3,
+      "no_repeat": true,
+      "target": "slot:naughty_prey",
+      "range": { "min": 4.5, "max": 18.0 },
+      "track_until": 0.05,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.05,
+          "sound": { "id": "minecraft:entity.ravager.roar", "pitch": 0.92, "volume": 2.4 },
+          "message": { "key": "mobs_ld.cue.krampus.horn_charge", "where": "actionbar" }
+        },
+        {
+          "type": "fx",
+          "at": 0.35,
+          "sound": { "id": "minecraft:entity.ravager.step", "pitch": 0.85, "volume": 2.0 }
+        },
+        {
+          "type": "fx",
+          "at": 0.68,
+          "sound": { "id": "minecraft:entity.ravager.step", "pitch": 0.92, "volume": 2.1 }
+        },
+        {
+          "type": "dash",
+          "at": 1.0,
+          "until": 1.75,
+          "speed": 0.82,
+          "max_distance": 16.0,
+          "overshoot": 2.5,
+          "width": 2.0,
+          "push": "side",
+          "on_wall": "stagger",
+          "stagger_min_distance": 3.5,
+          "telegraph": { "show": false, "from": 0.05 },
+          "hit": {
+            "amount": 16.5,
+            "knockback": 0.85,
+            "knock_up": 0.3,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.05,
+          "kind": "lance_lunge",
+          "origin": "locked",
+          "windup": 0.95,
+          "duration": 1.8,
+          "height": 1.9,
+          "color": "#C2303B",
+          "secondary_color": "#CCF4FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.0,
+          "sound": { "id": "minecraft:entity.ravager.attack", "pitch": 0.82, "volume": 2.4 }
+        },
+        {
+          "type": "fx",
+          "at": 1.8,
+          "sound": { "id": "minecraft:entity.ravager.step", "pitch": 0.7, "volume": 2.2 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 1.88,
+          "until": 2.45,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "goat_leap": {
+      "clip": "goat_leap",
+      "duration": 2.25,
+      "cooldown": [10.0, 13.0],
+      "initial_cooldown": 6.5,
+      "weight": 3,
+      "no_repeat": true,
+      "target": "slot:naughty_prey",
+      "range": { "min": 5.5, "max": 14.0 },
+      "track_until": 0.15,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.1,
+          "sound": { "id": "minecraft:entity.ravager.roar", "pitch": 1.05, "volume": 2.2 },
+          "message": { "key": "mobs_ld.cue.krampus.goat_leap", "where": "actionbar" }
+        },
+        {
+          "type": "leap",
+          "at": 0.7,
+          "until": 1.45,
+          "max_distance": 14.0,
+          "height": 3.2,
+          "radius": 3.4,
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 15.5,
+            "knockback": 0.75,
+            "knock_up": 0.28,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "nova_dome",
+          "origin": "locked",
+          "windup": 1.3,
+          "duration": 1.95,
+          "height": 2.8,
+          "color": "#5AC8FA",
+          "secondary_color": "#FFF5D6"
+        },
+        {
+          "type": "fx",
+          "at": 0.7,
+          "sound": { "id": "minecraft:entity.iron_golem.attack", "pitch": 1.2, "volume": 2.0 }
+        },
+        {
+          "type": "fx",
+          "at": 1.45,
+          "sound": { "id": "minecraft:entity.wither.break_block", "pitch": 0.82, "volume": 2.6 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 1.6,
+          "until": 2.2,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "winter_gale": {
+      "clip": "winter_gale",
+      "duration": 2.1,
+      "cooldown": [9.0, 11.5],
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "min": 3.0, "max": 11.0 },
+      "track_until": 0.15,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.12,
+          "sound": { "id": "minecraft:entity.evoker.prepare_wololo", "pitch": 0.72, "volume": 2.2 },
+          "message": { "key": "mobs_ld.cue.krampus.winter_gale", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.15,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "cone", "radius": 11.5, "angle": 85.0 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 12.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 1.05
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "flame_wave",
+          "origin": "locked",
+          "windup": 1.0,
+          "duration": 1.85,
+          "height": 2.8,
+          "color": "#54C4FF",
+          "secondary_color": "#F0FAFF"
+        },
+        {
+          "type": "pull",
+          "from": 1.1,
+          "until": 1.65,
+          "shape": { "type": "cone", "radius": 11.5, "angle": 85.0 },
+          "origin": "self",
+          "mode": "outward",
+          "strength": 0.22,
+          "lift": 0.0,
+          "follow_mob": false
+        },
+        {
+          "type": "fx",
+          "at": 1.15,
+          "sound": { "id": "minecraft:entity.warden.roar", "pitch": 1.08, "volume": 2.4 }
+        }
+      ]
+    },
+    "ice_spike_line": {
+      "clip": "ice_spike_line",
+      "duration": 2.3,
+      "cooldown": [8.5, 11.0],
+      "weight": 3,
+      "no_repeat": true,
+      "include_unreachable": true,
+      "target": "farthest",
+      "range": { "min": 4.0, "max": 13.5, "above": 6.0, "below": 4.0 },
+      "track_until": 0.1,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.08,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 0.78, "volume": 2.2 },
+          "message": { "key": "mobs_ld.cue.krampus.ice_spike_line", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.0,
+          "offset": 3.0,
+          "once": true,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "circle", "radius": 2.1 },
+          "telegraph": { "show": false, "from": 0.1 },
+          "hit": {
+            "amount": 13.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.55,
+            "knock_up": 0.28
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.1,
+          "kind": "amber_spire",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 3.2,
+          "color": "#58C8FF",
+          "secondary_color": "#EBF9FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.0,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.95, "volume": 2.2 }
+        },
+        {
+          "type": "hit",
+          "at": 1.25,
+          "offset": 6.0,
+          "once": true,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "circle", "radius": 2.1 },
+          "telegraph": { "show": false, "from": 0.35 },
+          "hit": {
+            "amount": 13.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.55,
+            "knock_up": 0.28
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.35,
+          "kind": "amber_spire",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 3.4,
+          "color": "#58C8FF",
+          "secondary_color": "#EBF9FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.25,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.88, "volume": 2.2 }
+        },
+        {
+          "type": "hit",
+          "at": 1.5,
+          "offset": 9.0,
+          "once": true,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "circle", "radius": 2.1 },
+          "telegraph": { "show": false, "from": 0.6 },
+          "hit": {
+            "amount": 13.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.6,
+            "knock_up": 0.28
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.6,
+          "kind": "amber_spire",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 3.6,
+          "color": "#45B8FA",
+          "secondary_color": "#EBF9FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.5,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.82, "volume": 2.2 }
+        },
+        {
+          "type": "hit",
+          "at": 1.75,
+          "offset": 12.0,
+          "once": true,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "circle", "radius": 2.1 },
+          "telegraph": { "show": false, "from": 0.85 },
+          "hit": {
+            "amount": 14.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.65,
+            "knock_up": 0.3
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.85,
+          "kind": "amber_spire",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 3.8,
+          "color": "#3AA8F5",
+          "secondary_color": "#FFFFFF"
+        },
+        {
+          "type": "fx",
+          "at": 1.75,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.75, "volume": 2.4 }
+        }
+      ]
+    },
+    "basket_snatch": {
+      "clip": "basket_snatch",
+      "duration": 2.6,
+      "cooldown": [14.0, 18.0],
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "max": 4.5 },
+      "track_until": 0.08,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.08,
+          "sound": { "id": "minecraft:entity.ravager.roar", "pitch": 1.0, "volume": 2.3 },
+          "message": { "key": "mobs_ld.cue.krampus.basket_snatch", "where": "actionbar" }
+        },
+        {
+          "type": "grab",
+          "at": 1.0,
+          "until": 2.2,
+          "shape": { "type": "cone", "radius": 4.8, "angle": 75.0 },
+          "telegraph": { "show": false, "from": 0.08 },
+          "max_victims": 1,
+          "hold": { "forward": 2.1, "up": 1.55, "lift": 0.65, "side": 0.0 },
+          "catch_hit": { "amount": 5.0, "knockback": 0.0 },
+          "tick_hit": { "every": 0.45, "hit": { "amount": 3.5, "knockback": 0.0 } },
+          "release_hit": { "amount": 9.5, "knockback": 0.0 },
+          "throw": { "forward": 1.5, "up": 0.52, "side": 0.0 },
+          "rescue_damage": 24.0,
+          "on_catch_message": "mobs_ld.cue.krampus.grab_caught",
+          "on_rescue_message": "mobs_ld.cue.krampus.grab_broken"
+        },
+        {
+          "type": "vfx",
+          "at": 0.08,
+          "kind": "madness_grasp",
+          "origin": "locked",
+          "windup": 0.92,
+          "duration": 2.25,
+          "height": 2.4,
+          "color": "#C82838",
+          "secondary_color": "#D8F4FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.0,
+          "sound": { "id": "minecraft:entity.iron_golem.attack", "pitch": 0.9, "volume": 2.2 }
+        },
+        {
+          "type": "fx",
+          "at": 2.2,
+          "sound": { "id": "minecraft:entity.ravager.attack", "pitch": 0.85, "volume": 2.4 }
+        }
+      ]
+    },
+    "chain_whirlwind": {
+      "clip": "chain_whirlwind",
+      "duration": 2.55,
+      "cooldown": [11.0, 14.0],
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "max": 6.0 },
+      "track_until": 0.15,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.12,
+          "sound": { "id": "minecraft:block.bell.use", "pitch": 0.92, "volume": 2.4 },
+          "message": { "key": "mobs_ld.cue.krampus.chain_whirlwind", "where": "actionbar" }
+        },
+        {
+          "type": "pull",
+          "from": 0.15,
+          "until": 1.05,
+          "shape": { "type": "circle", "radius": 7.5 },
+          "origin": "self",
+          "mode": "orbit",
+          "strength": 0.14,
+          "lift": 0.0
+        },
+        {
+          "type": "hit",
+          "at": 1.15,
+          "height": 4.0,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 5.4 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 11.5,
+            "knockback": 0.35
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "vortex_slash",
+          "origin": "locked",
+          "windup": 1.0,
+          "duration": 1.9,
+          "height": 2.4,
+          "color": "#58C2F0",
+          "secondary_color": "#FFE4B5"
+        },
+        {
+          "type": "fx",
+          "at": 1.15,
+          "sound": { "id": "minecraft:entity.player.attack.sweep", "pitch": 0.72, "volume": 2.5 }
+        },
+        {
+          "type": "hit",
+          "at": 1.85,
+          "height": 4.0,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 5.4 },
+          "telegraph": { "show": false, "from": 1.05 },
+          "hit": {
+            "amount": 12.5,
+            "knockback": 0.85,
+            "knock_up": 0.25,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.05,
+          "kind": "vortex_slash",
+          "origin": "locked",
+          "windup": 0.8,
+          "duration": 1.35,
+          "height": 2.4,
+          "reverse": true,
+          "color": "#C83232",
+          "secondary_color": "#D8F4FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.85,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.82, "volume": 2.6 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 2.0,
+          "until": 2.52,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "gift_toss_p1": {
+      "clip": "gift_toss",
+      "duration": 2.4,
+      "cooldown": [24.0, 28.0],
+      "initial_cooldown": 8.0,
+      "force_after": 20.0,
+      "skip_when_full": true,
+      "weight": 4,
+      "include_unreachable": true,
+      "range": { "max": 40.0, "above": 12.0, "below": 8.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.1,
+          "sound": { "id": "minecraft:block.note_block.bell", "pitch": 1.2, "volume": 2.3 },
+          "message": { "key": "mobs_ld.cue.krampus.gift_toss", "where": "actionbar" }
+        },
+        {
+          "type": "summon",
+          "at": 0.55,
+          "entity": "mobs_ld:krampus_present_red",
+          "alternatives": [
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 2, "max": 2, "per_extra_player": 1, "cap": 4 },
+          "max_alive": { "base": 6, "per_extra_player": 2, "cap": 12 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 11], "min_gap": 2.6, "clearance": 2, "ground": true },
+          "launch": { "height": 3.4, "duration": 0.85, "from_up": 2.5, "from_forward": -0.35, "from_right": -0.4 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 0.55,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.98, "volume": 2.0 },
+          "particles": { "id": "minecraft:enchant", "at": "self", "count": 14, "spread": 0.7, "speed": 0.06 }
+        },
+        {
+          "type": "summon",
+          "at": 1.05,
+          "entity": "mobs_ld:krampus_present_green",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 2, "max": 2, "per_extra_player": 0, "cap": 3 },
+          "max_alive": { "base": 6, "per_extra_player": 2, "cap": 12 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 11], "min_gap": 2.6, "clearance": 2, "ground": true },
+          "launch": { "height": 3.8, "duration": 0.85, "from_up": 2.6, "from_forward": -0.35, "from_right": 0.4 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.9, "volume": 2.1 }
+        },
+        {
+          "type": "summon",
+          "at": 1.55,
+          "entity": "mobs_ld:krampus_present_blue",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_green"
+          ],
+          "count": { "min": 2, "max": 2, "per_extra_player": 1, "cap": 4 },
+          "max_alive": { "base": 6, "per_extra_player": 2, "cap": 12 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 11], "min_gap": 2.6, "clearance": 2, "ground": true },
+          "launch": { "height": 4.2, "duration": 0.85, "from_up": 2.7, "from_forward": -0.2, "from_right": 0.0 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.55,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.05, "volume": 2.2 },
+          "particles": { "id": "minecraft:snowflake", "at": "self", "count": 18, "spread": 0.85, "speed": 0.08 }
+        }
+      ]
+    },
+    "gift_toss_p2": {
+      "clip": "gift_toss",
+      "duration": 2.4,
+      "cooldown": [22.0, 26.0],
+      "force_after": 20.0,
+      "skip_when_full": true,
+      "weight": 4,
+      "include_unreachable": true,
+      "range": { "max": 40.0, "above": 12.0, "below": 8.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.1,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 1.15, "volume": 2.4 },
+          "message": { "key": "mobs_ld.cue.krampus.gift_toss", "where": "actionbar" }
+        },
+        {
+          "type": "summon",
+          "at": 0.55,
+          "entity": "mobs_ld:krampus_present_cursed",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 3, "max": 3, "per_extra_player": 1, "cap": 5 },
+          "max_alive": { "base": 8, "per_extra_player": 2, "cap": 14 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 12], "min_gap": 2.5, "clearance": 2, "ground": true },
+          "launch": { "height": 3.5, "duration": 0.85, "from_up": 2.5, "from_forward": -0.35, "from_right": -0.45 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 0.55,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.92, "volume": 2.1 },
+          "particles": { "id": "minecraft:soul_fire_flame", "at": "self", "count": 16, "spread": 0.75, "speed": 0.06 }
+        },
+        {
+          "type": "summon",
+          "at": 1.05,
+          "entity": "mobs_ld:krampus_present_red",
+          "alternatives": [
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue",
+            "mobs_ld:krampus_present_cursed"
+          ],
+          "count": { "min": 3, "max": 3, "per_extra_player": 0, "cap": 4 },
+          "max_alive": { "base": 8, "per_extra_player": 2, "cap": 14 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 12], "min_gap": 2.5, "clearance": 2, "ground": true },
+          "launch": { "height": 4.0, "duration": 0.85, "from_up": 2.6, "from_forward": -0.35, "from_right": 0.45 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.86, "volume": 2.2 }
+        },
+        {
+          "type": "summon",
+          "at": 1.55,
+          "entity": "mobs_ld:krampus_present_cursed",
+          "alternatives": [
+            "mobs_ld:krampus_present_blue",
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_red"
+          ],
+          "count": { "min": 2, "max": 2, "per_extra_player": 1, "cap": 5 },
+          "max_alive": { "base": 8, "per_extra_player": 2, "cap": 14 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 12], "min_gap": 2.5, "clearance": 2, "ground": true },
+          "launch": { "height": 4.4, "duration": 0.85, "from_up": 2.75, "from_forward": -0.2, "from_right": 0.0 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.55,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 0.95, "volume": 2.4 },
+          "particles": { "id": "minecraft:snowflake", "at": "self", "count": 20, "spread": 0.9, "speed": 0.08 }
+        }
+      ]
+    },
+    "gift_toss_p3": {
+      "clip": "gift_toss",
+      "duration": 2.4,
+      "cooldown": [20.0, 24.0],
+      "force_after": 19.0,
+      "skip_when_full": true,
+      "weight": 4,
+      "include_unreachable": true,
+      "range": { "max": 40.0, "above": 12.0, "below": 8.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.1,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 1.05, "volume": 2.6 },
+          "message": { "key": "mobs_ld.cue.krampus.gift_toss", "where": "actionbar" }
+        },
+        {
+          "type": "summon",
+          "at": 0.55,
+          "entity": "mobs_ld:krampus_present_cursed",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 4, "max": 4, "per_extra_player": 1, "cap": 6 },
+          "max_alive": { "base": 10, "per_extra_player": 2, "cap": 16 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 13], "min_gap": 2.4, "clearance": 2, "ground": true },
+          "launch": { "height": 3.6, "duration": 0.85, "from_up": 2.55, "from_forward": -0.35, "from_right": -0.45 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 0.55,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.88, "volume": 2.2 },
+          "particles": { "id": "minecraft:soul_fire_flame", "at": "self", "count": 18, "spread": 0.85, "speed": 0.07 }
+        },
+        {
+          "type": "summon",
+          "at": 1.05,
+          "entity": "mobs_ld:krampus_present_cursed",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 3, "max": 3, "per_extra_player": 0, "cap": 5 },
+          "max_alive": { "base": 10, "per_extra_player": 2, "cap": 16 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 13], "min_gap": 2.4, "clearance": 2, "ground": true },
+          "launch": { "height": 4.2, "duration": 0.85, "from_up": 2.65, "from_forward": -0.35, "from_right": 0.45 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.82, "volume": 2.3 }
+        },
+        {
+          "type": "summon",
+          "at": 1.55,
+          "entity": "mobs_ld:krampus_present_cursed",
+          "alternatives": [
+            "mobs_ld:krampus_present_red",
+            "mobs_ld:krampus_present_green",
+            "mobs_ld:krampus_present_blue"
+          ],
+          "count": { "min": 3, "max": 3, "per_extra_player": 1, "cap": 5 },
+          "max_alive": { "base": 10, "per_extra_player": 2, "cap": 16 },
+          "per_type": true,
+          "placement": { "around": "fighters", "radius": [4, 13], "min_gap": 2.4, "clearance": 2, "ground": true },
+          "launch": { "height": 4.6, "duration": 0.85, "from_up": 2.8, "from_forward": -0.2, "from_right": 0.0 },
+          "scale": {
+            "max_health": 1.0,
+            "attack_damage": 1.0,
+            "damage_dealt": "copy"
+          },
+          "loot": false,
+          "xp": false,
+          "bound": true,
+          "target": "rune_player",
+          "minion_link": {
+            "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+            "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.55,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 0.88, "volume": 2.5 },
+          "particles": { "id": "minecraft:snowflake", "at": "self", "count": 24, "spread": 1.0, "speed": 0.09 }
+        }
+      ]
+    },
+    "frost_volley": {
+      "clip": "frost_hurl",
+      "duration": 1.9,
+      "cooldown": [7.5, 9.5],
+      "weight": 2,
+      "no_repeat": true,
+      "include_unreachable": true,
+      "target": "farthest",
+      "range": { "min": 6.0, "max": 28.0, "above": 12.0, "below": 8.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.12,
+          "sound": { "id": "minecraft:entity.evoker.cast_spell", "pitch": 0.95, "volume": 2.0 },
+          "message": { "key": "mobs_ld.cue.krampus.frost_volley", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.2,
+          "origin": "each_fighter",
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "circle", "radius": 2.4 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 12.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "meteor_strike",
+          "origin": "locked",
+          "windup": 1.05,
+          "duration": 1.65,
+          "height": 11.0,
+          "color": "#5AC8FA",
+          "secondary_color": "#E8F9FF"
+        },
+        {
+          "type": "fx",
+          "at": 1.2,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.85, "volume": 2.2 }
+        }
+      ]
+    },
+    "bell_toll_aoe": {
+      "clip": "bell_toll_aoe",
+      "duration": 3.2,
+      "cooldown": [11.5, 14.5],
+      "initial_cooldown": 9.0,
+      "weight": 3,
+      "no_repeat": true,
+      "range": { "max": 16.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.08,
+          "sound": { "id": "minecraft:block.bell.use", "pitch": 0.78, "volume": 2.6 },
+          "message": { "key": "mobs_ld.cue.krampus.bell_toll_aoe", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.05,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "ring", "inner": 2.6, "outer": 6.0 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 12.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "shockwave_ring",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 2.2,
+          "count": 12,
+          "color": "#70D0FF",
+          "secondary_color": "#FFF0C2"
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.9, "volume": 2.6 }
+        },
+        {
+          "type": "hit",
+          "at": 1.85,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "ring", "inner": 6.2, "outer": 10.0 },
+          "telegraph": { "show": false, "from": 0.95 },
+          "hit": {
+            "amount": 12.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.95,
+          "kind": "shockwave_ring",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 2.4,
+          "count": 14,
+          "color": "#5CC2FA",
+          "secondary_color": "#FFF0C2"
+        },
+        {
+          "type": "fx",
+          "at": 1.85,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.8, "volume": 2.8 }
+        },
+        {
+          "type": "hit",
+          "at": 2.65,
+          "height": 4.0,
+          "depth": 2.5,
+          "shape": { "type": "ring", "inner": 10.2, "outer": 14.5 },
+          "telegraph": { "show": false, "from": 1.75 },
+          "hit": {
+            "amount": 13.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.5
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.75,
+          "kind": "shockwave_ring",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "height": 2.6,
+          "count": 16,
+          "color": "#45B2F5",
+          "secondary_color": "#FFE699"
+        },
+        {
+          "type": "fx",
+          "at": 2.65,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.7, "volume": 3.0 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 2.72,
+          "until": 3.18,
+          "multiplier": 1.25
+        }
+      ]
+    },
+    "krampus_wrath": {
+      "clip": "krampus_wrath_aoe",
+      "duration": 3.2,
+      "cooldown": [16.0, 20.0],
+      "weight": 4,
+      "no_repeat": true,
+      "include_unreachable": true,
+      "range": { "max": 22.0, "above": 10.0, "below": 6.0 },
+      "track_until": 0.2,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.05,
+          "sound": { "id": "minecraft:entity.warden.roar", "pitch": 0.85, "volume": 2.8 },
+          "message": { "key": "mobs_ld.cue.krampus.krampus_wrath", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.35,
+          "height": 4.5,
+          "depth": 2.5,
+          "shape": { "type": "rays", "count": 6, "length": 16.0, "width": 2.0, "widen": 0.12 },
+          "telegraph": { "show": false, "from": 0.2 },
+          "hit": {
+            "amount": 16.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.75,
+            "knock_up": 0.28,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.2,
+          "kind": "magma_fissures",
+          "origin": "locked",
+          "windup": 1.15,
+          "duration": 1.85,
+          "height": 3.0,
+          "color": "#4DB8FF",
+          "secondary_color": "#FF5A5A"
+        },
+        {
+          "type": "fx",
+          "at": 1.35,
+          "sound": { "id": "minecraft:entity.wither.break_block", "pitch": 0.75, "volume": 3.0 }
+        },
+        {
+          "type": "hit",
+          "at": 2.5,
+          "height": 4.5,
+          "depth": 2.5,
+          "shape": { "type": "ring", "inner": 4.5, "outer": 14.5 },
+          "telegraph": { "show": false, "from": 1.35 },
+          "hit": {
+            "amount": 14.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.65
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.35,
+          "kind": "shockwave_ring",
+          "origin": "locked",
+          "windup": 1.15,
+          "duration": 1.65,
+          "height": 2.8,
+          "count": 14,
+          "color": "#62CEFF",
+          "secondary_color": "#FFF5D6"
+        },
+        {
+          "type": "fx",
+          "at": 2.5,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.68, "volume": 3.0 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 2.55,
+          "until": 3.18,
+          "multiplier": 1.35
+        }
+      ]
+    },
+    "midnight_bells": {
+      "clip": "krampus_wrath_aoe",
+      "duration": 3.2,
+      "cooldown": [16.0, 20.0],
+      "weight": 4,
+      "no_repeat": true,
+      "include_unreachable": true,
+      "range": { "max": 24.0, "above": 10.0, "below": 6.0 },
+      "track_until": 0.2,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.05,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.65, "volume": 3.0 },
+          "message": { "key": "mobs_ld.cue.krampus.midnight_bells", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.35,
+          "height": 4.5,
+          "depth": 2.5,
+          "shape": { "type": "rays", "count": 8, "length": 16.0, "width": 1.8, "widen": 0.12 },
+          "telegraph": { "show": false, "from": 0.2 },
+          "hit": {
+            "amount": 15.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.7,
+            "knock_up": 0.26
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.2,
+          "kind": "magma_fissures",
+          "origin": "locked",
+          "windup": 1.15,
+          "duration": 1.85,
+          "height": 3.1,
+          "color": "#4DB8FF",
+          "secondary_color": "#FF5A5A"
+        },
+        {
+          "type": "fx",
+          "at": 1.35,
+          "sound": { "id": "minecraft:entity.wither.break_block", "pitch": 0.78, "volume": 3.0 }
+        },
+        {
+          "type": "hit",
+          "at": 2.55,
+          "rotate": 22.5,
+          "height": 4.5,
+          "depth": 2.5,
+          "shape": { "type": "rays", "count": 8, "length": 16.0, "width": 1.8, "widen": 0.12 },
+          "telegraph": { "show": false, "from": 1.35 },
+          "hit": {
+            "amount": 16.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.75,
+            "knock_up": 0.28,
+            "stacks": { "id": "naughty_list", "per_stack": 0.1, "max": 4, "duration": 16.0 }
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.35,
+          "kind": "magma_fissures",
+          "origin": "locked",
+          "windup": 1.2,
+          "duration": 1.8,
+          "height": 3.3,
+          "color": "#B84DFF",
+          "secondary_color": "#CCF4FF"
+        },
+        {
+          "type": "fx",
+          "at": 2.55,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.62, "volume": 3.0 }
+        },
+        {
+          "type": "vulnerable",
+          "at": 2.58,
+          "until": 3.18,
+          "multiplier": 1.4
+        }
+      ]
+    }
+  },
+  "phases": [
+    {
+      "below_health": 1.0,
+      "abilities": [
+        "birch_whip",
+        "bell_slam",
+        "double_lash",
+        "hoof_kick",
+        "horn_charge",
+        "goat_leap",
+        "winter_gale",
+        "ice_spike_line",
+        "gift_toss_p1",
+        "frost_volley",
+        "bell_toll_aoe"
+      ],
+      "attack_speed": 1.0,
+      "bar": { "color": "red", "overlay": "notched_10" }
+    },
+    {
+      "below_health": 0.65,
+      "abilities": [
+        "birch_whip",
+        "bell_slam",
+        "double_lash",
+        "hoof_kick",
+        "horn_charge",
+        "goat_leap",
+        "winter_gale",
+        "ice_spike_line",
+        "basket_snatch",
+        "chain_whirlwind",
+        "gift_toss_p2",
+        "frost_volley",
+        "bell_toll_aoe",
+        "krampus_wrath"
+      ],
+      "transition": {
+        "clip": "gift_toss",
+        "duration": 2.4,
+        "invulnerable": true,
+        "events": [
+          {
+            "type": "fx",
+            "at": 0.05,
+            "sound": { "id": "minecraft:entity.warden.roar", "pitch": 0.88, "volume": 2.8 },
+            "message": { "key": "mobs_ld.cue.krampus.phase2", "where": "actionbar" }
+          },
+          {
+            "type": "summon",
+            "at": 0.55,
+            "entity": "mobs_ld:krampus_present_cursed",
+            "alternatives": [
+              "mobs_ld:krampus_present_red",
+              "mobs_ld:krampus_present_green",
+              "mobs_ld:krampus_present_blue"
+            ],
+            "count": { "min": 3, "max": 3, "per_extra_player": 1, "cap": 5 },
+            "max_alive": { "base": 8, "per_extra_player": 2, "cap": 14 },
+            "per_type": true,
+            "placement": { "around": "fighters", "radius": [4, 11], "min_gap": 2.5, "clearance": 2, "ground": true },
+            "launch": { "height": 3.6, "duration": 0.85, "from_up": 2.5, "from_forward": -0.35, "from_right": -0.4 },
+            "scale": {
+              "max_health": 1.0,
+              "attack_damage": 1.0,
+              "damage_dealt": "copy"
+            },
+            "loot": false,
+            "xp": false,
+            "bound": true,
+            "target": "rune_player",
+            "minion_link": {
+              "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+              "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+            }
+          },
+          {
+            "type": "fx",
+            "at": 0.55,
+            "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.9, "volume": 2.2 }
+          },
+          {
+            "type": "summon",
+            "at": 1.55,
+            "entity": "mobs_ld:krampus_present_red",
+            "alternatives": [
+              "mobs_ld:krampus_present_green",
+              "mobs_ld:krampus_present_blue",
+              "mobs_ld:krampus_present_cursed"
+            ],
+            "count": { "min": 3, "max": 3, "per_extra_player": 1, "cap": 5 },
+            "max_alive": { "base": 8, "per_extra_player": 2, "cap": 14 },
+            "per_type": true,
+            "placement": { "around": "fighters", "radius": [4, 11], "min_gap": 2.5, "clearance": 2, "ground": true },
+            "launch": { "height": 4.2, "duration": 0.85, "from_up": 2.7, "from_forward": -0.2, "from_right": 0.4 },
+            "scale": {
+              "max_health": 1.0,
+              "attack_damage": 1.0,
+              "damage_dealt": "copy"
+            },
+            "loot": false,
+            "xp": false,
+            "bound": true,
+            "target": "rune_player",
+            "minion_link": {
+              "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+              "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+            }
+          },
+          {
+            "type": "fx",
+            "at": 1.55,
+            "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.82, "volume": 2.8 }
+          }
+        ]
+      },
+      "ready_in": {
+        "krampus_wrath": 4.5,
+        "gift_toss_p2": 18.0
+      },
+      "cooldowns": {
+        "horn_charge": [8.0, 10.0],
+        "bell_toll_aoe": [10.0, 12.5]
+      },
+      "attack_speed": 1.08,
+      "texture": "phase2",
+      "bar": { "color": "blue", "overlay": "notched_10" }
+    },
+    {
+      "below_health": 0.3,
+      "abilities": [
+        "birch_whip",
+        "bell_slam",
+        "double_lash",
+        "hoof_kick",
+        "horn_charge",
+        "goat_leap",
+        "winter_gale",
+        "ice_spike_line",
+        "basket_snatch",
+        "chain_whirlwind",
+        "gift_toss_p3",
+        "frost_volley",
+        "bell_toll_aoe",
+        "krampus_wrath",
+        "midnight_bells"
+      ],
+      "transition": {
+        "clip": "gift_toss",
+        "duration": 2.4,
+        "invulnerable": true,
+        "events": [
+          {
+            "type": "fx",
+            "at": 0.05,
+            "sound": { "id": "minecraft:entity.warden.roar", "pitch": 0.78, "volume": 3.0 },
+            "message": { "key": "mobs_ld.cue.krampus.phase3", "where": "actionbar" }
+          },
+          {
+            "type": "summon",
+            "at": 0.55,
+            "entity": "mobs_ld:krampus_present_cursed",
+            "alternatives": [
+              "mobs_ld:krampus_present_red",
+              "mobs_ld:krampus_present_green",
+              "mobs_ld:krampus_present_blue"
+            ],
+            "count": { "min": 4, "max": 4, "per_extra_player": 1, "cap": 6 },
+            "max_alive": { "base": 10, "per_extra_player": 2, "cap": 16 },
+            "per_type": true,
+            "placement": { "around": "fighters", "radius": [4, 12], "min_gap": 2.4, "clearance": 2, "ground": true },
+            "launch": { "height": 3.6, "duration": 0.85, "from_up": 2.55, "from_forward": -0.35, "from_right": -0.45 },
+            "scale": {
+              "max_health": 1.0,
+              "attack_damage": 1.0,
+              "damage_dealt": "copy"
+            },
+            "loot": false,
+            "xp": false,
+            "bound": true,
+            "target": "rune_player",
+            "minion_link": {
+              "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+              "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+            }
+          },
+          {
+            "type": "fx",
+            "at": 0.55,
+            "sound": { "id": "minecraft:item.trident.throw", "pitch": 0.85, "volume": 2.3 }
+          },
+          {
+            "type": "summon",
+            "at": 1.55,
+            "entity": "mobs_ld:krampus_present_cursed",
+            "alternatives": [
+              "mobs_ld:krampus_present_red",
+              "mobs_ld:krampus_present_green",
+              "mobs_ld:krampus_present_blue"
+            ],
+            "count": { "min": 4, "max": 4, "per_extra_player": 1, "cap": 6 },
+            "max_alive": { "base": 10, "per_extra_player": 2, "cap": 16 },
+            "per_type": true,
+            "placement": { "around": "fighters", "radius": [4, 12], "min_gap": 2.4, "clearance": 2, "ground": true },
+            "launch": { "height": 4.4, "duration": 0.85, "from_up": 2.75, "from_forward": -0.2, "from_right": 0.45 },
+            "scale": {
+              "max_health": 1.0,
+              "attack_damage": 1.0,
+              "damage_dealt": "copy"
+            },
+            "loot": false,
+            "xp": false,
+            "bound": true,
+            "target": "rune_player",
+            "minion_link": {
+              "death_damage": { "of_minion_max_health": 0.45, "cap_of_summoner_max_health": 0.02 },
+              "all_dead": { "damage_taken": 1.25, "until": "next_summon" }
+            }
+          },
+          {
+            "type": "fx",
+            "at": 1.55,
+            "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.72, "volume": 3.0 }
+          }
+        ]
+      },
+      "ready_in": {
+        "midnight_bells": 4.0,
+        "gift_toss_p3": 16.0
+      },
+      "cooldowns": {
+        "horn_charge": [7.5, 9.5],
+        "bell_toll_aoe": [9.5, 11.5],
+        "krampus_wrath": [13.5, 17.0]
+      },
+      "attack_speed": 1.14,
+      "texture": "phase2",
+      "bar": { "color": "purple", "overlay": "notched_10" }
+    }
+  ],
+  "boss": {
+    "bar": { "color": "red", "overlay": "notched_10" },
+    "leash": 36.0,
+    "reset_after": 15.0,
+    "engage_on": "players",
+    "soft_enrage": {
+      "after": 420.0,
+      "damage_multiplier": 2.0,
+      "clip": "bell_toll_aoe"
+    }
+  }
+}

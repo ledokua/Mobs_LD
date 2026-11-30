@@ -45,6 +45,8 @@ import java.util.function.Predicate;
  *                       {@code scale} ratios, for a host whose stats come from elsewhere (an Arenas_LD Warden)
  * @param host           how the engine runs on a vanilla host (its adapter's options; an off switch)
  * @param targetSlots    secondary targets by name (e.g. the Wither's side heads), see {@link TargetSlot}
+ * @param hitsToBreak    optional exact hit count required to kill the mob (1 = breaks in 1 hit, 3 = 3 hits, etc.);
+ *                       empty = normal HP-based damage
  */
 public record MobBehaviour(
         Map<ResourceLocation, Double> baseAttributes,
@@ -53,6 +55,7 @@ public record MobBehaviour(
         Map<String, TargetSlot> targetSlots,
         Movement movement,
         double globalCooldown,
+        Optional<Integer> hitsToBreak,
         Optional<Ability> intro,
         Optional<Stagger> stagger,
         Optional<Ability> onDeath,
@@ -67,6 +70,7 @@ public record MobBehaviour(
             Codec.unboundedMap(Codec.STRING, TargetSlot.CODEC).optionalFieldOf("target_slots", Map.of()).forGetter(MobBehaviour::targetSlots),
             Movement.CODEC.optionalFieldOf("movement", Movement.DEFAULT).forGetter(MobBehaviour::movement),
             Codec.DOUBLE.optionalFieldOf("global_cooldown", 0.5).forGetter(MobBehaviour::globalCooldown),
+            Codec.intRange(1, 1000).optionalFieldOf("hits_to_break").forGetter(MobBehaviour::hitsToBreak),
             Ability.CODEC.optionalFieldOf("intro").forGetter(MobBehaviour::intro),
             Stagger.CODEC.optionalFieldOf("stagger").forGetter(MobBehaviour::stagger),
             Ability.CODEC.optionalFieldOf("on_death").forGetter(MobBehaviour::onDeath),
@@ -236,7 +240,7 @@ public record MobBehaviour(
         }
         return DataResult.success(new MobBehaviour(behaviour.baseAttributes(), behaviour.referenceAttributes(), behaviour.host(),
                 behaviour.targetSlots(), behaviour.movement(),
-                behaviour.globalCooldown(), behaviour.intro(), behaviour.stagger(), behaviour.onDeath(),
+                behaviour.globalCooldown(), behaviour.hitsToBreak(), behaviour.intro(), behaviour.stagger(), behaviour.onDeath(),
                 behaviour.abilities(), resolved, behaviour.boss()));
     }
 

@@ -3,9 +3,12 @@ package net.ledok.mobs_ld.mob;
 import net.ledok.mobs_ld.mob.combat.CombatGoal;
 import net.ledok.mobs_ld.mob.combat.CombatHost;
 import net.ledok.mobs_ld.mob.combat.MobCombat;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -77,6 +80,8 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     private final MobDeclaration declaration;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final MobCombat combat = new MobCombat(this);
+    /** Server-only active parabolic throw flight (when summoned with {@code launch}). */
+    private LaunchArc launchArc;
 
     /** Client: last action sequence the action controller started, so a repeated clip restarts. */
     private int clientActionSeq = -1;
@@ -165,6 +170,96 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     /** Leaves without dying: a puff of smoke, no drops, no {@code on_death}. */
     public void despawnWithPoof() {
         MobCombat.despawnWithPoof(this);
+    }
+
+    /**
+     * Launches this newly summoned mob along a smooth parabolic arc from {@code start} to {@code end} over
+     * {@code durationSeconds}, peaking {@code height} blocks above the straight line before snapping onto the landing
+     * block with zero fall damage.
+     */
+    public void startLaunchArc(Vec3 start, Vec3 end, double height, double durationSeconds) {
+        int ticks = Math.max(4, (int) Math.round(durationSeconds * 20.0));
+        this.launchArc = new LaunchArc(start, end, height, ticks);
+        this.setNoGravity(true);
+        this.fallDistance = 0.0F;
+        this.setPos(start.x, start.y, start.z);
+        this.setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Evaluates a point along a parabolic launch arc at normalized progress {@code progress} in {@code [0, 1]}. */
+    public static Vec3 arcPoint(Vec3 start, Vec3 end, double height, double progress) {
+        double t = Mth.clamp(progress, 0.0, 1.0);
+        double x = Mth.lerp(t, start.x, end.x);
+        double z = Mth.lerp(t, start.z, end.z);
+        double baseY = Mth.lerp(t, start.y, end.y);
+        double lift = 4.0 * height * t * (1.0 - t);
+        return new Vec3(x, baseY + lift, z);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide() && launchArc != null) {
+            tickLaunchArc();
+        }
+    }
+
+    private void tickLaunchArc() {
+        if (isDeadOrDying() || isRemoved()) {
+            finishLaunchArc(false);
+            return;
+        }
+        launchArc.elapsed++;
+        double progress = (double) launchArc.elapsed / launchArc.totalTicks;
+        Vec3 next = arcPoint(launchArc.start, launchArc.end, launchArc.height, progress);
+        Vec3 delta = next.subtract(position());
+        this.fallDistance = 0.0F;
+        this.setNoGravity(true);
+        this.setDeltaMovement(delta);
+        this.setPos(next.x, next.y, next.z);
+        this.hasImpulse = true;
+        this.hurtMarked = true;
+        float spunYaw = Mth.wrapDegrees(getYRot() + 24.0F);
+        this.setYRot(spunYaw);
+        this.yBodyRot = spunYaw;
+        this.yHeadRot = spunYaw;
+        if (level() instanceof ServerLevel server && (launchArc.elapsed & 1) == 0) {
+            server.sendParticles(ParticleTypes.SNOWFLAKE, next.x, next.y + 0.45, next.z, 2, 0.16, 0.16, 0.16, 0.01);
+        }
+        if (launchArc.elapsed >= launchArc.totalTicks) {
+            finishLaunchArc(true);
+        }
+    }
+
+    private void finishLaunchArc(boolean landed) {
+        Vec3 end = launchArc.end;
+        this.launchArc = null;
+        this.fallDistance = 0.0F;
+        this.setNoGravity(declaration.body() == MobDeclaration.Body.FLYING);
+        this.setDeltaMovement(Vec3.ZERO);
+        if (landed) {
+            this.setPos(end.x, end.y, end.z);
+            this.hurtMarked = true;
+            if (level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.SNOWFLAKE, end.x, end.y + 0.2, end.z, 10, 0.35, 0.1, 0.35, 0.05);
+                server.sendParticles(ParticleTypes.CLOUD, end.x, end.y + 0.12, end.z, 5, 0.28, 0.06, 0.28, 0.03);
+            }
+        }
+    }
+
+    private static final class LaunchArc {
+        final Vec3 start;
+        final Vec3 end;
+        final double height;
+        final int totalTicks;
+        int elapsed;
+
+        LaunchArc(Vec3 start, Vec3 end, double height, int totalTicks) {
+            this.start = start;
+            this.end = end;
+            this.height = height;
+            this.totalTicks = totalTicks;
+        }
     }
 
     @Override

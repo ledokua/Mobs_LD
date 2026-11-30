@@ -22,6 +22,7 @@ art follows [models.md](models.md). Working examples: `gorefist.json` and `rot_w
 | `target_slots` | none | secondary targets by name, e.g. the Wither's side heads (see [Target slots](#target-slots)) |
 | `movement` | standoff 2.0 | how it positions itself between abilities (below) |
 | `global_cooldown` | 0.5 | pause after every ability before the next can start |
+| `hits_to_break` | none | optional integer (`1..1000`): every valid non-zero hit removes an exact `1 / N` share of max health (ignoring weapon damage, armour, and HP scaling) so the mob always breaks in exactly `N` hits; off when omitted |
 | `intro` | none | ability played once when it first engages (e.g. a roar; set `invulnerable`) |
 | `stagger` | none | `{ "clip": "stagger", "duration": 1.8, "recover": 0 }` - helpless window after a dash hits a wall; `recover`: seconds after it during which no ability starts (it moves on its own again), so an ability that became ready meanwhile (a forced summon) does not fire the moment it gets up |
 | `abilities` | `{}` | name -> ability (below) |
@@ -382,6 +383,7 @@ Only `at` and `entity` are required; every other field is optional, and left out
 | `bound` | false | true: the adds also leave (a puff of smoke, no drops) once the summoner is dead or gone, even where it cannot reach them (below) |
 | `target` | `aim` | whom each add goes for first: `aim` (the ability's aim) or `rune_player` (the player its rune was placed for; the aim when there is none). A `rune_player` add that runs threat targeting (vanilla monsters do under the default threat config) starts with 1 threat on its player, so it stays on them instead of turning to whoever is nearest, until someone builds more threat on it (one hit, a taunt) |
 | `minion_link` | - | `{death_damage, all_dead}` (at least one): an add that is **killed** hurts its summoner, and the summoner takes more damage once all such adds are dead (below) |
+| `launch` | none | `{ "height": 3.2, "duration": 0.85, "from_up": 2.4, "from_forward": -0.35, "from_right": 0 }`: spawns each add at the summoner's throw origin and flies it along a smooth parabolic arc of `height` blocks over `duration` seconds onto its validated landing spot (zero fall damage, landing snow/cloud puff; off by default) |
 
 Adds are spawned inside the summoner's tick (Arenas_LD treats them as minions of a run boss), counted as its adds for
 `max_alive` and `skip_when_full`, and removed when the summoner dies or resets, for every summon. The drop and bond
@@ -455,12 +457,13 @@ chunk unload that kept only the add, the summoner gone through a portal or disca
   the exposure.
 
 ### `cloud`
-`at`, `origin`, `radius`, `duration`, `effects` - a lingering area-effect cloud. Custom `BossStatusEffect` entries (`mobs_ld:frenzied_burn`, `mobs_ld:amber_mire`, `mobs_ld:charred_roots`) automatically emit their themed ground particle instead of generic potion swirls.
+`at`, `origin`, `radius`, `duration`, `effects` - a lingering area-effect cloud. Custom `BossStatusEffect` entries (`mobs_ld:frenzied_burn`, `mobs_ld:amber_mire`, `mobs_ld:charred_roots`, `mobs_ld:storm_static`) automatically emit their themed ground particle instead of generic potion swirls.
 
 ### `effect`
-`at`, `radius` (0 = the mob itself), `effects` - buffs on self or debuffs on enemies around. With `"on": "aim"`
-(default `around`, as above) the effects go on the ability's aim alone (if it is alive), credited to the mob, and
-`radius` is not used: the Warden's Hunting Sniff puts Glowing on the player it picked.
+`at`, `radius` (0 = the mob itself), `effects` (optional list of mob effects), optional `heal` (flat HP, default 0), optional `heal_percent` (0.0–1.0 fraction of target's max health, default 0), optional `stack_amplifier` (default false: when true, increments an already-present effect's amplifier up to `max_amplifier`, default 4, and keeps the longer duration), and `on`:
+- `around` (default): buffs/heals self (`radius: 0`) or affects enemies within `radius`.
+- `aim`: affects the ability's aim alone (if alive), credited to the mob (`radius` unused; the Warden's Hunting Sniff puts Glowing on its picked player).
+- `summoner`: resolves a `bound: true` add's live summoner via `SummonBond`, healing/buffing the boss and sending an enchanted particle arc from the add to the summoner (e.g. Krampus's timed presents healing him for 30% max HP and stacking Strength if players fail to smash them in time).
 
 ### `despawn`
 `at` - removes the mob in a puff of smoke (no death, drops or `on_death`), e.g. after a self-destruct.

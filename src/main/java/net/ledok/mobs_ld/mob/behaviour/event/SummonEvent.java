@@ -10,6 +10,7 @@ import net.ledok.mobs_ld.entity.attack.AttackZone;
 import net.ledok.mobs_ld.entity.threat.ThreatHolder;
 import net.ledok.mobs_ld.entity.threat.ThreatTargetGoal;
 import net.ledok.mobs_ld.mixin.MobGoalsAccessor;
+import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.Fighters;
 import net.ledok.mobs_ld.mob.combat.MinionLinks;
@@ -65,7 +66,7 @@ import java.util.function.IntUnaryOperator;
 public record SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
                           double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
                           Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
-                          boolean bound, AddTarget target, Optional<MinionLink> minionLink)
+                          boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch)
         implements AbilityEvent {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Runes without a {@code from} appear this long before the adds rise. */
@@ -95,9 +96,10 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         }
     }
 
-    /** Optional wave, drop, bond, and link rules. */
+    /** Optional wave, drop, bond, link, and throw-arc rules. */
     private record Rules(Optional<Runes> telegraph, Optional<Placement> placement, Optional<Scale> scale, boolean loot,
-                         boolean xp, boolean bound, AddTarget target, Optional<MinionLink> minionLink) {
+                         boolean xp, boolean bound, AddTarget target, Optional<MinionLink> minionLink,
+                         Optional<Launch> launch) {
         private static final MapCodec<Rules> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Runes.CODEC.optionalFieldOf("telegraph").forGetter(Rules::telegraph),
                 Placement.CODEC.optionalFieldOf("placement").forGetter(Rules::placement),
@@ -106,11 +108,12 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                 Codec.BOOL.optionalFieldOf("xp", true).forGetter(Rules::xp),
                 Codec.BOOL.optionalFieldOf("bound", false).forGetter(Rules::bound),
                 AddTarget.CODEC.optionalFieldOf("target", AddTarget.AIM).forGetter(Rules::target),
-                MinionLink.CODEC.optionalFieldOf("minion_link").forGetter(Rules::minionLink)
+                MinionLink.CODEC.optionalFieldOf("minion_link").forGetter(Rules::minionLink),
+                Launch.CODEC.optionalFieldOf("launch").forGetter(Rules::launch)
         ).apply(i, Rules::new));
 
         private static Rules of(SummonEvent e) {
-            return new Rules(e.telegraph, e.placement, e.scale, e.loot, e.xp, e.bound, e.target, e.minionLink);
+            return new Rules(e.telegraph, e.placement, e.scale, e.loot, e.xp, e.bound, e.target, e.minionLink, e.launch);
         }
     }
 
@@ -118,14 +121,22 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             Core.CODEC.forGetter(Core::of),
             Rules.CODEC.forGetter(Rules::of)
     ).apply(i, (c, r) -> new SummonEvent(c.at, c.pool, c.count, c.forward, c.up, c.right, c.spread, c.maxAlive,
-            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink)));
+            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink, r.launch)));
+
+    public SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
+                       double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
+                       Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
+                       boolean bound, AddTarget target, Optional<MinionLink> minionLink) {
+        this(at, pool, count, forward, up, right, spread, maxAlive, perType, telegraph, placement, scale, loot, xp,
+                bound, target, minionLink, Optional.empty());
+    }
 
     public SummonEvent(double at, ResourceLocation entity, Count count, double forward, double up, double right,
                        double spread, MaxAlive maxAlive, Optional<Runes> telegraph, Optional<Placement> placement,
                        Optional<Scale> scale, boolean loot, boolean xp, boolean bound, AddTarget target,
                        Optional<MinionLink> minionLink) {
         this(at, new EntityPool(entity, List.of()), count, forward, up, right, spread, maxAlive, false, telegraph,
-                placement, scale, loot, xp, bound, target, minionLink);
+                placement, scale, loot, xp, bound, target, minionLink, Optional.empty());
     }
 
     public ResourceLocation entity() {
@@ -352,12 +363,36 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                 return;
             }
             LivingEntity first = firstTarget(run, spot.owner());
-            Vec3 at = spot.position();
+            Vec3 landing = spot.position();
             float yaw = first == null ? run.yaw()
-                    : (float) Math.toDegrees(Math.atan2(-(first.getX() - at.x), first.getZ() - at.z));
-            spawned.moveTo(at.x, at.y, at.z, yaw, 0.0F);
-            add(run, spawned, spot.owner());
+                    : (float) Math.toDegrees(Math.atan2(-(first.getX() - landing.x), first.getZ() - landing.z));
+            if (launch.isPresent()) {
+                Launch arc = launch.get();
+                Vec3 start = launchOrigin(run, arc);
+                spawned.moveTo(start.x, start.y, start.z, yaw, 0.0F);
+                add(run, spawned, spot.owner());
+                if (spawned instanceof LdMob thrown) {
+                    thrown.startLaunchArc(start, landing, arc.height(), arc.duration());
+                } else {
+                    Vec3 diff = landing.subtract(start);
+                    int ticks = Math.max(4, (int) Math.round(arc.duration() * 20.0));
+                    spawned.setDeltaMovement(diff.x / ticks, (diff.y + arc.height()) / ticks, diff.z / ticks);
+                }
+            } else {
+                spawned.moveTo(landing.x, landing.y, landing.z, yaw, 0.0F);
+                add(run, spawned, spot.owner());
+            }
         }
+    }
+
+    /** Where a {@code launch} arc originates on the summoner (e.g. Krampus's wicker backpack). */
+    private static Vec3 launchOrigin(AbilityRun run, Launch arc) {
+        Vec3 ahead = AbilityRun.forward(run.yaw());
+        Vec3 side = new Vec3(-ahead.z, 0.0, ahead.x);
+        return run.mob().position()
+                .add(ahead.scale(arc.fromForward()))
+                .add(side.scale(arc.fromRight()))
+                .add(0.0, arc.fromUp(), 0.0);
     }
 
     /** Roll each spot independently. Fixed-type summons leave the original random sequence intact. */
@@ -792,5 +827,20 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         public String getSerializedName() {
             return name;
         }
+    }
+
+    /**
+     * Optional parabolic throw arc: spawns each add at the summoner's throw origin ({@code from_up},
+     * {@code from_forward}, {@code from_right}) and arcs it {@code height} blocks upward over {@code duration} seconds
+     * onto its validated landing spot on the blocks (e.g. Krampus hurling presents out of his backpack).
+     */
+    public record Launch(double height, double duration, double fromUp, double fromForward, double fromRight) {
+        public static final Codec<Launch> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.doubleRange(0.2, 24.0).optionalFieldOf("height", 3.2).forGetter(Launch::height),
+                Codec.doubleRange(0.15, 5.0).optionalFieldOf("duration", 0.85).forGetter(Launch::duration),
+                Codec.doubleRange(0.0, 12.0).optionalFieldOf("from_up", 2.4).forGetter(Launch::fromUp),
+                Codec.doubleRange(-6.0, 6.0).optionalFieldOf("from_forward", -0.35).forGetter(Launch::fromForward),
+                Codec.doubleRange(-6.0, 6.0).optionalFieldOf("from_right", 0.0).forGetter(Launch::fromRight)
+        ).apply(i, Launch::new));
     }
 }

@@ -1111,7 +1111,51 @@ public final class MobCombat {
             multiplier *= exposedMultiplier;
         }
         multiplier *= summonWardMultiplier();
-        return multiplier == 1.0 ? amount : (float) (amount * multiplier);
+        float scaled = multiplier == 1.0 ? amount : (float) (amount * multiplier);
+        if (scaled > 0.0F && behaviour.hitsToBreak().isPresent()) {
+            return fixedHitStep(mob.getMaxHealth(), behaviour.hitsToBreak().get());
+        }
+        return scaled;
+    }
+
+    /**
+     * Final HP-loss adjustment inside {@code actuallyHurt} (after armour, magic absorption, and absorption hearts):
+     * enforces exact {@code hits_to_break} steps regardless of weapon damage, armour, or mob HP scaling.
+     */
+    public float adjustActualDamage(DamageSource source, float amount) {
+        if (amount <= 0.0F || source.is(ModDamageTypes.MINION_LINK)) {
+            return amount;
+        }
+        MobBehaviour behaviour = behaviour();
+        if (behaviour == null || behaviour.hitsToBreak().isEmpty()) {
+            return amount;
+        }
+        return fixedHitDamage(mob.getHealth(), mob.getMaxHealth(), behaviour.hitsToBreak().get());
+    }
+
+    /** Constant per-hit damage fed into {@code hurt} so vanilla's 10-tick i-frame stays uniform across hits. */
+    public static float fixedHitStep(float maxHealth, int hitsToBreak) {
+        if (hitsToBreak <= 1 || maxHealth <= 0.0F) {
+            return Math.max(1.0F, maxHealth);
+        }
+        return (float) ((double) maxHealth / hitsToBreak);
+    }
+
+    /**
+     * Exact HP loss for one hit on a mob configured with {@code hits_to_break}, snapping the final blow to
+     * {@code currentHealth} so float rounding or scaled max health never leaves a sliver of HP behind.
+     */
+    public static float fixedHitDamage(float currentHealth, float maxHealth, int hitsToBreak) {
+        if (hitsToBreak <= 1 || maxHealth <= 0.0F) {
+            return Math.max(currentHealth, maxHealth);
+        }
+        double step = (double) maxHealth / hitsToBreak;
+        int remainingHits = Math.max(1, (int) Math.round(currentHealth / step));
+        if (remainingHits <= 1) {
+            return currentHealth;
+        }
+        float nextHealth = (float) ((remainingHits - 1) * step);
+        return Math.max(0.001F, currentHealth - nextHealth);
     }
 
     /** Take the strongest active ward. Looking up the live add also drops wards when an add dies or unloads. */

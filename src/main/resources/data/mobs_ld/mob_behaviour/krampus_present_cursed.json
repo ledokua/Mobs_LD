@@ -1,0 +1,150 @@
+{
+  "reference_attributes": {
+    "minecraft:generic.attack_damage": 9.5
+  },
+  "movement": {
+    "style": "stationary",
+    "distance": 1.0,
+    "speed": 0.0,
+    "follow": "summoner",
+    "reach_height": 6.0,
+    "reach_depth": 4.0,
+    "ground_scan": 10
+  },
+  "global_cooldown": 0.4,
+  "hits_to_break": 5,
+  "intro": {
+    "clip": "spawn",
+    "duration": 1.45,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.85,
+        "sound": { "id": "minecraft:block.wood.place", "pitch": 0.75, "volume": 2.0 }
+      },
+      {
+        "type": "fx",
+        "at": 0.88,
+        "sound": { "id": "minecraft:block.powder_snow.break", "pitch": 0.9, "volume": 1.6 }
+      },
+      {
+        "type": "fx",
+        "at": 1.05,
+        "sound": { "id": "minecraft:block.bell.use", "pitch": 0.85, "volume": 1.6 }
+      }
+    ]
+  },
+  "abilities": {
+    "gift_rattle": {
+      "clip": "prime",
+      "duration": 1.6,
+      "cooldown": [3.2, 4.0],
+      "initial_cooldown": 2.8,
+      "weight": 3,
+      "include_unreachable": true,
+      "target": "nearest",
+      "range": { "max": 48.0, "above": 16.0, "below": 12.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.1,
+          "sound": { "id": "minecraft:block.bell.use", "pitch": 1.15, "volume": 1.4 },
+          "particles": { "id": "minecraft:soul_fire_flame", "at": "self", "count": 8, "spread": 0.35, "speed": 0.04 }
+        },
+        {
+          "type": "fx",
+          "at": 0.9,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 0.9, "volume": 1.3 }
+        }
+      ]
+    },
+    "gift_empower": {
+      "clip": "prime",
+      "duration": 2.0,
+      "cooldown": 30.0,
+      "force_after": 17.0,
+      "weight": 0,
+      "include_unreachable": true,
+      "target": "nearest",
+      "range": { "max": 48.0, "above": 16.0, "below": 12.0 },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": { "id": "minecraft:block.bell.resonate", "pitch": 0.9, "volume": 2.4 }
+        },
+        {
+          "type": "fx",
+          "at": 0.55,
+          "sound": { "id": "minecraft:block.note_block.bell", "pitch": 1.45, "volume": 2.2 }
+        },
+        {
+          "type": "clip",
+          "at": 1.1,
+          "clip": "attack"
+        },
+        {
+          "type": "effect",
+          "at": 1.35,
+          "on": "summoner",
+          "heal_percent": 0.30,
+          "stack_amplifier": true,
+          "max_amplifier": 3,
+          "effects": [
+            { "id": "minecraft:strength", "duration": 28.0, "amplifier": 1 },
+            { "id": "minecraft:speed", "duration": 16.0, "amplifier": 0 }
+          ]
+        },
+        {
+          "type": "fx",
+          "at": 1.35,
+          "sound": { "id": "minecraft:entity.evoker.prepare_wololo", "pitch": 0.8, "volume": 2.5 },
+          "particles": { "id": "minecraft:soul_fire_flame", "at": "self", "count": 24, "spread": 0.7, "speed": 0.09 },
+          "message": { "key": "mobs_ld.cue.krampus.cursed_present_empowered", "where": "actionbar" }
+        },
+        {
+          "type": "hit",
+          "at": 1.35,
+          "height": 5.0,
+          "depth": 2.5,
+          "shape": { "type": "ring", "inner": 2.4, "outer": 6.0 },
+          "telegraph": { "show": false, "from": 0.15 },
+          "hit": {
+            "amount": 9.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.7,
+            "knock_up": 0.25
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "shockwave_ring",
+          "origin": "locked",
+          "windup": 1.2,
+          "duration": 1.75,
+          "height": 2.6,
+          "count": 12,
+          "color": "#9B4DFF",
+          "secondary_color": "#8CE8FF"
+        },
+        {
+          "type": "despawn",
+          "at": 1.85
+        }
+      ]
+    }
+  },
+  "on_death": {
+    "clip": "death",
+    "duration": 0.75,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.05,
+        "sound": { "id": "minecraft:block.wood.break", "pitch": 0.85, "volume": 2.2 },
+        "particles": { "id": "minecraft:soul_fire_flame", "at": "self", "count": 16, "spread": 0.55, "speed": 0.09 }
+      }
+    ]
+  }
+}

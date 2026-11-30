@@ -64,6 +64,13 @@ public final class ModDamageTypes {
      * ({@code #spell_engine:evadable}); scales normally with {@code damage_dealt}.
      */
     public static final ResourceKey<DamageType> STORM_LIGHTNING = key("storm_lightning");
+    /**
+     * Krampus's alpine winter-frost shockwaves, bell toll resonance, and cursed gift bursts (his physical birch
+     * switch lashes, bell slams, and horn charges stay {@code minecraft:mob_attack}). Armour and Protection reduce it;
+     * shields do not block it ({@code #minecraft:bypasses_shield}); Spell Engine evasion can dodge it
+     * ({@code #spell_engine:evadable}); scales normally with {@code damage_dealt}.
+     */
+    public static final ResourceKey<DamageType> KRAMPUS_FROST = key("krampus_frost");
 
     private ModDamageTypes() {
     }

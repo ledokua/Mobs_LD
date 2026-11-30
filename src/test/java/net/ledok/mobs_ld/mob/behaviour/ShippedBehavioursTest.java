@@ -84,6 +84,11 @@ class ShippedBehavioursTest {
         load("/data/mobs_ld/mob_behaviour/storm_rod.json");
         load("/data/mobs_ld/mob_behaviour/kiln_sprout.json");
         load("/data/mobs_ld/mob_behaviour/cinder_runt.json");
+        load("/data/mobs_ld/mob_behaviour/krampus.json");
+        load("/data/mobs_ld/mob_behaviour/krampus_present_red.json");
+        load("/data/mobs_ld/mob_behaviour/krampus_present_green.json");
+        load("/data/mobs_ld/mob_behaviour/krampus_present_blue.json");
+        load("/data/mobs_ld/mob_behaviour/krampus_present_cursed.json");
     }
 
     @Test
