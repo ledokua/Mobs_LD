@@ -85,7 +85,9 @@ public enum SpellVfxKind implements StringRepresentable {
     /** Krampus: stepped Minecraft packed-ice, blue-ice, and snow-block wall erupting across a rectangle. */
     KRAMPUS_ICE_WALL("krampus_ice_wall"),
     /** Krampus Present: hollow ring burst of real colored wool, gold-ribbon, and snow blocks. */
-    KRAMPUS_GIFT_POP("krampus_gift_pop");
+    KRAMPUS_GIFT_POP("krampus_gift_pop"),
+    /** Krampus: hanging stepped blue-ice & packed-ice stalactite anvil dropping onto a pixelated frost circle. */
+    KRAMPUS_ICE_DROP("krampus_ice_drop");
 
     public static final Codec<SpellVfxKind> CODEC = StringRepresentable.fromEnum(SpellVfxKind::values);
     private static final SpellVfxKind[] VALUES = values();
@@ -100,7 +102,8 @@ public enum SpellVfxKind implements StringRepresentable {
     public boolean isKrampusBlocky() {
         return switch (this) {
             case KRAMPUS_BIRCH_SNAP, KRAMPUS_BELL_DROP, KRAMPUS_HOOF_KICK, KRAMPUS_SNOWPLOW,
-                 KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP -> true;
+                 KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP,
+                 KRAMPUS_ICE_DROP -> true;
             default -> false;
         };
     }

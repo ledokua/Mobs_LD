@@ -7,7 +7,7 @@
   "fire_immune": false,
   "death_ticks": 16,
   "attributes": {
-    "minecraft:generic.max_health": 15.0,
+    "minecraft:generic.max_health": 10.0,
     "minecraft:generic.armor": 0.0,
     "minecraft:generic.movement_speed": 0.0,
     "minecraft:generic.attack_damage": 8.0,

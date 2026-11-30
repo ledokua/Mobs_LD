@@ -843,6 +843,25 @@ final class SpellVfxInstance {
                     }
                 }
             }
+            case KRAMPUS_ICE_DROP -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double r = rand.nextDouble() * radius * 0.75;
+                    level.addParticle(ParticleTypes.SNOWFLAKE,
+                            x + Math.cos(theta) * r, y + Math.max(2.2, height * (1.0 - elapsed / Math.max(0.1, windup))),
+                            z + Math.sin(theta) * r, 0.0, -0.08, 0.0);
+                } else if (justImpacted) {
+                    var ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
+                    var blue = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLUE_ICE.defaultBlockState());
+                    for (int i = 0; i < 22; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.09 + rand.nextDouble() * 0.18;
+                        level.addParticle(i % 2 == 0 ? ice : blue,
+                                x + Math.cos(theta) * 0.4, y + 0.35, z + Math.sin(theta) * 0.4,
+                                Math.cos(theta) * spd, 0.16 + rand.nextDouble() * 0.16, Math.sin(theta) * spd);
+                    }
+                }
+            }
         }
     }
 }

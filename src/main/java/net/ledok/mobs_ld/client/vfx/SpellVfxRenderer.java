@@ -212,7 +212,8 @@ public final class SpellVfxRenderer {
             case STORM_NOVA -> renderStormNova(e, poseStack, out, age, inWindup, wp, ap, cancelMult, additive);
             case SAND_SWEEP -> renderSandSweep(e, m, out, age, inWindup, ap, cancelMult, additive);
             case KRAMPUS_BIRCH_SNAP, KRAMPUS_BELL_DROP, KRAMPUS_HOOF_KICK, KRAMPUS_SNOWPLOW,
-                 KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP -> {
+                 KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP,
+                 KRAMPUS_ICE_DROP -> {
                 if (!additive) {
                     KrampusBlockVfxRenderer.renderGroundGrid(e, m, out, inWindup, wp, ap, cancelMult);
                 }

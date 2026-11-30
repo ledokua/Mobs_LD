@@ -272,7 +272,7 @@ class NamelessKingBossTest {
                 readJson("/data/mobs_ld/mob_behaviour/krampus_present_red.json")).getOrThrow();
         Set<SpellVfxKind> krampusKinds = new HashSet<>(collectVfxKinds(krampus));
         krampusKinds.addAll(collectVfxKinds(present));
-        assertEquals(8, krampusKinds.size(), "Krampus and his presents own 8 exclusive Minecraft-block VFX kinds");
+        assertEquals(9, krampusKinds.size(), "Krampus and his presents own 9 exclusive Minecraft-block VFX kinds");
         for (Set<SpellVfxKind> bossKinds : List.of(midraKinds, bruteKinds, emberKinds, kingKinds)) {
             assertTrue(Collections.disjoint(colossusKinds, bossKinds), "The Colossus must have its own VFX");
             assertTrue(Collections.disjoint(krampusKinds, bossKinds), "Krampus must not share VFX with other bosses");

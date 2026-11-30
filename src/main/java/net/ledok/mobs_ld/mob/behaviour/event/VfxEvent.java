@@ -462,7 +462,7 @@ public record VfxEvent(
             case TEMPEST_CYCLONE -> 6.2;
             case THUNDER_SPEAR_DIVE -> 4.2;
             case STORM_NOVA -> 7.5;
-            case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS -> 2.2;
+            case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS, KRAMPUS_ICE_DROP -> 2.3;
             case KRAMPUS_GIFT_POP -> 5.6;
             default -> 4.8;
         };
@@ -535,6 +535,7 @@ public record VfxEvent(
             case KRAMPUS_CHAIN_LASH -> 1.3;
             case KRAMPUS_ICE_WALL -> 2.8;
             case KRAMPUS_GIFT_POP -> 1.8;
+            case KRAMPUS_ICE_DROP -> 5.0;
             default -> 2.5;
         };
     }

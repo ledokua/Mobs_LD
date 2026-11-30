@@ -70,7 +70,7 @@ public final class KrampusBlockVfxRenderer {
                 drawPixelRect(m, out, halfW, e.length, fillProgress, 0.04F,
                         inWindup ? fillCol : flashCol, borderCol);
             }
-            case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS -> {
+            case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS, KRAMPUS_ICE_DROP -> {
                 drawPixelRing(m, out, 0.0F, e.radius, fillProgress, 0.04F,
                         inWindup ? fillCol : flashCol, borderCol);
             }
@@ -142,6 +142,7 @@ public final class KrampusBlockVfxRenderer {
                 case KRAMPUS_CHAIN_LASH -> renderChainLash(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
                 case KRAMPUS_ICE_WALL -> renderIceWall(brd, poseStack, consumers, light, e, inWindup, wp, ap, cm);
                 case KRAMPUS_GIFT_POP -> renderGiftPop(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_ICE_DROP -> renderIceDrop(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
                 default -> {
                 }
             }
@@ -540,6 +541,50 @@ public final class KrampusBlockVfxRenderer {
             };
             drawBlock(brd, st, pose, buf, light, Mth.cos(ang) * r, y, Mth.sin(ang) * r,
                     sz, sz, sz, age * 250.0F + i * 35.0F, age * 210.0F + i * 50.0F, 0.0F);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. KRAMPUS_ICE_DROP — Hanging stepped BLUE_ICE / PACKED_ICE icicle anvil slamming down
+    // -------------------------------------------------------------------------
+    private static void renderIceDrop(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+                                      SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
+        if (inWindup) {
+            float topY = Math.max(3.6F, e.height);
+            float curY = Mth.lerp(easeInQuad(wp), topY, 1.55F);
+            float shake = Mth.sin(age * 42.0F + e.id) * 0.08F * wp;
+            float sc = (0.72F + 0.30F * easeOutQuad(wp)) * cm;
+            // Inverted stepped Minecraft icicle stalactite hanging overhead (snow cap -> packed ice -> blue ice tip)
+            drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
+                    shake, curY + 1.15F * sc, 0.0F, 1.15F * sc, 0.42F * sc, 1.15F * sc, 0.0F, 0.0F, 0.0F);
+            drawBlock(brd, Blocks.PACKED_ICE.defaultBlockState(), pose, buf, light,
+                    shake, curY + 0.62F * sc, 0.0F, 0.88F * sc, 0.68F * sc, 0.88F * sc, 15.0F, 0.0F, 0.0F);
+            drawBlock(brd, Blocks.BLUE_ICE.defaultBlockState(), pose, buf, light,
+                    shake, curY + 0.05F * sc, 0.0F, 0.48F * sc, 0.56F * sc, 0.48F * sc, 45.0F, 0.0F, 0.0F);
+            return;
+        }
+        float shrink = (1.0F - easeInQuad(clamp01((ap - 0.50F) / 0.50F))) * cm;
+        if (shrink <= 0.05F) {
+            return;
+        }
+        // Embedded shattered glacier base at center
+        drawBlock(brd, Blocks.PACKED_ICE.defaultBlockState(), pose, buf, light,
+                0.0F, 0.42F * shrink, 0.0F, 0.95F * shrink, 0.85F * shrink, 0.95F * shrink, 18.0F, 0.0F, 0.0F);
+        // Scattering ring of tumbling ice & snow chunks across exact circle radius
+        int shards = 8;
+        for (int i = 0; i < shards; i++) {
+            float ang = i * (TAU / shards) + hashSigned(e.id + i * 11) * 0.22F;
+            float dist = Mth.lerp(easeOutCubic(ap), 0.35F, e.radius * 0.94F);
+            float peak = 0.72F + 0.48F * (i % 3) * 0.35F;
+            float y = Math.max(0.16F, 0.22F + 4.0F * peak * ap * (1.0F - ap));
+            float sz = (0.30F + 0.14F * (i % 2)) * shrink;
+            BlockState st = switch (i % 3) {
+                case 0 -> Blocks.BLUE_ICE.defaultBlockState();
+                case 1 -> Blocks.PACKED_ICE.defaultBlockState();
+                default -> Blocks.SNOW_BLOCK.defaultBlockState();
+            };
+            drawBlock(brd, st, pose, buf, light, Mth.cos(ang) * dist, y, Mth.sin(ang) * dist,
+                    sz, sz, sz, age * 230.0F + i * 40.0F, age * 260.0F + i * 35.0F, 0.0F);
         }
     }
 

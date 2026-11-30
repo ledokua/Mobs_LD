@@ -139,7 +139,7 @@ class KrampusBossTest {
                         readJson("/data/mobs_ld/mob_behaviour/krampus.json"))
                 .getOrThrow(msg -> new AssertionError("krampus behaviour: " + msg));
 
-        assertEquals(Optional.of(13.5), krampus.declaredBase(ResourceLocation.withDefaultNamespace("generic.attack_damage")));
+        assertEquals(Optional.of(15.0), krampus.declaredBase(ResourceLocation.withDefaultNamespace("generic.attack_damage")));
         assertTrue(krampus.hitsToBreak().isEmpty(), "Krampus himself uses normal HP damage, not hits_to_break");
         assertEquals(2.8, krampus.movement().distance(), 1.0e-6, "Standoff distance stays well inside melee reach");
         assertTrue(krampus.intro().isPresent() && krampus.intro().get().invulnerable());
@@ -153,6 +153,10 @@ class KrampusBossTest {
         assertEquals(Optional.of("phase2"), krampus.phases().get(2).texture());
         assertTrue(krampus.phases().get(1).transition().orElseThrow().invulnerable());
         assertTrue(krampus.phases().get(2).transition().orElseThrow().invulnerable());
+        assertTrue(krampus.phases().get(2).attackSpeed() >= 1.6, "Phase 3 enters high-speed frenzy overdrive");
+        assertTrue(krampus.phases().get(2).movement().orElseThrow().speed()
+                > krampus.phases().get(1).movement().orElseThrow().speed(),
+                "Phase 3 runs noticeably faster than Phase 2");
 
         int p1Count = verifyGiftTossWave(krampus, "gift_toss_p1", 6);
         int p2Count = verifyGiftTossWave(krampus, "gift_toss_p2", 8);
@@ -160,9 +164,9 @@ class KrampusBossTest {
         assertTrue(p1Count == 6 && p2Count == 8 && p3Count == 10,
                 "Gift waves must escalate 6 -> 8 -> 10 by phase");
 
-        // Verify 1:1 hitbox alignment & zero duplicate mechanics across all Krampus-exclusive attacks.
-        assertTrue(krampus.boss().orElseThrow().recovery() >= 0.9, "Krampus keeps boss punish recovery window");
-        assertTrue(krampus.globalCooldown() >= krampus.boss().orElseThrow().recovery());
+        // Verify 1:1 hitbox alignment & relentless low-delay aggressive boss pacing.
+        assertTrue(krampus.boss().orElseThrow().recovery() <= 0.2, "Krampus stays aggressive with minimal post-attack freeze");
+        assertTrue(krampus.globalCooldown() <= 0.35, "Krampus chains attacks quickly with low global cooldown");
 
         MobBehaviour.Ability birch = krampus.abilities().get("birch_switch");
         assertNotNull(birch);
@@ -222,6 +226,16 @@ class KrampusBossTest {
         assertEquals(3, wallsP3.size(), "glacier_pincer_p3 raises outer walls first, then center wall");
         assertEquals(0.0, wallsP3.get(2).side(), 1.0e-6);
 
+        // Verify the 4 new stall-eliminating unique Minecraft attacks + boss audio density.
+        assertNotNull(krampus.abilities().get("sleigh_bell_zig_zag"));
+        assertNotNull(krampus.abilities().get("frost_stomp_cross"));
+        MobBehaviour.Ability icicle = krampus.abilities().get("icicle_anvil_drop");
+        assertNotNull(icicle);
+        assertTrue(icicle.events().stream().anyMatch(e -> e instanceof VfxEvent v && v.kind() == SpellVfxKind.KRAMPUS_ICE_DROP));
+        assertNotNull(krampus.abilities().get("naughty_coal_wall"));
+        assertFalse(krampus.abilities().get("birch_switch").noRepeat(),
+                "birch_switch stays repeatable as melee fallback so Krampus never stalls in close range");
+
         // Check localization + fair combat invariants across all timelines.
         JsonObject enUs = readJson("/assets/mobs_ld/lang/en_us.json").getAsJsonObject();
         JsonObject ukUa = readJson("/assets/mobs_ld/lang/uk_ua.json").getAsJsonObject();
@@ -231,8 +245,10 @@ class KrampusBossTest {
                 "entity.mobs_ld.krampus", "item.mobs_ld.krampus_spawn_egg",
                 "death.attack.mobs_ld.krampus_frost", "death.attack.mobs_ld.krampus_frost.player",
                 "mobs_ld.stacks.naughty_list", "mobs_ld.cue.krampus.phase3",
-                "mobs_ld.cue.krampus.bell_toll_slam", "mobs_ld.cue.krampus.hoof_kick",
+                "mobs_ld.cue.krampus.bell_toll_slam", "mobs_ld.cue.krampus.sleigh_bell_zig_zag",
+                "mobs_ld.cue.krampus.frost_stomp_cross", "mobs_ld.cue.krampus.hoof_kick",
                 "mobs_ld.cue.krampus.horn_charge", "mobs_ld.cue.krampus.coal_barrage",
+                "mobs_ld.cue.krampus.icicle_anvil_drop", "mobs_ld.cue.krampus.naughty_coal_wall",
                 "mobs_ld.cue.krampus.chain_snare_yank", "mobs_ld.cue.krampus.glacier_pincer",
                 "mobs_ld.cue.krampus.glacier_pincer_p3")) {
             assertTrue(enUs.has(key), "en_us missing " + key);
@@ -317,11 +333,19 @@ class KrampusBossTest {
                 .filter(SummonEvent.class::isInstance).map(SummonEvent.class::cast).toList();
         assertEquals(3, summons.size(), abilityName + " throws presents in 3 staggered flying bursts");
         int totalSolo = 0;
-        for (SummonEvent summon : summons) {
-            assertTrue(summon.bound() && summon.perType() && !summon.loot() && !summon.xp(), abilityName);
+        for (int i = 0; i < summons.size(); i++) {
+            SummonEvent summon = summons.get(i);
+            assertTrue(summon.bound() && !summon.perType() && !summon.loot() && !summon.xp(), abilityName);
             assertTrue(summon.minionLink().isPresent(), abilityName + " rewards breaking presents");
             assertTrue(summon.launch().isPresent(), abilityName + " must launch presents along a parabolic arc");
             assertEquals(0.85, summon.launch().get().duration(), 1.0e-6, "Matches 0.85s airborne spin in present spawn clip");
+            ResourceLocation cursedId = ResourceLocation.fromNamespaceAndPath("mobs_ld", "krampus_present_cursed");
+            boolean hasCursed = summon.entity().equals(cursedId) || summon.pool().alternatives().contains(cursedId);
+            if (i < 2) {
+                assertFalse(hasCursed, abilityName + " burst " + i + " must only roll 1-hit & 2-hit presents so 3-hit stays rare");
+            } else {
+                assertTrue(hasCursed, abilityName + " burst 3 includes rare 3-hit cursed present");
+            }
             totalSolo += summon.count().min();
         }
         assertEquals(expectedSoloTotal, totalSolo, abilityName + " solo wave size");
@@ -367,9 +391,9 @@ class KrampusBossTest {
                     .getOrThrow(msg -> new AssertionError(present + " behaviour: " + msg));
 
             int expectedHits = switch (present) {
-                case "krampus_present_blue" -> 1;
-                case "krampus_present_green" -> 3;
-                case "krampus_present_red", "krampus_present_cursed" -> 5;
+                case "krampus_present_blue", "krampus_present_green" -> 1;
+                case "krampus_present_red" -> 2;
+                case "krampus_present_cursed" -> 3;
                 default -> throw new AssertionError("Unexpected present: " + present);
             };
             assertEquals(Optional.of(expectedHits), behaviour.hitsToBreak(),
@@ -467,8 +491,8 @@ class KrampusBossTest {
 
     @Test
     void hitsToBreakBreaksInExactHitCountsAcrossScaledAndNonDivisibleMaxHealth() {
-        for (int expectedHits : List.of(1, 3, 5)) {
-            for (float maxHp : new float[]{10.0F, 14.0F, 15.0F, 20.0F, 5400.0F}) {
+        for (int expectedHits : List.of(1, 2, 3)) {
+            for (float maxHp : new float[]{10.0F, 12.0F, 14.0F, 15.0F, 5400.0F}) {
                 float health = maxHp;
                 int hits = 0;
                 while (health > 0.0F && hits < 20) {

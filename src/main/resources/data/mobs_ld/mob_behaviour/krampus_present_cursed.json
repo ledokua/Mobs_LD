@@ -12,7 +12,7 @@
     "ground_scan": 10
   },
   "global_cooldown": 0.4,
-  "hits_to_break": 5,
+  "hits_to_break": 3,
   "intro": {
     "clip": "spawn",
     "duration": 1.45,
@@ -62,7 +62,7 @@
       "clip": "prime",
       "duration": 2.0,
       "cooldown": 30.0,
-      "force_after": 17.0,
+      "force_after": 18.0,
       "weight": 0,
       "include_unreachable": true,
       "target": "nearest",
@@ -144,6 +144,11 @@
         "at": 0.05,
         "sound": { "id": "minecraft:block.wood.break", "pitch": 0.85, "volume": 2.2 },
         "particles": { "id": "minecraft:snowflake", "at": "self", "count": 16, "spread": 0.55, "speed": 0.08 }
+      },
+      {
+        "type": "fx",
+        "at": 0.08,
+        "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.15, "volume": 2.0 }
       }
     ]
   }

@@ -62,7 +62,7 @@
       "clip": "prime",
       "duration": 2.0,
       "cooldown": 30.0,
-      "force_after": 15.0,
+      "force_after": 16.5,
       "weight": 0,
       "include_unreachable": true,
       "target": "nearest",
@@ -144,6 +144,11 @@
         "at": 0.05,
         "sound": { "id": "minecraft:block.glass.break", "pitch": 1.15, "volume": 2.0 },
         "particles": { "id": "minecraft:snowflake", "at": "self", "count": 14, "spread": 0.5, "speed": 0.08 }
+      },
+      {
+        "type": "fx",
+        "at": 0.08,
+        "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.48, "volume": 1.8 }
       }
     ]
   }
