@@ -8,12 +8,14 @@ import net.ledok.mobs_ld.mob.MobDeclaration;
 import net.ledok.mobs_ld.mob.behaviour.event.ChainEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.ClipEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.DashEvent;
+import net.ledok.mobs_ld.mob.behaviour.event.DespawnEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.FxEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.HitEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.HitSpec;
 import net.ledok.mobs_ld.mob.behaviour.event.HoverEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.LeapEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.SandstoneSpikesEvent;
+import net.ledok.mobs_ld.mob.behaviour.event.ShootEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.SummonEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.SummonerWardEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.Telegraph;
@@ -39,6 +41,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,6 +71,35 @@ class ShippedBehavioursTest {
     }
 
     @Test
+    void shippedBossesHaveARecoveryAndSoloAttacksAtCloseAndRangedDistances() throws Exception {
+        for (String id : List.of("minecraft/warden", "minecraft/wither", "mobs_ld/amber_brute", "mobs_ld/emberroot",
+                "mobs_ld/gorefist", "mobs_ld/midra", "mobs_ld/nameless_king", "mobs_ld/sand_golem_colossus")) {
+            String[] parts = id.split("/");
+            MobBehaviour behaviour = load("/data/" + parts[0] + "/mob_behaviour/" + parts[1] + ".json");
+            double recovery = behaviour.boss().orElseThrow().recovery();
+            assertTrue(recovery >= 0.9 && behaviour.globalCooldown() >= recovery, id + " recovery");
+            List<List<String>> phases = behaviour.phases().stream().map(MobBehaviour.Phase::abilities).toList();
+            if (phases.isEmpty()) {
+                phases = List.of(List.of());
+            }
+            for (List<String> phase : phases) {
+                for (double distance : List.of(3.0, 12.0)) {
+                    assertTrue(behaviour.abilities().entrySet().stream().anyMatch(entry -> {
+                        MobBehaviour.Ability ability = entry.getValue();
+                        return (phase.isEmpty() || phase.contains(entry.getKey())) && ability.weight() > 0
+                                && ability.allowsPlayers(1) && ability.behind().isEmpty()
+                                && ability.range().contains(distance, 0.0, 3.0, 2.0)
+                                && ability.events().stream().anyMatch(event -> switch (event.type()) {
+                                    case "hit", "trace", "dash", "chase", "projectile", "grab" -> true;
+                                    default -> false;
+                                });
+                    }), id + " needs a solo attack at " + distance + " blocks in " + phase);
+                }
+            }
+        }
+    }
+
+    @Test
     void ldMobsLoad() throws Exception {
         load("/data/mobs_ld/mob_behaviour/gorefist.json");
         load("/data/mobs_ld/mob_behaviour/rot_wart.json");
@@ -89,6 +121,79 @@ class ShippedBehavioursTest {
         load("/data/mobs_ld/mob_behaviour/krampus_present_green.json");
         load("/data/mobs_ld/mob_behaviour/krampus_present_blue.json");
         load("/data/mobs_ld/mob_behaviour/krampus_present_cursed.json");
+    }
+
+    @Test
+    void dungeonSkeletonHasAVisibleBowWindup() throws Exception {
+        MobBehaviour behaviour = load("/data/mobs_ld/mob_behaviour/dungeon_skeleton.json");
+        assertEquals(MobBehaviour.Movement.Style.KITE, behaviour.movement().style());
+        MobBehaviour.Ability aimedShot = behaviour.abilities().get("aimed_shot");
+        ShootEvent shot = (ShootEvent) aimedShot.events().getFirst();
+        assertEquals(ResourceLocation.withDefaultNamespace("arrow"), shot.projectile());
+        assertTrue(shot.fan().isEmpty());
+        assertTrue(shot.effects().isEmpty());
+        assertTrue(shot.telegraph().show());
+        assertEquals(0.3, shot.begin(), 1.0e-9);
+        assertEquals(1.0, shot.at(), 1.0e-9);
+        assertTrue(shot.end() < aimedShot.duration());
+    }
+
+    @Test
+    void boggedPresetsShareThePoisonVolleyAndGateTheVanillaOverride() throws Exception {
+        MobBehaviour dungeon = load("/data/mobs_ld/mob_behaviour/dungeon_bogged.json");
+        MobBehaviour vanilla = load("/data/minecraft/mob_behaviour/bogged.json");
+        assertTrue(dungeon.host().onlyTagged().isEmpty());
+        assertEquals(List.of("arenas_ld_run_mob"), vanilla.host().onlyTagged());
+
+        MobBehaviour.Ability volley = dungeon.abilities().get("poison_volley");
+        assertEquals(volley, vanilla.abilities().get("poison_volley"));
+        ShootEvent shot = (ShootEvent) volley.events().getFirst();
+        assertEquals(ResourceLocation.withDefaultNamespace("arrow"), shot.projectile());
+        assertEquals(Optional.of(new ShootEvent.Fan(3, 22)), shot.fan());
+        assertEquals(List.of(new HitSpec.EffectSpec(ResourceLocation.withDefaultNamespace("poison"), 5, 0)),
+                shot.effects());
+        assertEquals(1, shot.shots());
+        assertEquals(0.3, shot.begin(), 1.0e-9);
+        assertEquals(1.0, shot.at(), 1.0e-9);
+    }
+
+    @Test
+    void dungeonMeleeMobsHaveTheirOwnTelegraphedAttacks() throws Exception {
+        MobBehaviour.Ability claw = load("/data/mobs_ld/mob_behaviour/dungeon_zombie.json")
+                .abilities().get("raking_claw");
+        assertTrue(claw.events().stream().anyMatch(event -> event instanceof HitEvent hit
+                && hit.shape() instanceof Shape.Cone && hit.telegraph().show()));
+        assertTrue(claw.events().stream().anyMatch(event -> event instanceof FxEvent fx && fx.swing()));
+
+        MobBehaviour.Ability strike = load("/data/mobs_ld/mob_behaviour/dungeon_husk.json")
+                .abilities().get("desiccating_strike");
+        assertTrue(strike.events().stream().anyMatch(event -> event instanceof HitEvent hit
+                && hit.shape() instanceof Shape.Rectangle && hit.telegraph().show()
+                && hit.hit().effects().stream().anyMatch(effect -> effect.id().getPath().equals("hunger"))));
+
+        MobBehaviour.Ability pounce = load("/data/mobs_ld/mob_behaviour/dungeon_spider.json").abilities().get("venom_pounce");
+        LeapEvent leap = (LeapEvent) pounce.events().getFirst();
+        assertTrue(leap.telegraph().show());
+        assertTrue(leap.hit().effects().stream().anyMatch(effect -> effect.id().getPath().equals("poison")));
+    }
+
+    @Test
+    void arenaDungeonCreeperUsesARepeatableBlast() throws Exception {
+        MobBehaviour creeper = load("/data/mobs_ld/mob_behaviour/dungeon_creeper.json");
+        // Every Dungeon Creeper has it: the type has no swell goal, so one without the behaviour would never attack.
+        assertTrue(creeper.host().onlyTagged().isEmpty());
+        assertEquals(1.0, HitSpec.damageScale(2.0, creeper));
+
+        MobBehaviour.Ability blast = creeper.abilities().get("blast");
+        assertEquals(new Seconds(6, 8), blast.cooldown());
+        assertEquals(1.6, blast.duration());
+        HitEvent hit = (HitEvent) blast.events().get(1);
+        assertEquals(new Shape.Circle(3), hit.shape());
+        assertTrue(hit.telegraph().show());
+        assertEquals(0.0, hit.begin());
+        assertEquals(1.0, hit.at());
+        assertEquals(Optional.of(6.0), hit.hit().amount());
+        assertFalse(blast.events().stream().anyMatch(DespawnEvent.class::isInstance));
     }
 
     @Test
@@ -744,7 +849,7 @@ class ShippedBehavioursTest {
         assertTrue(summon.bound());
         assertEquals(SummonEvent.AddTarget.RUNE_PLAYER, summon.target());
         assertTrue(call.events().stream().anyMatch(event -> event instanceof HoverEvent hover
-                && hover.relativeTo() == HoverEvent.Reference.GROUND && hover.height() == 3.0 && hover.until() == 3.0));
+                && hover.relativeTo() == HoverEvent.Reference.GROUND && hover.height() == 1.6 && hover.until() == 3.0));
         FxEvent fx = call.events().stream().filter(FxEvent.class::isInstance).map(FxEvent.class::cast).findFirst().orElseThrow();
         assertEquals("mobs_ld.cue.wither.grave_call", fx.message().orElseThrow().key());
         assertEquals(0.6F, fx.sound().orElseThrow().pitch());

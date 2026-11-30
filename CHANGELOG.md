@@ -7,6 +7,19 @@
   - Added optional top-level `"hits_to_break"` (`1..1000`, off by default) on `MobBehaviour` so destructible adds break in an exact number of hits regardless of weapon damage, armour, or mob HP scaling (`krampus_present_blue` = 1 hit, `krampus_present_green` = 3 hits, `krampus_present_red` & `krampus_present_cursed` = 5 hits).
   - Data-driven `LdMob` Alpine winter boss (`mobs_ld/entities/krampus.json`: `540 HP`, `13.5` attack, `14` armor, `4` toughness) with GeckoLib 4 model, 19 grounded animations, glowing eyes/chains/bells glowmask, frost-ember Phase 2/3 variant, pre-baked hit tracks (`data/mobs_ld/hit_tracks/krampus.json`), and custom `mobs_ld:krampus_frost` damage type (no player status-effect debuff).
   - Three-phase boss encounter (`100%` / `65%` / `30%` HP) featuring Krampus's signature **Present Scatter** mechanic: Krampus hurls escalating waves of **6 → 8 → 10** flying timed presents along parabolic arcs (`launch`) from his wicker backpack; any present players fail to destroy before its fuse expires pops open to heal Krampus for **30% of his max HP** and grant a **stacking Strength buff** (up to Strength IV), while smashing presents damages Krampus via `minion_link` and clearing a wave briefly exposes him (`+25%` damage taken). Paired with a fully dodgeable 1:1 locked-VFX kit: birch-switch and double-lash cones, forward twin-bell ground fracture slam, anti-backcamp rear `hoof_kick`, wall-staggering `horn_charge`, alpine `goat_leap`, outward-pushing `winter_gale`, 4-spire cascading `ice_spike_line`, interactive teamplay `basket_snatch` grab (`rescue_damage`), 720° `chain_whirlwind`, `frost_volley` icicles, triple `bell_toll_aoe` frost rings, Phase 2's `krampus_wrath`, and Phase 3's dual rotating 8-ray `midnight_bells` frost star.
+- Fixes from review: the Dungeon Creeper's blast applies to every Dungeon Creeper (not only arena-tagged ones, which
+  left others inert); Dungeon Zombie and Husk spawn as adults without jockeys, random weapons or pumpkins; Dungeon
+  Skeleton and Bogged never drop their bow; Dungeon Spider keeps Mob-level spawn hooks (no effects, no jockey); a plain
+  `knock_up` keeps its old knockback-resistance rule (only pull/slam hits use the softened one); `minion_link` backlash
+  still counts vulnerable windows, exposure and wards; the "destroy the pillars" hint only shows for add shields.
+- Dungeon Bogged and arena-tagged Bogged draw and release three poison arrows along a narrow, telegraphed fan.
+- Added combat-only Dungeon Zombie, Husk, Creeper and Spider with a claw sweep, a hunger strike, a repeatable
+  arena-tagged blast that leaves terrain intact, and a venomous pounce.
+- Idle loops keep their playback time across repeats. Amber Brute's forearms sway smoothly while idle.
+- Scripted skeleton shots now draw and release the bow. The Dungeon Skeleton uses the same aimed shot with
+  combat-only movement, daylight immunity and its original form in powder snow.
+- All eight bosses hold position briefly after attack sequences. Wither stays closer to sword height, and
+  hazards at bosses' feet clear sooner.
 - With Paladins installed, its Barrier stops Emberroot and Cinder Runt rolls and clips each furnace beam at impact.
 - Amethyst Splinters credits the mob that applied it, respects armour, and ticks every 1.5 seconds through refreshes.
 - Gorefist gains an amethyst cleaver trail, fissure warnings for overhead chops, and Amethyst Splinters on its

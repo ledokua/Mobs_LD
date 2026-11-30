@@ -44,9 +44,8 @@ art follows [models.md](models.md). Working examples: `gorefist.json` and `rot_w
 | `lose_after` | 2 (`path`), 3 (`line_of_sight`) | seconds a target must stay unreachable before it loses aggro |
 | `ground_scan` | 8 | how many blocks below a point telegraphs and `hover` look for the floor; a high flyer needs more (the Wither uses 40) |
 
-**`style: vanilla`** (vanilla hosts): between abilities the mob keeps its own movement and attacks (the Wither flies
-and fires skulls as usual); the engine still picks an ability every tick it is free, and only takes the body over
-while an ability, a stagger or the walk home runs.
+**`style: vanilla`** (vanilla hosts): the mob uses its own movement and attacks whenever the engine releases its body.
+The engine holds the body during abilities, stagger, boss recovery and the walk home.
 
 **Ground scan**: the floor is found by scanning down block by block (from 2 blocks above a telegraph's point, from
 the mob's feet for `hover`), never by heightmap, so under the Nether roof it is the floor, not the roof. The surface
@@ -499,7 +498,7 @@ While it runs the heads it names follow `target` instead of their target slots (
 player a rush is aimed at), and those side heads hold their own skull fire; afterwards the slots take them back.
 On a mob with one head, `center` turns its head (the body still faces the ability's aim).
 
-### `fx` - sound, particles, text
+### `fx` - sound, particles, text, hand swing
 ```json
 { "type": "fx", "at": 1.7, "particles": { "id": "minecraft:sonic_boom", "at": "along", "every": 2, "count": 1, "spread": 0 } }
 { "type": "fx", "at": 0.0,
@@ -508,6 +507,7 @@ On a mob with one head, `center` turns its head (the body still faces the abilit
   "message": { "key": "mobs_ld.cue.wither.grave_call", "where": "actionbar" } }
 ```
 All parts are optional and sent from the server (no client mod code).
+- `swing`: plays the mob's native main-hand swing (default false).
 - `sound`: any sound id (`pitch` 1, `volume` 1), played at the mob; an id no mod registers still plays if a resource
   pack defines it.
 - `particles`: a particle type that needs no extra settings; `at` = `self` (middle of the body), `heads` (every head:
@@ -617,17 +617,21 @@ lines swept around the mob one after another.
 | `at` | required | the (first) shot |
 | `projectile` | required | any projectile entity id: `minecraft:arrow`, `minecraft:small_fireball`, `minecraft:fireball`, other mods' |
 | `speed` | 1.6 | blocks per tick, constant (fireballs are held at it against their drag) |
-| `shots` / `interval` | 1 / 0.3 | several shots down the same line, this many seconds apart |
+| `shots` / `interval` | 1 / 0.3 | number of volleys and the seconds between them |
+| `fan` | one lane | `{ "count": 3, "angle": 22 }` warns and fires across three equally spaced lanes. Angle is the total horizontal spread in degrees. Every lane in a volley fires together |
 | `width` | 0.8 | width of the drawn line |
 | `range` / `overshoot` | 24 / 2 | the line runs to the aim and `overshoot` past it, at most `range` long, and stops where the shot's path (a straight ray from the mob's eyes) first meets a block: a low wall under the path does not cut it, a taller wall, a ceiling or the floor where a downward shot lands does |
 | `damage` | the projectile's | arrows only: base damage (vanilla 2; an arrow deals about base x speed) |
+| `effects` | none | effects carried by normal tipped arrows, for example `[{ "id": "minecraft:poison", "duration": 5 }]` |
 | `gravity` | false | arrows fall as usual; off, they fly the drawn line straight |
 | `telegraph` | shown, `sweep`, `arrow` | the line on the ground (see the telegraph block) |
 
 The line locks when its telegraph appears: from the mob's eyes to the middle of the aim's body as it stands then. The
 shot flies exactly down it, so stepping off the line dodges it. The projectile deals its own damage with the mob as
-its owner (`loot_stage:damage_dealt`, attack profiles, threat and kill credit all count it as the mob's); a blaze's
-small fireball still sets on fire. On a vanilla host there is no draw animation, so the line is the warning.
+its owner (`loot_stage:damage_dealt`, attack profiles, threat and kill credit all count it as the mob's). A blaze's
+small fireball still sets targets on fire. Skeletons and Bogged holding a bow in their main hand draw it at the start
+of the warning and release it when the shot fires. A vanilla Skeleton or Bogged without a weapon receives a bow
+when it starts a scripted arrow attack, including mobs created by dungeon spawners.
 
 ## Target slots
 
@@ -714,10 +718,15 @@ disengage). Results for the Wither's heads (middle head = the main target):
 
 ```json
 "boss": { "bar": { "color": "red", "overlay": "progress" }, "leash": 32, "reset_after": 15,
-          "soft_enrage": { "after": 420, "damage_multiplier": 2.0, "clip": "enrage" }, "engage_on": "players" }
+          "recovery": 1.0, "soft_enrage": { "after": 420, "damage_multiplier": 2.0, "clip": "enrage" },
+          "engage_on": "players" }
 ```
 
 - `bar`: vanilla boss bar, shown while engaged.
+- Set `recovery` to the seconds the boss holds position and pauses its attacks after a named ability or the last move
+  of a chain. Recovery runs alongside `global_cooldown`, and both must elapse before a new ability starts. Phase attack
+  speed and move cooldowns use their own clocks. Omit `recovery` to let the boss resume movement as soon as the
+  animation ends.
 - `engage_on`: `any` (default: whatever its own AI targets) or `players`: only players, player-owned summons on its
   threat table and mobs that hurt it in the last 10 s can be its target, so only they start or steer the fight
   (cows and endermen never pull it).
@@ -802,6 +811,26 @@ vanilla AI. Everything above works the same, except:
   built, before it carries any tag, so they would reach every mob of the type. Declare the numbers' base in
   `reference_attributes` instead and let the spawner set the stats.
 
+### Dungeon mobs
+
+These entities use vanilla models and sounds. Their goals handle combat movement, targeting and swimming.
+Use their IDs in dungeon spawners or with `/summon`. Each mob has a spawn egg and a behaviour under
+`data/mobs_ld/mob_behaviour/` matching the entity's name.
+
+| Entity ID | Attack |
+|---|---|
+| `mobs_ld:dungeon_skeleton` | Aimed bow shot with one warning lane. |
+| `mobs_ld:dungeon_bogged` | Three warning lanes for a 22-degree fan of poison arrows. |
+| `mobs_ld:dungeon_zombie` | Short claw sweep across a marked frontal arc. |
+| `mobs_ld:dungeon_husk` | Straight strike that applies Hunger. |
+| `mobs_ld:dungeon_creeper` | Repeatable three-block blast with a one-second warning and a six-to-eight-second cooldown. Leaves terrain intact. |
+| `mobs_ld:dungeon_spider` | Pounces into a marked circle and poisons targets on landing. |
+
+Vanilla Bogged carrying the Arenas_LD run tag also use the poison volley through
+`data/minecraft/mob_behaviour/bogged.json`.
+The Dungeon Creeper's blast requires the `arenas_ld_run_mob` tag. For manual testing, use
+`/summon mobs_ld:dungeon_creeper ~ ~ ~ {Tags:["arenas_ld_run_mob"]}`.
+
 ### The Wither (`data/minecraft/mob_behaviour/wither.json`)
 
 Mobs_LD ships a behaviour for the vanilla Wither; a datapack can replace it at the same path or switch it off with
@@ -824,8 +853,8 @@ Mobs_LD ships a behaviour for the vanilla Wither; a datapack can replace it at t
 - **Skulls.** With `host.skulls` Mobs_LD fires all its skulls: vanilla's shots, its side-head shots and the idle blue
   skulls (and their sound) stop. Between abilities the middle head fires the `center` spec at the tank and each side
   head the `side` spec at its own target, each exactly every `every`, from its own mouth (shoot sound per skull).
-  A head holds its shot while its target is out of sight or `range`; all skull fire pauses while an ability or a
-  stagger runs (the timers wait, so the heads do not all fire the moment it ends), and the first shots come one
+  A head holds its shot while its target is out of sight or `range`. Skull timers pause during abilities, stagger and
+  boss recovery, and the first shots come one
   interval into the fight. The side heads are kept apart: the left one starts half an interval after the right one,
   and neither fires within half a `side` interval (its average) of the other's last shot, so on a lone player the
   second skull does not land inside the first one's hurt immunity; the middle head keeps its own timing. `projectile` events fire any spec by name. The skulls are vanilla wither skulls (vanilla
