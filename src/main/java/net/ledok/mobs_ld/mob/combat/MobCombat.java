@@ -624,9 +624,9 @@ public final class MobCombat {
         return combat == null ? null : combat.currentAbility();
     }
 
-    /** Whether the mob is committed to an ability, stagger or recovery and must not move on its own. */
+    /** Whether the mob is locked inside a running ability or stagger and must not move on its own. */
     public boolean busy() {
-        return current != null || staggerUntil >= 0 || recovering();
+        return current != null || staggerUntil >= 0;
     }
 
     public boolean recovering() {
@@ -711,7 +711,7 @@ public final class MobCombat {
     /** Picks and starts an ability if one is usable right now. */
     public boolean tryStartAbility() {
         MobBehaviour behaviour = behaviour();
-        if (behaviour == null || busy() || !engaged) {
+        if (behaviour == null || busy() || recovering() || !engaged) {
             return false;
         }
         long now = mob.level().getGameTime();

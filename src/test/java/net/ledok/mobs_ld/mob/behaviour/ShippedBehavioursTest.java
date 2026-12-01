@@ -77,7 +77,8 @@ class ShippedBehavioursTest {
             String[] parts = id.split("/");
             MobBehaviour behaviour = load("/data/" + parts[0] + "/mob_behaviour/" + parts[1] + ".json");
             double recovery = behaviour.boss().orElseThrow().recovery();
-            assertTrue(recovery >= 0.9 && behaviour.globalCooldown() >= recovery, id + " recovery");
+            assertTrue(recovery >= 0.2 && recovery <= 0.5 && behaviour.globalCooldown() >= recovery,
+                    id + " recovery (" + recovery + ") / global_cooldown (" + behaviour.globalCooldown() + ")");
             List<List<String>> phases = behaviour.phases().stream().map(MobBehaviour.Phase::abilities).toList();
             if (phases.isEmpty()) {
                 phases = List.of(List.of());

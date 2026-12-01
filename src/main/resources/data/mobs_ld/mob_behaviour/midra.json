@@ -11,7 +11,7 @@
     "reach_rule": "path",
     "ground_scan": 10
   },
-  "global_cooldown": 1.2,
+  "global_cooldown": 0.3,
   "intro": {
     "clip": "spawn",
     "duration": 3.8,
@@ -105,8 +105,8 @@
     "attack": {
       "duration": 2.5,
       "cooldown": [
-        4.5,
-        5.5
+        2.6,
+        3.4
       ],
       "weight": 3,
       "no_repeat": true,
@@ -262,8 +262,8 @@
     "backhand_cleave": {
       "duration": 2.0,
       "cooldown": [
-        4.0,
-        5.5
+        2.5,
+        3.4
       ],
       "weight": 2,
       "no_repeat": true,
@@ -566,7 +566,7 @@
       ]
     },
     "triple_waltz": {
-      "duration": 4.12,
+      "duration": 3.6,
       "cooldown": [
         9.0,
         11.0
@@ -731,14 +731,14 @@
         },
         {
           "type": "vulnerable",
-          "at": 3.17,
-          "until": 3.92,
+          "at": 2.8,
+          "until": 3.55,
           "multiplier": 1.2
         }
       ]
     },
     "thrust_lunge": {
-      "duration": 2.6,
+      "duration": 2.2,
       "cooldown": [
         9.0,
         12.0
@@ -827,14 +827,14 @@
         },
         {
           "type": "vulnerable",
-          "at": 1.75,
-          "until": 2.45,
+          "at": 1.45,
+          "until": 2.15,
           "multiplier": 1.2
         }
       ]
     },
     "madness_grab": {
-      "duration": 3.12,
+      "duration": 2.8,
       "cooldown": [
         13.0,
         16.0
@@ -1005,8 +1005,8 @@
         },
         {
           "type": "vulnerable",
-          "at": 2.5,
-          "until": 3.02,
+          "at": 2.23,
+          "until": 2.75,
           "multiplier": 1.25
         }
       ]
@@ -1660,7 +1660,7 @@
       ]
     },
     "frenzy_beam": {
-      "duration": 4.13,
+      "duration": 3.8,
       "cooldown_group": "frenzy_beam",
       "cooldown": [
         15.0,
@@ -1944,15 +1944,15 @@
         },
         {
           "type": "vulnerable",
-          "at": 3.23,
-          "until": 3.98,
+          "at": 3.0,
+          "until": 3.75,
           "multiplier": 1.25
         }
       ]
     },
     "frenzy_beam_p2": {
       "clip": "frenzy_beam",
-      "duration": 4.13,
+      "duration": 3.8,
       "cooldown_group": "frenzy_beam",
       "cooldown": [
         13.0,
@@ -2280,8 +2280,8 @@
         },
         {
           "type": "vulnerable",
-          "at": 3.23,
-          "until": 3.98,
+          "at": 3.0,
+          "until": 3.75,
           "multiplier": 1.25
         }
       ]
@@ -2631,7 +2631,7 @@
       ]
     },
     "frenzy_burst": {
-      "duration": 3.8,
+      "duration": 3.6,
       "cooldown": [
         22.0,
         26.0
@@ -2800,14 +2800,14 @@
         },
         {
           "type": "vulnerable",
-          "at": 2.95,
-          "until": 3.6,
+          "at": 2.9,
+          "until": 3.55,
           "multiplier": 1.25
         }
       ]
     },
     "frenzy_nova_slam": {
-      "duration": 3.85,
+      "duration": 3.6,
       "cooldown": [
         18.0,
         22.0
@@ -2957,7 +2957,7 @@
         {
           "type": "vulnerable",
           "at": 2.5,
-          "until": 3.7,
+          "until": 3.55,
           "multiplier": 1.25
         }
       ]
@@ -3364,7 +3364,7 @@
     },
     "frenzy_apocalypse": {
       "clip": "frenzy_burst",
-      "duration": 4.6,
+      "duration": 3.65,
       "cooldown": [
         24.0,
         28.0
@@ -3645,8 +3645,8 @@
         },
         {
           "type": "vulnerable",
-          "at": 3.65,
-          "until": 4.3,
+          "at": 2.95,
+          "until": 3.6,
           "multiplier": 1.35
         }
       ]
@@ -3955,7 +3955,7 @@
     }
   ],
   "boss": {
-    "recovery": 0.95,
+    "recovery": 0.2,
     "bar": {
       "color": "yellow",
       "overlay": "notched_10"

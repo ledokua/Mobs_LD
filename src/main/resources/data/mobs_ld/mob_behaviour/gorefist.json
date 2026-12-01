@@ -4,7 +4,7 @@
     "distance": 3.0,
     "speed": 1.0
   },
-  "global_cooldown": 1.4,
+  "global_cooldown": 0.4,
   "intro": {
     "clip": "intro",
     "duration": 2.0,
@@ -67,7 +67,7 @@
             "knockback": 0.9,
             "effects": [
               {
-              "id": "mobs_ld:amethyst_splinters",
+                "id": "mobs_ld:amethyst_splinters",
                 "duration": 6
               }
             ]
@@ -276,7 +276,7 @@
     }
   ],
   "boss": {
-    "recovery": 1.1,
+    "recovery": 0.25,
     "bar": {
       "color": "red"
     },

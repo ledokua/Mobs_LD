@@ -134,10 +134,10 @@ public final class AbilityRun {
             lockedYaw = yaw;
         } else if (steerYaw != null) {
             yaw = Mth.approachDegrees(yaw, steerYaw, steerRate);
-        } else if (allSlotsDone() && aim != null && aim.isAlive()
+        } else if (allActionSlotsDone() && aim != null && aim.isAlive()
                 && combat.movement().style() != MobBehaviour.Movement.Style.STATIONARY) {
-            // Every combat event (hits, telegraphs, dashes, vulnerable punish windows) has finished:
-            // smoothly turn back toward the target during the follow-through tail instead of freezing stiffly.
+            // Every active combat event (hits, telegraphs, dashes, leaps, shoots, grabs) has finished:
+            // smoothly turn back toward the target during follow-through (and passive vulnerable windows) instead of freezing stiffly.
             yaw = Mth.approachDegrees(yaw, yawTo(aim.position()), TRACK_TURN_RATE);
         }
         face(yaw);
@@ -166,16 +166,21 @@ public final class AbilityRun {
         return seconds() + 1.0e-6 < ability.duration() || slots.stream().anyMatch(slot -> slot.state != State.DONE);
     }
 
-    private boolean allSlotsDone() {
+    private boolean allActionSlotsDone() {
         if (slots.isEmpty()) {
             return false;
         }
+        boolean hasAction = false;
         for (Slot slot : slots) {
+            if (slot.event instanceof VulnerableEvent) {
+                continue;
+            }
+            hasAction = true;
             if (slot.state != State.DONE) {
                 return false;
             }
         }
-        return true;
+        return hasAction;
     }
 
     /**

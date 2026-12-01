@@ -46,7 +46,7 @@ final class WitherSkulls {
             cadence.start(intervals); // counted from the next running tick: the first shots come one interval in
             return;
         }
-        if (combat.busy()) {
+        if (combat.busy() || combat.recovering()) {
             return; // all skull fire pauses during abilities, stagger and recovery
         }
         cadence.advance();

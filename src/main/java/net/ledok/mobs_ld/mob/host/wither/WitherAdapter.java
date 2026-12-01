@@ -150,7 +150,7 @@ public final class WitherAdapter implements HostAdapter {
         if (combat == null || combat.behaviour() == null) {
             return;
         }
-        if ((combat.inAbility() || combat.recovering()) && !combat.bodyMovedThisTick()) {
+        if (combat.inAbility() && !combat.bodyMovedThisTick()) {
             mob.setDeltaMovement(Vec3.ZERO);
         }
         if (mob instanceof WitherBoss wither && combat.hostOptions() instanceof WitherHostOptions options
