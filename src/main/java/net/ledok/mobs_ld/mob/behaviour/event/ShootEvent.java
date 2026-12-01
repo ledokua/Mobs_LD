@@ -9,6 +9,7 @@ import net.ledok.mobs_ld.mob.behaviour.Shape;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.ProjectileFlight;
 import net.ledok.mobs_ld.mob.combat.Skulls;
+import net.ledok.mobs_ld.mob.combat.SnowballCombat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -166,7 +168,7 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
                         lowerBow();
                         mob.swing(InteractionHand.MAIN_HAND);
                     }
-                    fire(run, from, lanes, fired++);
+                    fire(run, from, toward, lanes, fired++);
                     if (fired == 1) {
                         run.flash(drawn);
                     }
@@ -216,10 +218,11 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
     }
 
     /** One shot or fan from the locked muzzle, all in the same mob tick. */
-    private void fire(AbilityRun run, Vec3 from, List<Lane> lanes, int shot) {
+    private void fire(AbilityRun run, Vec3 from, Vec3 toward, List<Lane> lanes, int shot) {
         Mob mob = run.mob();
         ServerLevel level = run.level();
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(projectile).orElse(null);
+        double horizDist = Math.sqrt(toward.horizontalDistanceSqr());
         boolean first = true;
         for (Lane lane : lanes) {
             Entity entity = type == null ? null : type.create(level);
@@ -234,7 +237,7 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
                 }
                 return;
             }
-            launch(mob, from, lane.direction(), shotEntity);
+            launch(mob, from, lane.direction(), horizDist, shotEntity);
             if (first) {
                 playShotSound(mob, level, shotEntity);
                 first = false;
@@ -244,10 +247,19 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
         run.combat().trace(String.format("%s: shot %d/%d of %s (%d lanes)", run.name(), shot + 1, shots, projectile, lanes.size()));
     }
 
-    private void launch(Mob mob, Vec3 from, Vec3 direction, Projectile shotEntity) {
+    private void launch(Mob mob, Vec3 from, Vec3 direction, double horizDist, Projectile shotEntity) {
         shotEntity.setOwner(mob);
+        shotEntity.addTag(SnowballCombat.NO_BLOCK_BREAK_TAG);
         shotEntity.moveTo(from.x, from.y, from.z, mob.getYRot(), mob.getXRot());
-        shotEntity.shoot(direction.x, direction.y, direction.z, (float) speed, 0.0F);
+        Vec3 aimDir = direction;
+        if (shotEntity instanceof Snowball && gravity && horizDist > 0.5) {
+            // Vanilla snowball ballistic elevation (g = 0.03 blocks/tick^2) so gravity-arcing snowballs land on target.
+            double flightTicks = horizDist / Math.max(0.35, speed);
+            double dropComp = 0.015 * flightTicks * flightTicks;
+            double liftSlope = Math.min(0.65, dropComp / horizDist);
+            aimDir = new Vec3(direction.x, direction.y + liftSlope, direction.z).normalize();
+        }
+        shotEntity.shoot(aimDir.x, aimDir.y, aimDir.z, (float) speed, 0.0F);
         if (shotEntity instanceof AbstractArrow arrow) {
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
             arrow.setNoGravity(!gravity);
@@ -256,6 +268,13 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
                 for (HitSpec.EffectSpec effect : effects) {
                     effect.instance().ifPresent(tipped::addEffect);
                 }
+            }
+        } else if (shotEntity instanceof Snowball snowball) {
+            snowball.setNoGravity(!gravity);
+            double dmg = damage.orElse(0.0);
+            if (dmg > 0.0) {
+                double scaled = dmg * HitSpec.damageScale(mob);
+                SnowballCombat.tagShot(snowball, scaled, 50);
             }
         } else if (shotEntity instanceof AbstractHurtingProjectile hurting) {
             // Held at its launch speed against its drag, so it flies the drawn line at a constant pace.
@@ -269,6 +288,9 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
         if (projectile instanceof AbstractArrow) {
             level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SKELETON_SHOOT, SoundSource.HOSTILE,
                     1.0F, 1.0F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
+        } else if (projectile instanceof Snowball) {
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SNOW_GOLEM_SHOOT, SoundSource.HOSTILE,
+                    1.15F, 0.9F + mob.getRandom().nextFloat() * 0.25F);
         } else if (projectile instanceof AbstractHurtingProjectile) {
             level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE,
                     1.0F, 1.0F);

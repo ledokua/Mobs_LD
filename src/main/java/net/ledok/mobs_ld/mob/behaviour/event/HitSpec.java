@@ -8,6 +8,7 @@ import net.ledok.mobs_ld.mob.behaviour.MobBehaviour;
 import net.ledok.mobs_ld.mob.behaviour.MobBehaviours;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.CombatTargets;
+import net.ledok.mobs_ld.mob.combat.EnvironmentInteractions;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -116,6 +117,7 @@ public record HitSpec(Optional<Double> damage, Optional<Double> amount, Optional
         run.combat().trace(String.format("hit %s for %.1f at %.1f blocks (feet %+.1f vs mob)", victim.getName().getString(),
                 amount, CombatTargets.distance(mob, victim), victim.getY() - mob.getY()));
         applyEffects(victim, mob);
+        EnvironmentInteractions.onElementalTargetReaction(run.level(), victim, damageType.orElse(null), ignite);
         stacks.ifPresent(spec -> run.combat().addStack(victim, spec));
         if (knockback > 0.0 || knockUp > 0.0 || pull > 0.0 || slamDown > 0.0) {
             double dx = victim.getX() - from.x;
@@ -135,6 +137,7 @@ public record HitSpec(Optional<Double> damage, Optional<Double> amount, Optional
             double interactiveScale = 0.35 + 0.65 * resist;
             if (knockback > 0.0) {
                 victim.knockback(knockback, -dx, -dz);
+                EnvironmentInteractions.onKnockbackWallSlam(run.level(), victim, dx, dz, knockback);
             }
             if (pull > 0.0) {
                 double dist = Math.hypot(dx, dz);

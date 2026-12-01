@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.ledok.mobs_ld.entity.attack.AttackZone;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.DashLane;
+import net.ledok.mobs_ld.mob.combat.EnvironmentInteractions;
 import net.ledok.mobs_ld.mob.combat.MobCombat;
 import net.ledok.mobs_ld.mob.combat.PaladinBarriers;
 import net.minecraft.core.particles.ParticleTypes;
@@ -343,9 +344,11 @@ public record DashEvent(double at, Optional<Double> until, Optional<Double> spee
 
             private void hitWall(AbilityRun run, double travelled) {
                 halt();
-                if (onWall == WallRule.STAGGER && travelled >= staggerMinDistance) {
+                boolean willStagger = onWall == WallRule.STAGGER && travelled >= staggerMinDistance;
+                EnvironmentInteractions.onWallCrash(run.level(), mob, forward, halfDepth, lane.width(), willStagger);
+                if (willStagger) {
                     run.level().sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX() + forward.x * halfDepth,
-                            mob.getY() + mob.getBbHeight() * 0.5, mob.getZ() + forward.z * halfDepth, 30,
+                            mob.getY() + mob.getBbHeight() * 0.5, mob.getZ() + forward.z * halfDepth, 16,
                             lane.width() / 3.0, mob.getBbHeight() / 3.0, lane.width() / 3.0, 0.02);
                     run.stagger();
                 } else {

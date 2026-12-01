@@ -11,7 +11,7 @@
     "reach_depth": 2.0,
     "ground_scan": 8
   },
-  "global_cooldown": 0.35,
+  "global_cooldown": 0.25,
   "intro": {
     "clip": "spawn",
     "duration": 0.65,
@@ -26,8 +26,8 @@
   "abilities": {
     "resin_bite": {
       "clip": "attack",
-      "duration": 1.4,
-      "cooldown": [2.8, 3.8],
+      "duration": 1.15,
+      "cooldown": [2.0, 2.8],
       "weight": 3,
       "target": "nearest",
       "range": { "max": 2.8 },

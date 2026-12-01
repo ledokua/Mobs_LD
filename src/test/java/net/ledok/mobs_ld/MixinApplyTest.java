@@ -21,6 +21,7 @@ class MixinApplyTest {
             "net.minecraft.world.entity.ai.targeting.TargetingConditions",
             "net.minecraft.world.entity.projectile.Projectile",
             "net.minecraft.world.entity.projectile.AbstractHurtingProjectile",
+            "net.minecraft.world.entity.projectile.Snowball",
             "net.minecraft.world.entity.projectile.WitherSkull",
             "net.minecraft.world.entity.boss.wither.WitherBoss",
             "net.minecraft.world.entity.ai.Brain",

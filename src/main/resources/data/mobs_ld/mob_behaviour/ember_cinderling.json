@@ -11,7 +11,7 @@
     "reach_depth": 2.0,
     "ground_scan": 8
   },
-  "global_cooldown": 0.3,
+  "global_cooldown": 0.22,
   "intro": {
     "clip": "spawn",
     "duration": 0.6,
@@ -26,8 +26,8 @@
   "abilities": {
     "cinder_pop": {
       "clip": "attack",
-      "duration": 1.45,
-      "cooldown": [3.0, 4.0],
+      "duration": 1.2,
+      "cooldown": [2.1, 2.9],
       "weight": 3,
       "target": "nearest",
       "range": { "max": 2.6 },

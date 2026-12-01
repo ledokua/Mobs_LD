@@ -277,11 +277,21 @@ class NamelessKingBossTest {
             assertTrue(Collections.disjoint(colossusKinds, bossKinds), "The Colossus must have its own VFX");
             assertTrue(Collections.disjoint(krampusKinds, bossKinds), "Krampus must not share VFX with other bosses");
         }
+        Set<SpellVfxKind> snowmenKinds = new HashSet<>();
+        for (String snowman : List.of("snowman_shovel", "snowman_mage", "snowman_antler", "snowman_thrower")) {
+            MobBehaviour sm = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                    readJson("/data/mobs_ld/mob_behaviour/" + snowman + ".json")).getOrThrow();
+            snowmenKinds.addAll(collectVfxKinds(sm));
+        }
+        assertEquals(4, snowmenKinds.size(), "The 4 Snowmen own 4 exclusive Minecraft-block VFX kinds");
+        for (Set<SpellVfxKind> bossKinds : List.of(midraKinds, bruteKinds, emberKinds, kingKinds, colossusKinds, krampusKinds)) {
+            assertTrue(Collections.disjoint(snowmenKinds, bossKinds), "Snowmen must not reuse boss VFX kinds");
+        }
         assertTrue(Collections.disjoint(krampusKinds, colossusKinds), "Krampus must not share VFX with the Colossus");
         assertEquals(SpellVfxKind.values().length,
                 midraKinds.size() + bruteKinds.size() + emberKinds.size() + kingKinds.size()
-                        + colossusKinds.size() + krampusKinds.size(),
-                "Every SpellVfxKind must belong uniquely to a boss");
+                        + colossusKinds.size() + krampusKinds.size() + snowmenKinds.size(),
+                "Every SpellVfxKind must belong uniquely to its mob family");
     }
 
     @Test

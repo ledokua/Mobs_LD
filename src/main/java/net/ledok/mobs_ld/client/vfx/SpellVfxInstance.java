@@ -862,6 +862,99 @@ final class SpellVfxInstance {
                     }
                 }
             }
+            case SNOWMAN_SHOVEL_SLAM -> {
+                var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                var ground = new BlockParticleOption(ParticleTypes.BLOCK,
+                        WorldTerrainProbe.groundStateAt(level, x, y, z, Blocks.SNOW_BLOCK.defaultBlockState()));
+                if (inWindup && (ageTicks & 1) == 0) {
+                    level.addParticle(ParticleTypes.SNOWFLAKE,
+                            x + (rand.nextDouble() - 0.5) * radius, y + 0.15, z + (rand.nextDouble() - 0.5) * radius,
+                            0.0, 0.04, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 18; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.08 + rand.nextDouble() * 0.16;
+                        level.addParticle(i % 2 == 0 ? snow : ground,
+                                x + Math.cos(theta) * 0.35, y + 0.25, z + Math.sin(theta) * 0.35,
+                                Math.cos(theta) * spd, 0.14 + rand.nextDouble() * 0.14, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case SNOWMAN_ICE_SPIKES -> {
+                var ice = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
+                var snow = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double d = rand.nextDouble() * Math.max(radius, length);
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + fx * d * 0.6, y + 0.16, z + fz * d * 0.6,
+                            0.0, 0.05, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 20; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double r = rand.nextDouble() * Math.min(radius, 4.5);
+                        level.addParticle(i % 3 == 0 ? snow : ice,
+                                x + Math.cos(theta) * r, y + 0.35 + rand.nextDouble() * 0.8, z + Math.sin(theta) * r,
+                                (rand.nextDouble() - 0.5) * 0.14, 0.15 + rand.nextDouble() * 0.14, (rand.nextDouble() - 0.5) * 0.14);
+                    }
+                }
+            }
+            case SNOWMAN_BRANCH_ERUPT -> {
+                var log = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_LOG.defaultBlockState());
+                var leaves = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_LEAVES.defaultBlockState());
+                var ground = new BlockParticleOption(ParticleTypes.BLOCK,
+                        WorldTerrainProbe.groundStateAt(level, x, y, z, Blocks.PODZOL.defaultBlockState()));
+                if (inWindup && (ageTicks & 1) == 0) {
+                    level.addParticle(ground, x + (rand.nextDouble() - 0.5) * radius, y + 0.14,
+                            z + (rand.nextDouble() - 0.5) * radius, 0.0, 0.05, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 18; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.08 + rand.nextDouble() * 0.16;
+                        var p = switch (i % 3) {
+                            case 0 -> log;
+                            case 1 -> leaves;
+                            default -> ground;
+                        };
+                        level.addParticle(p, x + Math.cos(theta) * 0.4, y + 0.3, z + Math.sin(theta) * 0.4,
+                                Math.cos(theta) * spd, 0.14 + rand.nextDouble() * 0.15, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case SNOWMAN_SNOWBALL_LOB -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double r = rand.nextDouble() * radius * 0.8;
+                    level.addParticle(ParticleTypes.SNOWFLAKE, x + Math.cos(theta) * r, y + 0.14, z + Math.sin(theta) * r,
+                            0.0, 0.04, 0.0);
+                } else if (justImpacted) {
+                    var ground = new BlockParticleOption(ParticleTypes.BLOCK,
+                            WorldTerrainProbe.groundStateAt(level, x, y, z, Blocks.SNOW_BLOCK.defaultBlockState()));
+                    for (int i = 0; i < 18; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.08 + rand.nextDouble() * 0.18;
+                        level.addParticle(i % 3 == 0 ? ground : ParticleTypes.ITEM_SNOWBALL,
+                                x + Math.cos(theta) * 0.3, y + 0.25, z + Math.sin(theta) * 0.3,
+                                Math.cos(theta) * spd, 0.14 + rand.nextDouble() * 0.14, Math.sin(theta) * spd);
+                    }
+                }
+            }
+        }
+        // Extra environment-aware ground dust & water reaction on impact for every vanilla-accented attack.
+        if (justImpacted && (kind.hasVanillaBlockAccent() || kind.isKrampusBlocky())) {
+            var groundState = WorldTerrainProbe.groundStateAt(level, x, y, z, Blocks.COBBLESTONE.defaultBlockState());
+            var blockDust = new BlockParticleOption(ParticleTypes.BLOCK, groundState);
+            boolean overWater = WorldTerrainProbe.isWaterAt(level, this, 0.0F, 0.0F, 0.0F);
+            for (int i = 0; i < 10; i++) {
+                double theta = rand.nextDouble() * Math.PI * 2.0;
+                double spd = 0.07 + rand.nextDouble() * 0.15;
+                if (overWater) {
+                    level.addParticle(i % 2 == 0 ? ParticleTypes.SPLASH : ParticleTypes.CLOUD,
+                            x + Math.cos(theta) * 0.4, y + 0.2, z + Math.sin(theta) * 0.4,
+                            Math.cos(theta) * spd, 0.12 + rand.nextDouble() * 0.10, Math.sin(theta) * spd);
+                } else {
+                    level.addParticle(blockDust, x + Math.cos(theta) * 0.4, y + 0.2, z + Math.sin(theta) * 0.4,
+                            Math.cos(theta) * spd, 0.12 + rand.nextDouble() * 0.12, Math.sin(theta) * spd);
+                }
+            }
         }
     }
 }

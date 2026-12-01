@@ -2,6 +2,7 @@ package net.ledok.mobs_ld.mixin.wither;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.ledok.mobs_ld.mob.combat.Skulls;
+import net.ledok.mobs_ld.mob.combat.SnowballCombat;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.level.Level;
@@ -11,9 +12,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Mobs_LD's skulls ({@link Skulls}) touch no block: the block a projectile lands on reacts to it (a decorated pot or a
- * chorus flower breaks, a target block or bell fires), and for those skulls that reaction is skipped, as their blast
- * is. Every other projectile costs one type check per block hit.
+ * Mobs_LD's skulls ({@link Skulls}) and scripted mob shots tagged via {@link SnowballCombat#NO_BLOCK_BREAK_TAG}
+ * never trigger destructive block reactions on hit (decorated pots, chorus flowers, etc.).
  */
 @Mixin(Projectile.class)
 public class ProjectileBlockHitMixin {
@@ -21,6 +21,12 @@ public class ProjectileBlockHitMixin {
             target = "Lnet/minecraft/world/level/block/state/BlockState;onProjectileHit(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/BlockHitResult;Lnet/minecraft/world/entity/projectile/Projectile;)V"))
     private boolean mobs_ld$skullsTouchNoBlock(BlockState block, Level level, BlockState state, BlockHitResult hit,
                                                Projectile projectile) {
-        return !(projectile instanceof WitherSkull) || level.isClientSide() || Skulls.specName(projectile) == null;
+        if (level.isClientSide()) {
+            return true;
+        }
+        if (SnowballCombat.blocksProtected(projectile)) {
+            return false;
+        }
+        return !(projectile instanceof WitherSkull) || Skulls.specName(projectile) == null;
     }
 }

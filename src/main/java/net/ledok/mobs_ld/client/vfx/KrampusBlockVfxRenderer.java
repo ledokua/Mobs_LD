@@ -104,7 +104,7 @@ public final class KrampusBlockVfxRenderer {
         BlockRenderDispatcher brd = Minecraft.getInstance().getBlockRenderer();
 
         for (SpellVfxInstance e : active) {
-            if (!e.kind.isKrampusBlocky()) {
+            if (!e.kind.isPureBlocky() && !e.kind.hasVanillaBlockAccent()) {
                 continue;
             }
             double dx = e.x - cam.x;
@@ -133,16 +133,23 @@ public final class KrampusBlockVfxRenderer {
             poseStack.translate(e.x - cam.x, e.y - cam.y, e.z - cam.z);
             poseStack.mulPose(Axis.YP.rotationDegrees(-e.yaw));
 
+            if (e.kind.isSnowmanBlocky() || e.kind.hasVanillaBlockAccent()) {
+                VanillaBlockAccentsRenderer.renderBlocks(brd, world, poseStack, consumers, light, e, age,
+                        partialTick, inWindup, wp, ap, cm);
+                poseStack.popPose();
+                continue;
+            }
+
             switch (e.kind) {
-                case KRAMPUS_BIRCH_SNAP -> renderBirchSnap(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
-                case KRAMPUS_BELL_DROP -> renderBellDrop(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
-                case KRAMPUS_HOOF_KICK -> renderHoofKick(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
-                case KRAMPUS_SNOWPLOW -> renderSnowplow(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_BIRCH_SNAP -> renderBirchSnap(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_BELL_DROP -> renderBellDrop(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_HOOF_KICK -> renderHoofKick(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_SNOWPLOW -> renderSnowplow(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
                 case KRAMPUS_COAL_TOSS -> renderCoalToss(brd, world, poseStack, consumers, light, e, age, partialTick, inWindup, wp, ap, cm);
-                case KRAMPUS_CHAIN_LASH -> renderChainLash(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
-                case KRAMPUS_ICE_WALL -> renderIceWall(brd, poseStack, consumers, light, e, inWindup, wp, ap, cm);
-                case KRAMPUS_GIFT_POP -> renderGiftPop(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
-                case KRAMPUS_ICE_DROP -> renderIceDrop(brd, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_CHAIN_LASH -> renderChainLash(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_ICE_WALL -> renderIceWall(brd, world, poseStack, consumers, light, e, inWindup, wp, ap, cm);
+                case KRAMPUS_GIFT_POP -> renderGiftPop(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
+                case KRAMPUS_ICE_DROP -> renderIceDrop(brd, world, poseStack, consumers, light, e, age, inWindup, wp, ap, cm);
                 default -> {
                 }
             }
@@ -154,18 +161,20 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 1. KRAMPUS_BIRCH_SNAP — Snapping birch-wood twigs & snow chunks along narrow lane
     // -------------------------------------------------------------------------
-    private static void renderBirchSnap(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderBirchSnap(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                         SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
         float halfW = Math.max(0.5F, e.width * 0.5F);
+        float len = WorldTerrainProbe.clippedLaneLength(world, e, e.length);
         if (inWindup) {
             float s = (0.14F + 0.12F * wp) * cm;
             int markers = 4;
             for (int i = 0; i < markers; i++) {
-                float z = Mth.lerp((i + 0.5F) / markers, 0.4F, e.length - 0.3F);
+                float z = Mth.lerp((i + 0.5F) / markers, 0.4F, len - 0.3F);
                 float side = (i % 2 == 0 ? 1.0F : -1.0F) * (halfW - 0.18F);
+                float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, side, z);
                 float jitter = Mth.sin(age * 28.0F + i * 2.1F) * 0.04F;
                 drawBlock(brd, Blocks.BIRCH_LOG.defaultBlockState(), pose, buf, light,
-                        side + jitter, s * 0.5F, z, s, s * 1.4F, s, i * 25.0F, 0.0F, side > 0 ? -15.0F : 15.0F);
+                        side + jitter, sy + s * 0.5F, z, s, s * 1.4F, s, i * 25.0F, 0.0F, side > 0 ? -15.0F : 15.0F);
             }
             return;
         }
@@ -176,14 +185,15 @@ public final class KrampusBlockVfxRenderer {
         int pieces = 10;
         for (int i = 0; i < pieces; i++) {
             float frac = i / (float) (pieces - 1);
-            float z = Mth.lerp(easeOutQuad(ap), 0.3F + frac * e.length * 0.45F, 0.5F + frac * e.length * 0.96F);
+            float z = Mth.lerp(easeOutQuad(ap), 0.3F + frac * len * 0.45F, 0.5F + frac * len * 0.96F);
             float x = hashSigned(e.id + i * 17) * halfW * 0.85F;
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, x, z);
             float peak = 0.65F + 0.75F * Math.abs(hashSigned(e.id + i * 31));
-            float y = Math.max(0.14F, 0.25F + 4.0F * peak * ap * (1.0F - ap));
+            float y = sy + Math.max(0.14F, 0.25F + 4.0F * peak * ap * (1.0F - ap));
             BlockState state = switch (i % 3) {
                 case 0 -> Blocks.BIRCH_LOG.defaultBlockState();
                 case 1 -> Blocks.BIRCH_LEAVES.defaultBlockState();
-                default -> Blocks.SNOW_BLOCK.defaultBlockState();
+                default -> WorldTerrainProbe.localGroundState(world, e, x, z, sy, Blocks.SNOW_BLOCK.defaultBlockState());
             };
             float sz = (i % 3 == 0 ? 0.24F : 0.28F) * shrink;
             float lenZ = i % 3 == 0 ? sz * 2.4F : sz;
@@ -195,11 +205,12 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 2. KRAMPUS_BELL_DROP — Giant blocky gold-and-spruce alpine bell slamming down
     // -------------------------------------------------------------------------
-    private static void renderBellDrop(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderBellDrop(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                        SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
+        float sy0 = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, 0.0F, 0.0F);
         if (inWindup) {
             // Overhead rattling blocky Minecraft alpine bell telegraphing exact drop point.
-            float dropY = Mth.lerp(easeInQuad(wp), Math.max(2.6F, e.height), 1.35F);
+            float dropY = sy0 + Mth.lerp(easeInQuad(wp), Math.max(2.6F, e.height), 1.35F);
             float wobble = Mth.sin(age * 36.0F) * (8.0F + 14.0F * wp);
             float sc = (0.72F + 0.28F * easeOutQuad(wp)) * cm;
             drawAlpineBell(brd, pose, buf, light, dropY, sc, wobble);
@@ -209,19 +220,23 @@ public final class KrampusBlockVfxRenderer {
         if (shrink <= 0.05F) {
             return;
         }
-        // Slammed bell resting on the impact floor with crisp squash bounce.
+        // Slammed bell resting on the actual terrain surface with crisp squash bounce.
         float bounceY = ap < 0.22F ? Mth.sin((ap / 0.22F) * (float) Math.PI) * 0.25F : 0.0F;
-        drawAlpineBell(brd, pose, buf, light, 0.05F + bounceY, shrink, 0.0F);
+        drawAlpineBell(brd, pose, buf, light, sy0 + 0.05F + bounceY, shrink, 0.0F);
 
-        // Ring of kicked-up snow & gold blocks scattering out to exact circle radius.
+        // Ring of kicked-up actual ground & gold blocks scattering out to exact circle radius.
         int debris = 8;
         for (int i = 0; i < debris; i++) {
             float ang = i * (TAU / debris) + hashSigned(e.id + i) * 0.22F;
             float dist = Mth.lerp(easeOutCubic(ap), 0.55F, e.radius * 0.92F);
-            float y = Math.max(0.14F, 0.22F + 3.2F * (0.55F + 0.35F * (i % 2)) * ap * (1.0F - ap));
+            float lx = Mth.cos(ang) * dist;
+            float lz = Mth.sin(ang) * dist;
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, lx, lz);
+            float y = sy + Math.max(0.14F, 0.22F + 3.2F * (0.55F + 0.35F * (i % 2)) * ap * (1.0F - ap));
             float sz = (i % 3 == 0 ? 0.28F : 0.36F) * shrink;
-            BlockState st = i % 3 == 0 ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.SNOW_BLOCK.defaultBlockState();
-            drawBlock(brd, st, pose, buf, light, Mth.cos(ang) * dist, y, Mth.sin(ang) * dist,
+            BlockState st = i % 3 == 0 ? Blocks.GOLD_BLOCK.defaultBlockState()
+                    : WorldTerrainProbe.localGroundState(world, e, lx, lz, sy, Blocks.SNOW_BLOCK.defaultBlockState());
+            drawBlock(brd, st, pose, buf, light, lx, y, lz,
                     sz, sz, sz, age * 210.0F + i * 45.0F, age * 170.0F + i * 33.0F, 0.0F);
         }
     }
@@ -247,18 +262,19 @@ public final class KrampusBlockVfxRenderer {
     }
 
     // -------------------------------------------------------------------------
-    // 3. KRAMPUS_HOOF_KICK — Double goat-hoof snow & cobblestone kick backward
+    // 3. KRAMPUS_HOOF_KICK — Double goat-hoof snow & terrain-matched clod kick backward
     // -------------------------------------------------------------------------
-    private static void renderHoofKick(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderHoofKick(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                        SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
         float halfW = Math.max(0.6F, e.width * 0.5F);
+        float len = WorldTerrainProbe.clippedLaneLength(world, e, e.length);
         if (inWindup) {
-            // Twin scraping hoof mounds left & right behind Krampus's heels.
             float s = (0.20F + 0.18F * wp) * cm;
             float jitter = Mth.sin(age * 32.0F) * 0.05F;
-            drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
+            BlockState g = WorldTerrainProbe.localGroundState(world, e, 0.0F, 0.65F, 0.0F, Blocks.SNOW_BLOCK.defaultBlockState());
+            drawBlock(brd, g, pose, buf, light,
                     -halfW * 0.45F, s * 0.45F, 0.65F + jitter, s * 1.1F, s * 0.85F, s * 1.4F, 0.0F, 0.0F, 0.0F);
-            drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
+            drawBlock(brd, g, pose, buf, light,
                     halfW * 0.45F, s * 0.45F, 0.65F - jitter, s * 1.1F, s * 0.85F, s * 1.4F, 0.0F, 0.0F, 0.0F);
             return;
         }
@@ -270,14 +286,15 @@ public final class KrampusBlockVfxRenderer {
         for (int i = 0; i < clods; i++) {
             float laneSide = (i % 2 == 0 ? -1.0F : 1.0F) * (halfW * 0.48F) + hashSigned(e.id + i * 19) * 0.35F;
             float speed = 0.72F + 0.32F * Math.abs(hashSigned(e.id + i * 23));
-            float z = Mth.lerp(easeOutCubic(ap), 0.35F, e.length * speed);
+            float z = Mth.lerp(easeOutCubic(ap), 0.35F, len * speed);
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, laneSide, z);
             float peak = 0.75F + 0.65F * (i % 3) * 0.35F;
-            float y = Math.max(0.16F, 0.24F + 4.0F * peak * ap * (1.0F - ap));
+            float y = sy + Math.max(0.16F, 0.24F + 4.0F * peak * ap * (1.0F - ap));
             float sz = (0.28F + 0.14F * (i % 2)) * shrink;
             BlockState st = switch (i % 3) {
                 case 0 -> Blocks.SNOW_BLOCK.defaultBlockState();
                 case 1 -> Blocks.PACKED_ICE.defaultBlockState();
-                default -> Blocks.COBBLESTONE.defaultBlockState();
+                default -> WorldTerrainProbe.localGroundState(world, e, laneSide, z, sy, Blocks.COBBLESTONE.defaultBlockState());
             };
             drawBlock(brd, st, pose, buf, light, laneSide, y, z, sz, sz, sz,
                     age * 240.0F + i * 50.0F, age * 280.0F + i * 35.0F, 0.0F);
@@ -285,21 +302,23 @@ public final class KrampusBlockVfxRenderer {
     }
 
     // -------------------------------------------------------------------------
-    // 4. KRAMPUS_SNOWPLOW — Twin snow & packed-ice ridges heaved aside along charge lane
+    // 4. KRAMPUS_SNOWPLOW — Twin snow & terrain ridges heaved aside along charge lane
     // -------------------------------------------------------------------------
-    private static void renderSnowplow(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderSnowplow(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                        SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
         float halfW = Math.max(0.75F, e.width * 0.5F);
+        float len = WorldTerrainProbe.clippedLaneLength(world, e, e.length);
         if (inWindup) {
-            // Twin snow-runner pegs marking left & right rails of the locked dash corridor.
-            int pegs = Math.max(3, Math.min(8, Math.round(e.length / 2.2F)));
+            int pegs = Math.max(3, Math.min(8, Math.round(len / 2.2F)));
             float s = (0.14F + 0.14F * wp) * cm;
             for (int i = 0; i < pegs; i++) {
-                float z = Mth.lerp((i + 0.5F) / pegs, 0.6F, e.length - 0.5F);
+                float z = Mth.lerp((i + 0.5F) / pegs, 0.6F, len - 0.5F);
+                float syL = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, -halfW, z);
+                float syR = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, halfW, z);
                 drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
-                        -halfW, s * 0.5F, z, s, s, s, 0.0F, 0.0F, 0.0F);
+                        -halfW, syL + s * 0.5F, z, s, s, s, 0.0F, 0.0F, 0.0F);
                 drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
-                        halfW, s * 0.5F, z, s, s, s, 0.0F, 0.0F, 0.0F);
+                        halfW, syR + s * 0.5F, z, s, s, s, 0.0F, 0.0F, 0.0F);
             }
             return;
         }
@@ -307,10 +326,10 @@ public final class KrampusBlockVfxRenderer {
         if (shrink <= 0.05F) {
             return;
         }
-        float headZ = e.length * clamp01(ap * 1.45F);
-        int pairs = Math.max(4, Math.min(10, Math.round(e.length / 1.5F)));
+        float headZ = len * clamp01(ap * 1.45F);
+        int pairs = Math.max(4, Math.min(10, Math.round(len / 1.5F)));
         for (int i = 0; i < pairs; i++) {
-            float z = Mth.lerp((i + 0.5F) / pairs, 0.6F, e.length - 0.4F);
+            float z = Mth.lerp((i + 0.5F) / pairs, 0.6F, len - 0.4F);
             if (z > headZ) {
                 continue;
             }
@@ -318,20 +337,24 @@ public final class KrampusBlockVfxRenderer {
             float rise = easeOutCubic(localAge) * shrink;
             float sz = (0.48F + 0.18F * Math.abs(hashSigned(e.id + i * 11))) * rise;
             float bankX = halfW + 0.25F * easeOutQuad(localAge);
-            BlockState stL = i % 2 == 0 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
-            BlockState stR = i % 2 == 1 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
-            drawBlock(brd, stL, pose, buf, light, -bankX, sz * 0.48F, z, sz, sz * 1.15F, sz * 1.1F,
+            float syL = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, -bankX, z);
+            float syR = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, bankX, z);
+            BlockState stL = i % 2 == 0 ? Blocks.SNOW_BLOCK.defaultBlockState()
+                    : WorldTerrainProbe.localGroundState(world, e, -bankX, z, syL, Blocks.PACKED_ICE.defaultBlockState());
+            BlockState stR = i % 2 == 1 ? Blocks.SNOW_BLOCK.defaultBlockState()
+                    : WorldTerrainProbe.localGroundState(world, e, bankX, z, syR, Blocks.PACKED_ICE.defaultBlockState());
+            drawBlock(brd, stL, pose, buf, light, -bankX, syL + sz * 0.48F, z, sz, sz * 1.15F, sz * 1.1F,
                     hashSigned(i * 13) * 18.0F, 0.0F, 14.0F);
-            drawBlock(brd, stR, pose, buf, light, bankX, sz * 0.48F, z, sz, sz * 1.15F, sz * 1.1F,
+            drawBlock(brd, stR, pose, buf, light, bankX, syR + sz * 0.48F, z, sz, sz * 1.15F, sz * 1.1F,
                     hashSigned(i * 29) * 18.0F, 0.0F, -14.0F);
         }
-        // Flying snow chunks tossed off Krampus's horns at the plowing front.
         if (ap < 0.72F) {
             float spray = 0.32F * shrink;
+            float syH = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, 0.0F, headZ);
             for (int side = -1; side <= 1; side += 2) {
                 drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
                         side * (halfW * 0.85F + 0.3F * Mth.sin(age * 20.0F)),
-                        0.95F + 0.35F * Mth.cos(age * 24.0F + side),
+                        syH + 0.95F + 0.35F * Mth.cos(age * 24.0F + side),
                         headZ, spray, spray, spray, age * 260.0F, age * 220.0F, 0.0F);
             }
         }
@@ -402,18 +425,19 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 6. KRAMPUS_CHAIN_LASH — Chunky linked iron-block chain shooting down a narrow lane
     // -------------------------------------------------------------------------
-    private static void renderChainLash(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderChainLash(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                         SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
+        float maxLen = WorldTerrainProbe.clippedLaneLength(world, e, e.length);
         if (inWindup) {
-            // Iron anchor stakes pulsing at start & far end of the chain lane.
             float h = (0.28F + 0.34F * wp) * cm;
+            float sy0 = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, 0.0F, 0.9F);
+            float sy1 = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, 0.0F, maxLen - 0.5F);
             drawBlock(brd, Blocks.IRON_BLOCK.defaultBlockState(), pose, buf, light,
-                    0.0F, h * 0.5F, 0.9F, 0.32F, h, 0.32F, 0.0F, 0.0F, 0.0F);
+                    0.0F, sy0 + h * 0.5F, 0.9F, 0.32F, h, 0.32F, 0.0F, 0.0F, 0.0F);
             drawBlock(brd, Blocks.IRON_BLOCK.defaultBlockState(), pose, buf, light,
-                    0.0F, h * 0.5F, e.length - 0.5F, 0.38F, h, 0.38F, 45.0F, 0.0F, 0.0F);
+                    0.0F, sy1 + h * 0.5F, maxLen - 0.5F, 0.38F, h, 0.38F, 45.0F, 0.0F, 0.0F);
             return;
         }
-        // Shoots out fast (0..0.32), holds taut while pulling (0.32..0.72), reels back (0.72..1.0).
         float extend;
         if (ap < 0.28F) {
             extend = easeOutCubic(ap / 0.28F);
@@ -422,7 +446,7 @@ public final class KrampusBlockVfxRenderer {
         } else {
             extend = 1.0F - easeInQuad((ap - 0.72F) / 0.28F);
         }
-        float curLen = e.length * extend;
+        float curLen = maxLen * extend;
         if (curLen <= 0.4F) {
             return;
         }
@@ -438,7 +462,6 @@ public final class KrampusBlockVfxRenderer {
             drawBlock(brd, st, pose, buf, light, 0.0F, chainY - sag, z,
                     sx * cm, sy * cm, 0.68F * cm, 0.0F, 0.0F, Mth.sin(age * 16.0F + i) * 6.0F);
         }
-        // Heavy iron grapple hook cube at the leading tip of the chain.
         drawBlock(brd, Blocks.IRON_BLOCK.defaultBlockState(), pose, buf, light,
                 0.0F, chainY, curLen, 0.56F * cm, 0.56F * cm, 0.56F * cm, 45.0F, 0.0F, 0.0F);
     }
@@ -446,18 +469,19 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 7. KRAMPUS_ICE_WALL — Stepped Minecraft PACKED_ICE / BLUE_ICE / SNOW_BLOCK wall
     // -------------------------------------------------------------------------
-    private static void renderIceWall(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderIceWall(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                       SpellVfxInstance e, boolean inWindup, float wp, float ap, float cm) {
         float halfW = Math.max(0.8F, e.width * 0.5F);
-        int cols = Math.max(4, Math.min(11, Math.round(e.length / 1.35F)));
+        float len = WorldTerrainProbe.clippedLaneLength(world, e, e.length);
+        int cols = Math.max(4, Math.min(11, Math.round(len / 1.35F)));
         if (inWindup) {
-            // Low emerging frost crust cubes signaling exact wall footprint before eruption.
             float rise = (0.14F + 0.36F * easeInQuad(wp)) * cm;
             for (int i = 0; i < cols; i++) {
-                float z = Mth.lerp((i + 0.5F) / cols, 0.5F, e.length - 0.5F);
+                float z = Mth.lerp((i + 0.5F) / cols, 0.5F, len - 0.5F);
                 float x = hashSigned(e.id + i * 17) * halfW * 0.55F;
+                float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, x, z);
                 BlockState st = i % 2 == 0 ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.SNOW_BLOCK.defaultBlockState();
-                drawBlock(brd, st, pose, buf, light, x, rise * 0.5F, z,
+                drawBlock(brd, st, pose, buf, light, x, sy + rise * 0.5F, z,
                         halfW * 0.85F, rise, 0.92F, hashSigned(i * 23) * 8.0F, 0.0F, 0.0F);
             }
             return;
@@ -468,18 +492,21 @@ public final class KrampusBlockVfxRenderer {
         if (hFactor <= 0.04F) {
             return;
         }
-        // Staggered stepped Minecraft ice pillars across the full width x length wall (SandstoneSpikes style).
         for (int i = 0; i < cols; i++) {
-            float z = Mth.lerp((i + 0.5F) / cols, 0.55F, e.length - 0.55F);
+            float z = Mth.lerp((i + 0.5F) / cols, 0.55F, len - 0.55F);
             float side = (i % 2 == 0 ? -1.0F : 1.0F) * halfW * 0.36F;
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, side, z);
             float tallH = e.height * (0.82F + 0.28F * Math.abs(hashSigned(e.id + i * 31))) * hFactor;
             float baseW = Math.min(1.15F, e.width * 0.48F);
+            pose.pushPose();
+            pose.translate(0.0F, sy, 0.0F);
             drawSteppedIceSpire(brd, pose, buf, light, side, z, baseW, tallH, (i * 19) % 35 - 17,
                     i % 3 == 0 ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState());
-            // Secondary companion snow/ice shoulder block on opposite side of the wall width
             float lowH = tallH * 0.56F;
             drawSteppedIceSpire(brd, pose, buf, light, -side * 0.95F, z + 0.25F, baseW * 0.76F, lowH,
                     (i * 29) % 35 - 17, Blocks.SNOW_BLOCK.defaultBlockState());
+            pose.popPose();
+            VanillaBlockAccentsRenderer.drawWaterFrostCrust(brd, world, pose, buf, light, e, side, z, baseW, hFactor);
         }
     }
 
@@ -505,21 +532,23 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 8. KRAMPUS_GIFT_POP — Hollow ring burst of real gift-wrap wool, gold ribbon, and snow blocks
     // -------------------------------------------------------------------------
-    private static void renderGiftPop(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderGiftPop(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                       SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
         float innerR = Math.min(e.width, e.radius * 0.85F);
         float outerR = e.radius;
         BlockState wrap = giftWrapBlock(e.primaryColor);
         if (inWindup) {
-            // Trembling gift-ribbon & snow mini-cubes around the hollow ring midpoint.
             float midR = (innerR + outerR) * 0.5F;
             int nodes = 8;
             float sz = (0.18F + 0.16F * wp) * cm;
             for (int i = 0; i < nodes; i++) {
                 float ang = i * (TAU / nodes);
-                float bob = 0.15F + Math.abs(Mth.sin(age * 18.0F + i)) * 0.22F * wp;
+                float lx = Mth.cos(ang) * midR;
+                float lz = Mth.sin(ang) * midR;
+                float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, lx, lz);
+                float bob = sy + 0.15F + Math.abs(Mth.sin(age * 18.0F + i)) * 0.22F * wp;
                 drawBlock(brd, i % 2 == 0 ? wrap : Blocks.GOLD_BLOCK.defaultBlockState(), pose, buf, light,
-                        Mth.cos(ang) * midR, bob, Mth.sin(ang) * midR, sz, sz, sz, age * 120.0F + i * 45.0F, 0.0F, 0.0F);
+                        lx, bob, lz, sz, sz, sz, age * 120.0F + i * 45.0F, 0.0F, 0.0F);
             }
             return;
         }
@@ -531,15 +560,18 @@ public final class KrampusBlockVfxRenderer {
         for (int i = 0; i < pieces; i++) {
             float ang = i * (TAU / pieces) + hashSigned(e.id + i * 13) * 0.18F;
             float r = Mth.lerp(easeOutCubic(ap), innerR, outerR * 0.96F);
+            float lx = Mth.cos(ang) * r;
+            float lz = Mth.sin(ang) * r;
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, lx, lz);
             float peak = 0.85F + 0.55F * (i % 3) * 0.35F;
-            float y = Math.max(0.16F, 0.22F + 4.0F * peak * ap * (1.0F - ap));
+            float y = sy + Math.max(0.16F, 0.22F + 4.0F * peak * ap * (1.0F - ap));
             float sz = (0.30F + 0.12F * (i % 2)) * shrink;
             BlockState st = switch (i % 3) {
                 case 0 -> wrap;
                 case 1 -> Blocks.GOLD_BLOCK.defaultBlockState();
                 default -> Blocks.SNOW_BLOCK.defaultBlockState();
             };
-            drawBlock(brd, st, pose, buf, light, Mth.cos(ang) * r, y, Mth.sin(ang) * r,
+            drawBlock(brd, st, pose, buf, light, lx, y, lz,
                     sz, sz, sz, age * 250.0F + i * 35.0F, age * 210.0F + i * 50.0F, 0.0F);
         }
     }
@@ -547,14 +579,14 @@ public final class KrampusBlockVfxRenderer {
     // -------------------------------------------------------------------------
     // 9. KRAMPUS_ICE_DROP — Hanging stepped BLUE_ICE / PACKED_ICE icicle anvil slamming down
     // -------------------------------------------------------------------------
-    private static void renderIceDrop(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+    private static void renderIceDrop(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf, int light,
                                       SpellVfxInstance e, float age, boolean inWindup, float wp, float ap, float cm) {
+        float sy0 = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, 0.0F, 0.0F);
         if (inWindup) {
             float topY = Math.max(3.6F, e.height);
-            float curY = Mth.lerp(easeInQuad(wp), topY, 1.55F);
+            float curY = sy0 + Mth.lerp(easeInQuad(wp), topY, 1.55F);
             float shake = Mth.sin(age * 42.0F + e.id) * 0.08F * wp;
             float sc = (0.72F + 0.30F * easeOutQuad(wp)) * cm;
-            // Inverted stepped Minecraft icicle stalactite hanging overhead (snow cap -> packed ice -> blue ice tip)
             drawBlock(brd, Blocks.SNOW_BLOCK.defaultBlockState(), pose, buf, light,
                     shake, curY + 1.15F * sc, 0.0F, 1.15F * sc, 0.42F * sc, 1.15F * sc, 0.0F, 0.0F, 0.0F);
             drawBlock(brd, Blocks.PACKED_ICE.defaultBlockState(), pose, buf, light,
@@ -567,23 +599,25 @@ public final class KrampusBlockVfxRenderer {
         if (shrink <= 0.05F) {
             return;
         }
-        // Embedded shattered glacier base at center
         drawBlock(brd, Blocks.PACKED_ICE.defaultBlockState(), pose, buf, light,
-                0.0F, 0.42F * shrink, 0.0F, 0.95F * shrink, 0.85F * shrink, 0.95F * shrink, 18.0F, 0.0F, 0.0F);
-        // Scattering ring of tumbling ice & snow chunks across exact circle radius
+                0.0F, sy0 + 0.42F * shrink, 0.0F, 0.95F * shrink, 0.85F * shrink, 0.95F * shrink, 18.0F, 0.0F, 0.0F);
+        VanillaBlockAccentsRenderer.drawWaterFrostCrust(brd, world, pose, buf, light, e, 0.0F, 0.0F, e.radius * 0.78F, shrink);
         int shards = 8;
         for (int i = 0; i < shards; i++) {
             float ang = i * (TAU / shards) + hashSigned(e.id + i * 11) * 0.22F;
             float dist = Mth.lerp(easeOutCubic(ap), 0.35F, e.radius * 0.94F);
+            float lx = Mth.cos(ang) * dist;
+            float lz = Mth.sin(ang) * dist;
+            float sy = WorldTerrainProbe.surfaceOffsetY(world, e.x, e.y, e.z, e.yaw, lx, lz);
             float peak = 0.72F + 0.48F * (i % 3) * 0.35F;
-            float y = Math.max(0.16F, 0.22F + 4.0F * peak * ap * (1.0F - ap));
+            float y = sy + Math.max(0.16F, 0.22F + 4.0F * peak * ap * (1.0F - ap));
             float sz = (0.30F + 0.14F * (i % 2)) * shrink;
             BlockState st = switch (i % 3) {
                 case 0 -> Blocks.BLUE_ICE.defaultBlockState();
                 case 1 -> Blocks.PACKED_ICE.defaultBlockState();
-                default -> Blocks.SNOW_BLOCK.defaultBlockState();
+                default -> WorldTerrainProbe.localGroundState(world, e, lx, lz, sy, Blocks.SNOW_BLOCK.defaultBlockState());
             };
-            drawBlock(brd, st, pose, buf, light, Mth.cos(ang) * dist, y, Mth.sin(ang) * dist,
+            drawBlock(brd, st, pose, buf, light, lx, y, lz,
                     sz, sz, sz, age * 230.0F + i * 40.0F, age * 260.0F + i * 35.0F, 0.0F);
         }
     }

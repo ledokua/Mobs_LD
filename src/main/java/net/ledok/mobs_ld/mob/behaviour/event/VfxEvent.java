@@ -464,6 +464,10 @@ public record VfxEvent(
             case STORM_NOVA -> 7.5;
             case KRAMPUS_BELL_DROP, KRAMPUS_COAL_TOSS, KRAMPUS_ICE_DROP -> 2.3;
             case KRAMPUS_GIFT_POP -> 5.6;
+            case SNOWMAN_SHOVEL_SLAM -> 2.4;
+            case SNOWMAN_ICE_SPIKES -> 4.6;
+            case SNOWMAN_BRANCH_ERUPT -> 3.4;
+            case SNOWMAN_SNOWBALL_LOB -> 2.1;
             default -> 4.8;
         };
     }
@@ -480,6 +484,10 @@ public record VfxEvent(
             case THUNDER_SPEAR_DIVE -> 15.0;
             case KRAMPUS_BIRCH_SNAP, KRAMPUS_HOOF_KICK -> 4.6;
             case KRAMPUS_SNOWPLOW, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL -> 14.0;
+            case SNOWMAN_SHOVEL_SLAM -> 7.5;
+            case SNOWMAN_ICE_SPIKES -> 11.0;
+            case SNOWMAN_BRANCH_ERUPT -> 9.0;
+            case SNOWMAN_SNOWBALL_LOB -> 3.0;
             default -> 6.0;
         };
     }
@@ -496,6 +504,8 @@ public record VfxEvent(
             case KRAMPUS_CHAIN_LASH -> 2.4;
             case KRAMPUS_ICE_WALL -> 2.8;
             case KRAMPUS_GIFT_POP -> 2.4;
+            case SNOWMAN_SHOVEL_SLAM, SNOWMAN_ICE_SPIKES, SNOWMAN_BRANCH_ERUPT -> 1.9;
+            case SNOWMAN_SNOWBALL_LOB -> 1.6;
             default -> 2.0;
         };
     }
@@ -536,6 +546,10 @@ public record VfxEvent(
             case KRAMPUS_ICE_WALL -> 2.8;
             case KRAMPUS_GIFT_POP -> 1.8;
             case KRAMPUS_ICE_DROP -> 5.0;
+            case SNOWMAN_SHOVEL_SLAM -> 1.8;
+            case SNOWMAN_ICE_SPIKES -> 2.3;
+            case SNOWMAN_BRANCH_ERUPT -> 2.1;
+            case SNOWMAN_SNOWBALL_LOB -> 3.8;
             default -> 2.5;
         };
     }

@@ -1,0 +1,296 @@
+{
+  "reference_attributes": {
+    "minecraft:generic.attack_damage": 7.5
+  },
+  "movement": {
+    "style": "standoff",
+    "distance": 2.0,
+    "speed": 1.2,
+    "follow": "nearest",
+    "reach_height": 2.5,
+    "reach_depth": 2.0,
+    "ground_scan": 8
+  },
+  "global_cooldown": 0.22,
+  "intro": {
+    "clip": "spawn",
+    "duration": 0.7,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.05,
+        "sound": { "id": "minecraft:block.snow.place", "pitch": 0.9, "volume": 1.3 },
+        "particles": { "id": "minecraft:snowflake", "at": "ground", "count": 12, "spread": 0.6, "speed": 0.05 }
+      }
+    ]
+  },
+  "abilities": {
+    "snow_heave_twin": {
+      "clip": "attack",
+      "duration": 0.95,
+      "cooldown": [1.4, 1.9],
+      "weight": 4,
+      "target": "nearest",
+      "range": { "max": 3.6 },
+      "track_until": 0.16,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.16,
+          "sound": { "id": "minecraft:item.shovel.flatten", "pitch": 0.95, "volume": 1.25 }
+        },
+        {
+          "type": "hit",
+          "at": 0.48,
+          "offset": 1.8,
+          "side": -1.55,
+          "height": 2.4,
+          "depth": 1.5,
+          "shape": { "type": "circle", "radius": 1.45 },
+          "telegraph": { "show": false, "from": 0.16 },
+          "hit": {
+            "amount": 6.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.65,
+            "knock_up": 0.26
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.16,
+          "kind": "snowman_shovel_slam",
+          "origin": "locked",
+          "windup": 0.32,
+          "duration": 0.72,
+          "height": 1.35,
+          "color": "#DCEEF8",
+          "secondary_color": "#FFFFFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.48,
+          "sound": { "id": "minecraft:block.snow.break", "pitch": 0.92, "volume": 1.35 }
+        },
+        {
+          "type": "hit",
+          "at": 0.68,
+          "offset": 1.8,
+          "side": 1.55,
+          "height": 2.4,
+          "depth": 1.5,
+          "shape": { "type": "circle", "radius": 1.45 },
+          "telegraph": { "show": false, "from": 0.34 },
+          "hit": {
+            "amount": 6.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.65,
+            "knock_up": 0.26
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.34,
+          "kind": "snowman_shovel_slam",
+          "origin": "locked",
+          "windup": 0.34,
+          "duration": 0.74,
+          "height": 1.35,
+          "color": "#DCEEF8",
+          "secondary_color": "#FFFFFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.68,
+          "sound": { "id": "minecraft:block.powder_snow.break", "pitch": 0.98, "volume": 1.35 }
+        }
+      ]
+    },
+    "shovel_catapult": {
+      "clip": "catapult",
+      "duration": 1.15,
+      "cooldown": [3.2, 4.4],
+      "weight": 3,
+      "no_repeat": true,
+      "target": "nearest",
+      "range": { "min": 2.2, "max": 6.8 },
+      "track_until": 0.18,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.18,
+          "sound": { "id": "minecraft:item.shovel.flatten", "pitch": 0.8, "volume": 1.3 }
+        },
+        {
+          "type": "hit",
+          "at": 0.55,
+          "offset": 2.1,
+          "once": true,
+          "height": 2.6,
+          "depth": 1.8,
+          "shape": { "type": "circle", "radius": 1.65 },
+          "telegraph": { "show": false, "from": 0.18 },
+          "hit": {
+            "amount": 8.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.7,
+            "knock_up": 0.34
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.18,
+          "kind": "snowman_shovel_slam",
+          "origin": "locked",
+          "windup": 0.37,
+          "duration": 0.8,
+          "height": 1.6,
+          "color": "#C6E3F5",
+          "secondary_color": "#F5FBFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.55,
+          "sound": { "id": "minecraft:block.snow.break", "pitch": 0.82, "volume": 1.35 }
+        },
+        {
+          "type": "hit",
+          "at": 0.85,
+          "offset": 4.9,
+          "once": true,
+          "height": 2.8,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 1.75 },
+          "telegraph": { "show": false, "from": 0.4 },
+          "hit": {
+            "amount": 8.5,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.75,
+            "knock_up": 0.38
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.4,
+          "kind": "snowman_shovel_slam",
+          "origin": "locked",
+          "windup": 0.45,
+          "duration": 0.9,
+          "height": 1.85,
+          "color": "#BBDFF5",
+          "secondary_color": "#FFFFFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.85,
+          "sound": { "id": "minecraft:block.powder_snow.break", "pitch": 0.85, "volume": 1.45 }
+        }
+      ]
+    },
+    "snowbank_crescent": {
+      "clip": "slam",
+      "duration": 1.15,
+      "cooldown": [4.2, 5.5],
+      "weight": 3,
+      "no_repeat": true,
+      "target": "nearest",
+      "range": { "max": 4.8 },
+      "track_until": 0.2,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.2,
+          "sound": { "id": "minecraft:block.wood.step", "pitch": 0.8, "volume": 1.25 }
+        },
+        {
+          "type": "hit",
+          "at": 0.76,
+          "offset": 3.1,
+          "side": -2.2,
+          "once": true,
+          "height": 2.6,
+          "depth": 1.8,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.22 },
+          "hit": {
+            "amount": 9.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.85,
+            "knock_up": 0.32
+          }
+        },
+        {
+          "type": "hit",
+          "at": 0.76,
+          "offset": 3.6,
+          "side": 0.0,
+          "once": true,
+          "height": 2.6,
+          "depth": 1.8,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.22 },
+          "hit": {
+            "amount": 9.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.85,
+            "knock_up": 0.32
+          }
+        },
+        {
+          "type": "hit",
+          "at": 0.76,
+          "offset": 3.1,
+          "side": 2.2,
+          "once": true,
+          "height": 2.6,
+          "depth": 1.8,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.22 },
+          "hit": {
+            "amount": 9.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.85,
+            "knock_up": 0.32
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.22,
+          "kind": "snowman_shovel_slam",
+          "origin": "locked",
+          "windup": 0.54,
+          "duration": 1.05,
+          "height": 1.7,
+          "color": "#C6E3F5",
+          "secondary_color": "#F5FBFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.76,
+          "sound": { "id": "minecraft:block.anvil.land", "pitch": 0.95, "volume": 0.85 }
+        },
+        {
+          "type": "fx",
+          "at": 0.78,
+          "sound": { "id": "minecraft:block.powder_snow.break", "pitch": 0.85, "volume": 1.4 }
+        }
+      ]
+    }
+  },
+  "on_death": {
+    "clip": "death",
+    "duration": 1.3,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.1,
+        "sound": { "id": "minecraft:entity.snow_golem.death", "pitch": 0.85, "volume": 1.4 }
+      },
+      {
+        "type": "fx",
+        "at": 0.8,
+        "sound": { "id": "minecraft:block.snow.break", "pitch": 0.8, "volume": 1.3 },
+        "particles": { "id": "minecraft:snowflake", "at": "ground", "count": 16, "spread": 0.8, "speed": 0.06 }
+      }
+    ]
+  }
+}

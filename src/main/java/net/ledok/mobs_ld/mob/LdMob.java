@@ -434,6 +434,12 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
         if (seq != clientActionSeq) {
             clientActionSeq = seq;
             state.getController().forceAnimationReset();
+            return state.setAndContinue(authored(clip));
+        }
+        if (state.getController().hasAnimationFinished()) {
+            // A PLAY_ONCE clip reached its last frame before the server's stopAction packet cleared DATA_ACTION:
+            // yield cleanly to base idle/walk instead of bouncing STOPPED -> RUNNING every frame.
+            return PlayState.STOP;
         }
         return state.setAndContinue(authored(clip));
     }

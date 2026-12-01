@@ -8,6 +8,7 @@ import net.ledok.mobs_ld.mob.behaviour.Shape;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.AttackPreview;
 import net.ledok.mobs_ld.mob.combat.BeamLane;
+import net.ledok.mobs_ld.mob.combat.EnvironmentInteractions;
 import net.ledok.mobs_ld.mob.combat.Fighters;
 import net.ledok.mobs_ld.mob.combat.MoveLead;
 import net.ledok.mobs_ld.mob.combat.PaladinBarriers;
@@ -161,6 +162,8 @@ public record HitEvent(double at, Shape shape, Origin origin, double offset, dou
                     if (!lanes.isEmpty()) {
                         run.noteInterceptedBeam(zone, lanes);
                     }
+                    EnvironmentInteractions.onGroundImpact(run.level(), zone.origin(),
+                            Math.min(4.5, shape.reach()), hit.damageType().orElse(null), hit.ignite());
                     for (LivingEntity victim : run.enemiesIn(shape, zone.origin(), yaw, up, down)) {
                         if (lanes.isEmpty() || lanes.stream().anyMatch(lane -> lane.contains(victim.position()))) {
                             victims.putIfAbsent(victim.getUUID(), new Victim(victim, zone.origin()));

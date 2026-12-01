@@ -22,6 +22,7 @@
     "MobThreatMixin",
     "PlayerHitCapMixin",
     "PlayerThreatAttributeMixin",
+    "SnowballMixin",
     "TargetGoalCombatMixin",
     "TargetingConditionsMixin",
     "WitherBossMixin",

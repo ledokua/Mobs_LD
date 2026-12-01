@@ -875,6 +875,11 @@ public final class MobCombat {
             if (recoveryTicks > 0) {
                 recoveryUntil = now + recoveryTicks;
                 globalReadyAt = Math.max(globalReadyAt, recoveryUntil);
+            } else if (globalReadyAt <= now && engaged && !mob.isRemoved()
+                    && movement().style() != MobBehaviour.Movement.Style.VANILLA) {
+                // CombatGoal already ticked earlier this server tick while busy() was true; when global_cooldown is 0
+                // and no recovery holds the mob, pick the next ability immediately rather than stalling an extra tick.
+                tryStartAbility();
             }
         }
     }

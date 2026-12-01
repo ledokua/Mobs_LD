@@ -22,12 +22,15 @@ import java.util.EnumSet;
  * combat exists, and a vanilla mob only gets a combat once its type has a behaviour.
  */
 public class CombatGoal extends Goal {
-    private static final int REPATH_TICKS = 10;
+    private static final int REPATH_TICKS = 4;
     /** Degrees per tick the mob turns to face its target while standing. */
-    private static final float TURN_RATE = 10.0F;
+    private static final float TURN_RATE = 20.0F;
+    /** Fallback strafe angles (degrees) when a kiting mob backs into a wall or obstacle. */
+    private static final double[] RETREAT_ANGLES = {0.0, 55.0, -55.0, 95.0, -95.0};
 
     private final Mob mob;
     private int repath;
+    private boolean holding;
 
     public CombatGoal(Mob mob) {
         this.mob = mob;
@@ -56,6 +59,8 @@ public class CombatGoal extends Goal {
 
     @Override
     public void stop() {
+        repath = 0;
+        holding = false;
         mob.getNavigation().stop();
     }
 
@@ -63,9 +68,15 @@ public class CombatGoal extends Goal {
     public void tick() {
         MobCombat combat = CombatHost.of(mob);
         if (combat == null || combat.returning()) {
+            repath = 0;
+            holding = false;
             return;
         }
         if (combat.busy()) {
+            // Reset repath/holding while locked in an ability so the very first free tick
+            // immediately recomputes a fresh path instead of stalling on stale counters.
+            repath = 0;
+            holding = false;
             mob.getNavigation().stop();
             return;
         }
@@ -74,11 +85,15 @@ public class CombatGoal extends Goal {
             return; // an ability just ended; the goal stops at the next goal update and the host's own AI resumes
         }
         if (combat.tryStartAbility()) {
+            repath = 0;
+            holding = false;
             mob.getNavigation().stop();
             return;
         }
         LivingEntity follow = CombatTargets.pick(mob, movement.follow());
         if (follow == null) {
+            repath = 0;
+            holding = false;
             mob.getNavigation().stop();
             return;
         }
@@ -90,16 +105,22 @@ public class CombatGoal extends Goal {
                 boolean summonerOutOfReach = movement.follow().kind() == MobBehaviour.TargetRule.Kind.SUMMONER
                         && (height > combat.reachUp() || height < -combat.reachDown()
                         || !mob.getSensing().hasLineOfSight(follow));
-                if (distance > movement.distance() + 0.3 || summonerOutOfReach) {
+                // Hysteresis eliminates stop/start stutter when the target hovers near movement.distance.
+                double approachCutoff = holding
+                        ? movement.distance() + 0.35
+                        : Math.max(0.5, movement.distance() - 0.15);
+                if (distance > approachCutoff || summonerOutOfReach) {
                     approach(follow, movement);
                 } else {
                     hold(follow, movement);
                 }
             }
             case KITE -> {
-                if (distance < movement.distance() - 1.5) {
+                double retreatCutoff = holding ? movement.distance() - 1.5 : movement.distance() - 0.6;
+                double approachCutoff = holding ? movement.distance() + 1.5 : movement.distance() + 0.6;
+                if (distance < retreatCutoff) {
                     retreat(follow, movement);
-                } else if (distance > movement.distance() + 1.5) {
+                } else if (distance > approachCutoff) {
                     approach(follow, movement);
                 } else {
                     hold(follow, movement);
@@ -113,6 +134,7 @@ public class CombatGoal extends Goal {
     }
 
     private void approach(LivingEntity follow, MobBehaviour.Movement movement) {
+        holding = false;
         if (--repath <= 0 || mob.getNavigation().isDone()) {
             repath = REPATH_TICKS;
             if (movement.hoverHeight().isPresent()) {
@@ -125,20 +147,39 @@ public class CombatGoal extends Goal {
     }
 
     private void retreat(LivingEntity follow, MobBehaviour.Movement movement) {
+        holding = false;
         if (--repath <= 0 || mob.getNavigation().isDone()) {
             repath = REPATH_TICKS;
             Vec3 away = mob.position().subtract(follow.position()).multiply(1.0, 0.0, 1.0);
             if (away.lengthSqr() < 1.0e-4) {
                 away = new Vec3(1.0, 0.0, 0.0);
+            } else {
+                away = away.normalize();
             }
-            Vec3 spot = follow.position().add(away.normalize().scale(movement.distance()));
             double targetY = follow.getY() + movement.hoverHeight().orElse(0.0);
-            mob.getNavigation().moveTo(spot.x, targetY, spot.z, movement.speed());
+            double stepDist = Math.max(3.0, movement.distance());
+            for (double deg : RETREAT_ANGLES) {
+                Vec3 dir = deg == 0.0 ? away : rotateY(away, deg);
+                Vec3 spot = deg == 0.0
+                        ? follow.position().add(dir.scale(movement.distance()))
+                        : mob.position().add(dir.scale(Math.min(5.0, stepDist)));
+                if (mob.getNavigation().moveTo(spot.x, targetY, spot.z, movement.speed())) {
+                    return;
+                }
+            }
         }
+    }
+
+    private static Vec3 rotateY(Vec3 v, double degrees) {
+        double rad = Math.toRadians(degrees);
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        return new Vec3(v.x * cos - v.z * sin, 0.0, v.x * sin + v.z * cos);
     }
 
     /** Stand still and square up to the target, so frontal abilities start facing it. */
     private void hold(LivingEntity follow, MobBehaviour.Movement movement) {
+        holding = true;
         mob.getNavigation().stop();
         repath = 0;
         double dx = follow.getX() - mob.getX();
@@ -147,6 +188,7 @@ public class CombatGoal extends Goal {
             float yaw = Mth.approachDegrees(mob.getYRot(), (float) Math.toDegrees(Math.atan2(-dx, dz)), TURN_RATE);
             mob.setYRot(yaw);
             mob.yBodyRot = yaw;
+            mob.yHeadRot = yaw;
         }
         if (movement.hoverHeight().isPresent()) {
             double dy = follow.getY() + movement.hoverHeight().get() - mob.getY();

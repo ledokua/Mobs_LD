@@ -1,0 +1,258 @@
+{
+  "reference_attributes": {
+    "minecraft:generic.attack_damage": 7.0
+  },
+  "movement": {
+    "style": "kite",
+    "distance": 6.5,
+    "speed": 1.18,
+    "follow": "nearest",
+    "reach_height": 3.5,
+    "reach_depth": 3.0,
+    "ground_scan": 10
+  },
+  "global_cooldown": 0.24,
+  "intro": {
+    "clip": "spawn",
+    "duration": 0.7,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.05,
+        "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.2, "volume": 1.3 },
+        "particles": { "id": "minecraft:snowflake", "at": "self", "count": 14, "spread": 0.55, "speed": 0.06 }
+      }
+    ]
+  },
+  "abilities": {
+    "frost_chevron": {
+      "clip": "attack",
+      "duration": 0.95,
+      "cooldown": [1.8, 2.4],
+      "weight": 4,
+      "target": "nearest",
+      "range": { "min": 2.0, "max": 12.0 },
+      "track_until": 0.18,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.18,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.35, "volume": 1.25 }
+        },
+        {
+          "type": "hit",
+          "at": 0.6,
+          "rotate": -22.0,
+          "once": true,
+          "height": 2.8,
+          "depth": 2.0,
+          "blocked_by_barrier": true,
+          "shape": { "type": "rectangle", "width": 1.35, "length": 9.5, "offset": 0.6 },
+          "telegraph": { "show": false, "from": 0.18 },
+          "hit": {
+            "amount": 7.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45
+          }
+        },
+        {
+          "type": "hit",
+          "at": 0.6,
+          "rotate": 22.0,
+          "once": true,
+          "height": 2.8,
+          "depth": 2.0,
+          "blocked_by_barrier": true,
+          "shape": { "type": "rectangle", "width": 1.35, "length": 9.5, "offset": 0.6 },
+          "telegraph": { "show": false, "from": 0.18 },
+          "hit": {
+            "amount": 7.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.18,
+          "kind": "snowman_ice_spikes",
+          "origin": "locked",
+          "windup": 0.42,
+          "duration": 0.92,
+          "height": 1.9,
+          "color": "#7ACFF5",
+          "secondary_color": "#EAFBFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.6,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 1.15, "volume": 1.35 }
+        }
+      ]
+    },
+    "ice_triad_star": {
+      "clip": "cast",
+      "duration": 1.15,
+      "cooldown": [3.6, 4.8],
+      "weight": 3,
+      "no_repeat": true,
+      "target": "nearest",
+      "range": { "max": 9.5 },
+      "track_until": 0.2,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.2,
+          "sound": { "id": "minecraft:block.amethyst_cluster.place", "pitch": 0.98, "volume": 1.3 }
+        },
+        {
+          "type": "hit",
+          "at": 0.78,
+          "height": 2.8,
+          "depth": 2.0,
+          "blocked_by_barrier": true,
+          "shape": { "type": "rays", "count": 3, "length": 8.5, "width": 1.65 },
+          "telegraph": { "show": false, "from": 0.2 },
+          "hit": {
+            "amount": 8.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.6,
+            "knock_up": 0.24
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.2,
+          "kind": "snowman_ice_spikes",
+          "origin": "locked",
+          "windup": 0.58,
+          "duration": 1.12,
+          "height": 2.1,
+          "color": "#64BEEF",
+          "secondary_color": "#E5F9FF"
+        },
+        {
+          "type": "fx",
+          "at": 0.78,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.88, "volume": 1.5 }
+        }
+      ]
+    },
+    "chill_vortex_snap": {
+      "clip": "drop",
+      "duration": 1.25,
+      "cooldown": [4.4, 5.8],
+      "weight": 3,
+      "no_repeat": true,
+      "target": "nearest",
+      "range": { "min": 2.5, "max": 13.5 },
+      "track_until": 0.18,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.18,
+          "sound": { "id": "minecraft:block.amethyst_block.chime", "pitch": 1.5, "volume": 1.25 }
+        },
+        {
+          "type": "pull",
+          "from": 0.22,
+          "until": 0.64,
+          "origin": "target",
+          "mode": "inward",
+          "strength": 0.14,
+          "lift": 0.0,
+          "follow_mob": false,
+          "height": 3.0,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 4.2 }
+        },
+        {
+          "type": "hit",
+          "at": 0.95,
+          "origin": "target",
+          "offset": 2.0,
+          "side": 0.0,
+          "once": true,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.25 },
+          "hit": {
+            "amount": 8.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45,
+            "slam_down": 0.45
+          }
+        },
+        {
+          "type": "hit",
+          "at": 0.95,
+          "origin": "target",
+          "offset": -1.1,
+          "side": -1.75,
+          "once": true,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.25 },
+          "hit": {
+            "amount": 8.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45,
+            "slam_down": 0.45
+          }
+        },
+        {
+          "type": "hit",
+          "at": 0.95,
+          "origin": "target",
+          "offset": -1.1,
+          "side": 1.75,
+          "once": true,
+          "height": 3.5,
+          "depth": 2.0,
+          "shape": { "type": "circle", "radius": 1.25 },
+          "telegraph": { "show": false, "from": 0.25 },
+          "hit": {
+            "amount": 8.0,
+            "damage_type": "mobs_ld:krampus_frost",
+            "knockback": 0.45,
+            "slam_down": 0.45
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 0.25,
+          "kind": "snowman_ice_spikes",
+          "origin": "locked",
+          "windup": 0.7,
+          "duration": 1.18,
+          "height": 4.0,
+          "color": "#58B5EC",
+          "secondary_color": "#EFFBFF"
+        },
+        {
+          "type": "fx",
+          "at": 0.95,
+          "sound": { "id": "minecraft:block.glass.break", "pitch": 0.95, "volume": 1.45 }
+        }
+      ]
+    }
+  },
+  "on_death": {
+    "clip": "death",
+    "duration": 1.3,
+    "events": [
+      {
+        "type": "fx",
+        "at": 0.1,
+        "sound": { "id": "minecraft:entity.snow_golem.death", "pitch": 1.05, "volume": 1.3 }
+      },
+      {
+        "type": "fx",
+        "at": 0.78,
+        "sound": { "id": "minecraft:block.glass.break", "pitch": 0.95, "volume": 1.4 },
+        "particles": { "id": "minecraft:snowflake", "at": "ground", "count": 18, "spread": 0.8, "speed": 0.07 }
+      }
+    ]
+  }
+}

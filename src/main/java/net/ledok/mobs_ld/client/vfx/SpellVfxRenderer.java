@@ -143,6 +143,10 @@ public final class SpellVfxRenderer {
         if (cancelMult <= 0.005F) {
             return;
         }
+        // Restrain smooth additive bloom on effects that now feature real world-lit Minecraft block geometry.
+        if (additive && e.kind.hasVanillaBlockAccent()) {
+            cancelMult *= 0.62F;
+        }
 
         boolean inWindup = e.windupOnly || (e.windup > 0.0F && age < e.windup);
         float wp = e.windup > 0.0F ? clamp01(age / e.windup) : 1.0F;
@@ -216,6 +220,11 @@ public final class SpellVfxRenderer {
                  KRAMPUS_ICE_DROP -> {
                 if (!additive) {
                     KrampusBlockVfxRenderer.renderGroundGrid(e, m, out, inWindup, wp, ap, cancelMult);
+                }
+            }
+            case SNOWMAN_SHOVEL_SLAM, SNOWMAN_ICE_SPIKES, SNOWMAN_BRANCH_ERUPT, SNOWMAN_SNOWBALL_LOB -> {
+                if (!additive) {
+                    VanillaBlockAccentsRenderer.renderSnowmanGroundGrid(e, world, m, out, inWindup, wp, ap, cancelMult);
                 }
             }
         }

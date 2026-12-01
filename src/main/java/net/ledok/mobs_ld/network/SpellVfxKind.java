@@ -87,7 +87,15 @@ public enum SpellVfxKind implements StringRepresentable {
     /** Krampus Present: hollow ring burst of real colored wool, gold-ribbon, and snow blocks. */
     KRAMPUS_GIFT_POP("krampus_gift_pop"),
     /** Krampus: hanging stepped blue-ice & packed-ice stalactite anvil dropping onto a pixelated frost circle. */
-    KRAMPUS_ICE_DROP("krampus_ice_drop");
+    KRAMPUS_ICE_DROP("krampus_ice_drop"),
+    /** Shovel Snowman: scoops & flings terrain-matched ground blocks + snow clods across a cone, circle, or plow lane. */
+    SNOWMAN_SHOVEL_SLAM("snowman_shovel_slam"),
+    /** Frost Mage Snowman: stepped packed-ice & blue-ice stalagmites marching along slopes, rings, or overhead drops. */
+    SNOWMAN_ICE_SPIKES("snowman_ice_spikes"),
+    /** Cursed Antler Snowman: snapping spruce logs, leaves, holly berries & underfoot earth clods across cones, lanes, or roots. */
+    SNOWMAN_BRANCH_ERUPT("snowman_branch_erupt"),
+    /** Beanie Thrower Snowman: tumbling voxel snow-block snowballs arcing from hand onto a terrain-draped snow splash. */
+    SNOWMAN_SNOWBALL_LOB("snowman_snowball_lob");
 
     public static final Codec<SpellVfxKind> CODEC = StringRepresentable.fromEnum(SpellVfxKind::values);
     private static final SpellVfxKind[] VALUES = values();
@@ -104,6 +112,34 @@ public enum SpellVfxKind implements StringRepresentable {
             case KRAMPUS_BIRCH_SNAP, KRAMPUS_BELL_DROP, KRAMPUS_HOOF_KICK, KRAMPUS_SNOWPLOW,
                  KRAMPUS_COAL_TOSS, KRAMPUS_CHAIN_LASH, KRAMPUS_ICE_WALL, KRAMPUS_GIFT_POP,
                  KRAMPUS_ICE_DROP -> true;
+            default -> false;
+        };
+    }
+
+    /** True for the 4 Snowman mobs' vanilla-Minecraft blocky VFX (real textured blocks + terrain-draped voxel grids). */
+    public boolean isSnowmanBlocky() {
+        return switch (this) {
+            case SNOWMAN_SHOVEL_SLAM, SNOWMAN_ICE_SPIKES, SNOWMAN_BRANCH_ERUPT, SNOWMAN_SNOWBALL_LOB -> true;
+            default -> false;
+        };
+    }
+
+    /** True for purely block-based Minecraft VFX (Krampus + Snowmen) that bypass smooth neon ribbons completely. */
+    public boolean isPureBlocky() {
+        return isKrampusBlocky() || isSnowmanBlocky();
+    }
+
+    /**
+     * True for existing boss VFX that receive additional real Minecraft textured-block world geometry (heaved ground
+     * slabs, amber/basalt/magma/ice/stone chunks, swirling debris) so every attack feels natively Minecraft.
+     */
+    public boolean hasVanillaBlockAccent() {
+        return switch (this) {
+            case METEOR_STRIKE, MAGMA_FISSURES, NOVA_DOME, SHOCKWAVE_RING, FLAME_WAVE, FLAME_PILLAR,
+                 AMBER_SPIRE, AMBER_GEODE_TRAP, GROUND_FRACTURE, SHARD_SPRAY, RESONANCE_RING,
+                 ROOT_TENDRILS, CINDER_ERUPTION, ROLL_TRAIL, BURROW_MOUND, DRUM_TREMOR, RIB_FURNACE,
+                 LIGHTNING_BOLT, STORM_GALE, TEMPEST_CYCLONE, THUNDER_SPEAR_DIVE, STORM_NOVA,
+                 SAND_SWEEP -> true;
             default -> false;
         };
     }
