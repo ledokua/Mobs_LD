@@ -31,9 +31,10 @@ public final class Fighters {
         if (table.isEmpty()) {
             return fighters;
         }
+        double range = Math.max(RANGE, MobCombat.effectiveAggroRange(mob, null));
         for (Player player : mob.level().players()) {
             if (player.isAlive() && !player.isSpectator() && !player.isCreative() && table.get(player.getUUID()) > 0.0
-                    && player.distanceToSqr(mob) <= RANGE * RANGE) {
+                    && player.distanceToSqr(mob) <= range * range) {
                 fighters.add(player);
             }
         }

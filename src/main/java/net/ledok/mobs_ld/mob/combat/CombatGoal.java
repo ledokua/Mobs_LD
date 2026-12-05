@@ -91,6 +91,14 @@ public class CombatGoal extends Goal {
             return;
         }
         LivingEntity follow = CombatTargets.pick(mob, movement.follow());
+        if (follow == null && combat.engaged() && movement.follow().kind() == MobBehaviour.TargetRule.Kind.CURRENT) {
+            // If an engaged mob/boss temporarily lost its main target (e.g. after a long dash + roll separation),
+            // immediately recover the nearest valid arena opponent instead of standing frozen on the spot.
+            follow = CombatTargets.pick(mob, MobBehaviour.TargetRule.NEAREST, MobCombat.inArenasRun(mob));
+            if (follow != null && combat.mayTarget(follow) && !combat.refusesTarget(follow)) {
+                mob.setTarget(follow);
+            }
+        }
         if (follow == null) {
             repath = 0;
             holding = false;
@@ -137,11 +145,39 @@ public class CombatGoal extends Goal {
         holding = false;
         if (--repath <= 0 || mob.getNavigation().isDone()) {
             repath = REPATH_TICKS;
+            double speed = movement.speed();
             if (movement.hoverHeight().isPresent()) {
-                mob.getNavigation().moveTo(follow.getX(), follow.getY() + movement.hoverHeight().get(), follow.getZ(),
-                        movement.speed());
-            } else {
-                mob.getNavigation().moveTo(follow, movement.speed());
+                if (mob.getNavigation().moveTo(follow.getX(), follow.getY() + movement.hoverHeight().get(), follow.getZ(), speed)) {
+                    return;
+                }
+            } else if (mob.getNavigation().moveTo(follow, speed)) {
+                return;
+            }
+            // Long-range / arena floor-modifier fallback: vanilla PathNavigation refuses paths beyond FOLLOW_RANGE
+            // or across tricky floor hazards. Step toward intermediate waypoints so the boss keeps chasing smoothly.
+            Vec3 delta = follow.position().subtract(mob.position());
+            double horiz = Math.hypot(delta.x, delta.z);
+            if (horiz > 2.0) {
+                double inv = 1.0 / horiz;
+                for (double step : new double[]{20.0, 12.0, 6.0}) {
+                    double d = Math.min(step, horiz);
+                    double wx = mob.getX() + delta.x * inv * d;
+                    double wy = movement.hoverHeight().map(h -> follow.getY() + h)
+                            .orElseGet(() -> Mth.lerp(d / horiz, mob.getY(), follow.getY()));
+                    double wz = mob.getZ() + delta.z * inv * d;
+                    if (mob.getNavigation().moveTo(wx, wy, wz, speed)) {
+                        return;
+                    }
+                }
+                double direct = Math.min(4.0, horiz);
+                double wy = movement.hoverHeight().map(h -> follow.getY() + h)
+                        .orElseGet(() -> Mth.lerp(direct / horiz, mob.getY(), follow.getY()));
+                mob.getMoveControl().setWantedPosition(
+                        mob.getX() + delta.x * inv * direct,
+                        wy,
+                        mob.getZ() + delta.z * inv * direct,
+                        speed);
+                repath = 1;
             }
         }
     }

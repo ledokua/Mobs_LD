@@ -6,7 +6,6 @@ import net.ledok.mobs_ld.mob.combat.MobCombat;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
@@ -116,7 +115,7 @@ public class ThreatTargetGoal extends Goal {
         if (combat != null && combat.refusesTarget(holder)) {
             return false; // e.g. on high ground: aggro passes to someone it can actually fight; none while walking home
         }
-        double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        double range = MobCombat.effectiveAggroRange(mob, holder);
         return mob.distanceToSqr(holder) <= range * range;
     }
 

@@ -169,9 +169,10 @@ public final class TargetSlots {
         boolean checkDue = (now + mob.getId()) % SIGHT_CHECK_INTERVAL == 0;
         SlotPicker.Status status;
         UUID better = null;
+        double slotRange = effectiveSlotRange(spec);
         if (slot.target == null) {
             status = SlotPicker.Status.NONE;
-        } else if (holder == null || !SlotPicker.eligible(facts(holder), spec.range(), false)) {
+        } else if (holder == null || !SlotPicker.eligible(facts(holder), slotRange, false)) {
             status = SlotPicker.Status.GONE;
         } else if (!(holder instanceof Player) && checkDue
                 && (better = pick(name, spec, eye(name), slot.target)) != null && resolve(better) instanceof Player) {
@@ -229,14 +230,18 @@ public final class TargetSlots {
                 }
             }
         }
-        return SlotPicker.pick(spec.rule(), candidates, spec.range(), spec.lineOfSight(), tankId, headsOn, previous,
+        return SlotPicker.pick(spec.rule(), candidates, effectiveSlotRange(spec), spec.lineOfSight(), tankId, headsOn, previous,
                 bound -> mob.getRandom().nextInt(bound));
+    }
+
+    private double effectiveSlotRange(MobBehaviour.TargetSlot spec) {
+        return MobCombat.inArenasRun(mob) ? Math.max(spec.range(), MobCombat.ENGAGED_AGGRO_RANGE) : spec.range();
     }
 
     /** {@link #facts} plus the sight line from {@code eye}, cast only if everything else already qualifies. */
     private SlotPicker.Candidate<UUID> candidate(LivingEntity entity, MobBehaviour.TargetSlot spec, Vec3 eye) {
         SlotPicker.Candidate<UUID> facts = facts(entity);
-        if (!spec.lineOfSight() || !SlotPicker.eligible(facts, spec.range(), false)) {
+        if (!spec.lineOfSight() || !SlotPicker.eligible(facts, effectiveSlotRange(spec), false)) {
             return facts;
         }
         return new SlotPicker.Candidate<>(facts.id(), facts.player(), facts.threat(), facts.targetable(), facts.hidden(),

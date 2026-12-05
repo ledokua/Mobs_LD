@@ -481,6 +481,34 @@ class NamelessKingBossTest {
                         + ", diveMaxFinish=" + diveMaxFinish + ")");
     }
 
+    @Test
+    void bossesNeverLoseAggroAcrossArenaOrToLongRangeBowSnipers() throws Exception {
+        // Idle non-arena mob keeps its base follow_range; arena runs, engaged bosses, and recent attackers expand to >= 112 blocks.
+        assertEquals(46.0, net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(46.0, false, false, false), 1.0e-9);
+        assertEquals(net.ledok.mobs_ld.mob.combat.MobCombat.ENGAGED_AGGRO_RANGE,
+                net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(46.0, true, false, false), 1.0e-9);
+        assertEquals(net.ledok.mobs_ld.mob.combat.MobCombat.ENGAGED_AGGRO_RANGE,
+                net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(46.0, false, true, false), 1.0e-9);
+        assertEquals(net.ledok.mobs_ld.mob.combat.MobCombat.ENGAGED_AGGRO_RANGE,
+                net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(46.0, false, false, true), 1.0e-9);
+        assertEquals(160.0, net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(160.0, true, true, true), 1.0e-9);
+
+        ResourceLocation followRange = ResourceLocation.withDefaultNamespace("generic.follow_range");
+        for (String boss : List.of("nameless_king", "midra", "amber_brute", "emberroot",
+                "krampus", "gorefist", "sand_golem_colossus")) {
+            MobDeclaration decl = MobDeclaration.codec(ResourceLocation.fromNamespaceAndPath("mobs_ld", boss))
+                    .parse(JsonOps.INSTANCE, readJson("/mobs_ld/entities/" + boss + ".json")).getOrThrow();
+            assertTrue(decl.attributes().getOrDefault(followRange, 0.0) >= 64.0,
+                    boss + " needs >= 64 follow_range so dashes across wide arenas never drop aggro");
+        }
+
+        MobBehaviour king = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                        readJson("/data/mobs_ld/mob_behaviour/nameless_king.json")).getOrThrow();
+        assertTrue(king.targetSlots().get("storm_prey").range() >= 64.0, "storm_prey slot must span wide arenas");
+        assertTrue(king.targetSlots().get("thunder_mark").range() >= 64.0, "thunder_mark slot must span wide arenas");
+        assertTrue(king.boss().orElseThrow().leash() >= 56.0, "Nameless King leash must accommodate 27-block sky_dive dashes");
+    }
+
     private static String error(String json) {
         return MobBehaviour.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).error()
                 .map(DataResult.Error::message).orElse("");

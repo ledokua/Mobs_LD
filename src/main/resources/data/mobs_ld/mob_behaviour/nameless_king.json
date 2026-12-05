@@ -5,7 +5,7 @@
   "target_slots": {
     "storm_prey": {
       "rule": "spread",
-      "range": 40,
+      "range": 64,
       "line_of_sight": false,
       "repick": [
         8,
@@ -15,7 +15,7 @@
     },
     "thunder_mark": {
       "rule": "lowest_threat",
-      "range": 40,
+      "range": 64,
       "line_of_sight": false,
       "repick": [
         9,
@@ -2874,7 +2874,7 @@
       "color": "blue",
       "overlay": "notched_6"
     },
-    "leash": 44,
+    "leash": 56,
     "reset_after": 15,
     "engage_on": "players",
     "soft_enrage": {

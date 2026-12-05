@@ -3,6 +3,7 @@ package net.ledok.mobs_ld.mob.combat;
 import com.mojang.logging.LogUtils;
 import net.ledok.mobs_ld.MobsLdMod;
 import net.ledok.mobs_ld.entity.attack.AttackZoneDisplay;
+import net.ledok.mobs_ld.entity.threat.StealthCompat;
 import net.ledok.mobs_ld.entity.threat.ThreatEffects;
 import net.ledok.mobs_ld.entity.threat.ThreatHolder;
 import net.ledok.mobs_ld.mob.LdMob;
@@ -89,6 +90,11 @@ public final class MobCombat {
     private static final int HURT_BY_WINDOW = 200;
     /** Arenas_LD marks the mobs of a running dungeon or raid with this tag (read here, never written). */
     public static final String ARENAS_RUN_TAG = "arenas_ld_run_mob";
+    /**
+     * Expanded aggro/retaliation radius (blocks) for engaged bosses, Arenas_LD run mobs, and recent attackers so
+     * a dash + dodge-roll separation across a wide arena or long-range bow sniping can never de-aggro a boss.
+     */
+    public static final double ENGAGED_AGGRO_RANGE = 112.0;
 
     /** {@code /mobs_ld debug}: narrate ability decisions to operators in chat. */
     private static boolean debug;
@@ -695,6 +701,44 @@ public final class MobCombat {
         return engaged;
     }
 
+    /** Whether the current behaviour declares a {@code boss} block. */
+    public boolean isBoss() {
+        MobBehaviour behaviour = behaviour();
+        return behaviour != null && behaviour.boss().isPresent();
+    }
+
+    /** Whether {@code candidate} dealt damage to this mob within the recent damage window (bow/spell retaliation). */
+    public boolean wasRecentlyDamagedBy(LivingEntity candidate) {
+        if (candidate == null || mob.level() == null) {
+            return false;
+        }
+        return damageLedger.dealtBy(candidate.getUUID(), mob.level().getGameTime()) > 0.0;
+    }
+
+    /**
+     * Effective aggro / targeting range for {@code mob} against {@code candidate} (may be null for general queries).
+     * Pure helper: keeps vanilla {@code follow_range} for idle non-arena mobs, while expanding to at least
+     * {@value #ENGAGED_AGGRO_RANGE} blocks inside Arenas_LD runs, for already-engaged bosses, or when retaliating
+     * against someone who recently damaged the mob (preventing dash-separation de-aggro and bow-sniping cheese).
+     */
+    public static double effectiveAggroRange(double followRange, boolean arenaRun, boolean engagedBoss,
+                                             boolean recentlyDamagedByCandidate) {
+        if (arenaRun || engagedBoss || recentlyDamagedByCandidate) {
+            return Math.max(followRange, ENGAGED_AGGRO_RANGE);
+        }
+        return followRange;
+    }
+
+    /** Live effective aggro range for {@code mob} considering arena tags, boss engagement, and recent attackers. */
+    public static double effectiveAggroRange(Mob mob, LivingEntity candidate) {
+        double follow = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        MobCombat combat = CombatHost.of(mob);
+        boolean arenaRun = inArenasRun(mob);
+        boolean engagedBoss = combat != null && combat.engaged() && combat.isBoss();
+        boolean damagedBy = combat != null && candidate != null && combat.wasRecentlyDamagedBy(candidate);
+        return effectiveAggroRange(follow, arenaRun, engagedBoss, damagedBy);
+    }
+
     public boolean returning() {
         return returning;
     }
@@ -1049,6 +1093,12 @@ public final class MobCombat {
         if (flies()) {
             return true; // flyers get up there
         }
+        // Vanilla PathNavigation.createPath only searches up to FOLLOW_RANGE blocks. Do not falsely mark a distant
+        // arena opponent as unreachable before the mob even closes into pathfinding range.
+        double followRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        if (CombatTargets.distance(mob, entity) > followRange * 0.85 && mob.getSensing().hasLineOfSight(entity)) {
+            return true;
+        }
         // Judge the path by where it actually ends: vanilla createPath may hand back the mob's current path to some
         // other spot (e.g. its walk home after a reset), whose canReach() says nothing about this target.
         Path path = mob.getNavigation().createPath(entity, 1);
@@ -1367,9 +1417,25 @@ public final class MobCombat {
 
     /** {@code attacker} dealt it {@code amount} (after armour): counted for {@code top_damage} for 10 s. */
     public void noteDamage(LivingEntity attacker, float amount) {
-        damageLedger.record(attacker.getUUID(), amount, mob.level().getGameTime());
+        long now = mob.level().getGameTime();
+        damageLedger.record(attacker.getUUID(), amount, now);
         if (current != null && amount > 0.0F) {
             current.noteDamageTaken(amount);
+        }
+        if (amount > 0.0F && !returning) {
+            MobBehaviour behaviour = behaviour();
+            if (behaviour != null && unreachable.contains(attacker.getUUID()) && canReach(attacker, movement())) {
+                unreachable.remove(attacker.getUUID());
+                unreachableSince.remove(attacker.getUUID());
+            }
+            // Immediate retaliation against long-range bow/spell snipers if the mob currently has no target.
+            if (mob.getTarget() == null && mayTarget(attacker) && !refusesTarget(attacker)
+                    && CombatTargets.isEnemy(mob, attacker) && !StealthCompat.isHidden(attacker)) {
+                double range = effectiveAggroRange(mob, attacker);
+                if (mob.distanceToSqr(attacker) <= range * range) {
+                    mob.setTarget(attacker);
+                }
+            }
         }
     }
 

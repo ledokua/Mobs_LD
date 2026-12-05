@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
@@ -46,10 +45,10 @@ public final class CombatTargets {
      * ability with {@code include_unreachable}).
      */
     public static List<LivingEntity> candidates(Mob mob, boolean includeUnreachable) {
-        double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
         MobCombat combat = CombatHost.of(mob);
         List<LivingEntity> result = new ArrayList<>();
         for (Player player : mob.level().players()) {
+            double range = MobCombat.effectiveAggroRange(mob, player);
             if (isEnemy(mob, player) && !StealthCompat.isHidden(player) && mob.distanceToSqr(player) <= range * range
                     && (includeUnreachable || combat == null || !combat.isUnreachable(player))) {
                 result.add(player);
