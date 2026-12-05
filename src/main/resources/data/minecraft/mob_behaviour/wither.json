@@ -59,7 +59,7 @@
   "target_slots": {
     "right_head": {
       "rule": "lowest_threat",
-      "range": 30,
+      "range": 56,
       "line_of_sight": true,
       "repick": [
         9,
@@ -69,7 +69,7 @@
     },
     "left_head": {
       "rule": "spread",
-      "range": 30,
+      "range": 56,
       "line_of_sight": true,
       "repick": [
         9,

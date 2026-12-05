@@ -494,19 +494,35 @@ class NamelessKingBossTest {
         assertEquals(160.0, net.ledok.mobs_ld.mob.combat.MobCombat.effectiveAggroRange(160.0, true, true, true), 1.0e-9);
 
         ResourceLocation followRange = ResourceLocation.withDefaultNamespace("generic.follow_range");
+        ResourceLocation stepHeight = ResourceLocation.withDefaultNamespace("generic.step_height");
         for (String boss : List.of("nameless_king", "midra", "amber_brute", "emberroot",
                 "krampus", "gorefist", "sand_golem_colossus")) {
             MobDeclaration decl = MobDeclaration.codec(ResourceLocation.fromNamespaceAndPath("mobs_ld", boss))
                     .parse(JsonOps.INSTANCE, readJson("/mobs_ld/entities/" + boss + ".json")).getOrThrow();
             assertTrue(decl.attributes().getOrDefault(followRange, 0.0) >= 64.0,
                     boss + " needs >= 64 follow_range so dashes across wide arenas never drop aggro");
+            assertTrue(decl.attributes().getOrDefault(stepHeight, 0.0) >= 1.0,
+                    boss + " needs >= 1.0 step_height so floor modifiers and steps never snag pursuit or dashes");
+        }
+        MobDeclaration cinderRunt = MobDeclaration.codec(ResourceLocation.fromNamespaceAndPath("mobs_ld", "cinder_runt"))
+                .parse(JsonOps.INSTANCE, readJson("/mobs_ld/entities/cinder_runt.json")).getOrThrow();
+        assertTrue(cinderRunt.attributes().getOrDefault(stepHeight, 0.0) >= 1.0, "cinder_runt needs >= 1.0 step_height");
+
+        for (String path : List.of(
+                "/data/mobs_ld/mob_behaviour/nameless_king.json",
+                "/data/mobs_ld/mob_behaviour/emberroot.json",
+                "/data/mobs_ld/mob_behaviour/krampus.json")) {
+            MobBehaviour b = MobBehaviour.CODEC.parse(JsonOps.INSTANCE, readJson(path)).getOrThrow();
+            b.targetSlots().forEach((slotName, slot) ->
+                    assertTrue(slot.range() >= 56.0, path + " slot " + slotName + " must span wide arenas (>= 56)"));
         }
 
         MobBehaviour king = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
                         readJson("/data/mobs_ld/mob_behaviour/nameless_king.json")).getOrThrow();
-        assertTrue(king.targetSlots().get("storm_prey").range() >= 64.0, "storm_prey slot must span wide arenas");
-        assertTrue(king.targetSlots().get("thunder_mark").range() >= 64.0, "thunder_mark slot must span wide arenas");
         assertTrue(king.boss().orElseThrow().leash() >= 56.0, "Nameless King leash must accommodate 27-block sky_dive dashes");
+        MobBehaviour ember = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                        readJson("/data/mobs_ld/mob_behaviour/emberroot.json")).getOrThrow();
+        assertTrue(ember.boss().orElseThrow().leash() >= 64.0, "Emberroot leash must accommodate 32-block roll_crush dashes");
     }
 
     private static String error(String json) {

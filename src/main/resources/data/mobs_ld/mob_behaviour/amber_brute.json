@@ -2246,7 +2246,7 @@
       "color": "yellow",
       "overlay": "notched_6"
     },
-    "leash": 34,
+    "leash": 52,
     "reset_after": 15,
     "engage_on": "players",
     "soft_enrage": {

@@ -153,6 +153,14 @@ public final class WitherAdapter implements HostAdapter {
         if (combat.inAbility() && !combat.bodyMovedThisTick()) {
             mob.setDeltaMovement(Vec3.ZERO);
         }
+        if (combat.engaged() && !combat.busy() && !combat.returning() && mob.getTarget() == null) {
+            LivingEntity recovered = net.ledok.mobs_ld.mob.combat.CombatTargets.pick(
+                    mob, net.ledok.mobs_ld.mob.behaviour.MobBehaviour.TargetRule.NEAREST,
+                    MobCombat.inArenasRun(mob));
+            if (recovered != null && combat.mayTarget(recovered) && !combat.refusesTarget(recovered)) {
+                mob.setTarget(recovered);
+            }
+        }
         if (mob instanceof WitherBoss wither && combat.hostOptions() instanceof WitherHostOptions options
                 && !options.skulls().isEmpty()) {
             combat.hostState(WitherSkulls.class, WitherSkulls::new).tick(wither, combat, options);

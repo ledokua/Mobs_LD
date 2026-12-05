@@ -729,14 +729,15 @@ public final class MobCombat {
         return followRange;
     }
 
-    /** Live effective aggro range for {@code mob} considering arena tags, boss engagement, and recent attackers. */
+    /** Live effective aggro range for {@code mob} considering arena tags, boss/add engagement, and recent attackers. */
     public static double effectiveAggroRange(Mob mob, LivingEntity candidate) {
         double follow = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
         MobCombat combat = CombatHost.of(mob);
         boolean arenaRun = inArenasRun(mob);
-        boolean engagedBoss = combat != null && combat.engaged() && combat.isBoss();
+        boolean engagedBossOrAdd = combat != null && combat.engaged()
+                && (combat.isBoss() || SummonBond.of(mob) != null);
         boolean damagedBy = combat != null && candidate != null && combat.wasRecentlyDamagedBy(candidate);
-        return effectiveAggroRange(follow, arenaRun, engagedBoss, damagedBy);
+        return effectiveAggroRange(follow, arenaRun, engagedBossOrAdd, damagedBy);
     }
 
     public boolean returning() {
@@ -1031,7 +1032,8 @@ public final class MobCombat {
         // starts over, instead of being given up on at its next single miss.
         UUID targetId = target == null ? null : target.getUUID();
         unreachableSince.keySet().removeIf(id -> !id.equals(targetId) && !unreachable.contains(id));
-        if (target != null) {
+        if (target != null && !busy()) {
+            // Do not mark the active target unreachable while the mob itself is locked mid-ability/dash.
             evaluateReach(target, behaviour, now);
         }
         // Players given up on are re-checked, so they get aggro back as soon as they come down.

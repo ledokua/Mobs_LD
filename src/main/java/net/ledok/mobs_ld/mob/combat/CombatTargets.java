@@ -74,7 +74,16 @@ public final class CombatTargets {
         switch (rule.kind()) {
             case CURRENT -> {
                 LivingEntity target = mob.getTarget();
-                return target != null && isEnemy(mob, target) ? target : null;
+                if (target != null && isEnemy(mob, target)) {
+                    return target;
+                }
+                if (!includeUnreachable) {
+                    return null;
+                }
+                // Abilities with include_unreachable on default 'current' (e.g. anti-cheese ranged attacks on
+                // Amber Brute, Emberroot, Krampus, Midra, Nameless King) still resolve the nearest candidate
+                // after the mob dropped its melee target to unreachable.
+                return candidates(mob, true).stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
             }
             case SLOT -> {
                 MobCombat combat = CombatHost.of(mob);

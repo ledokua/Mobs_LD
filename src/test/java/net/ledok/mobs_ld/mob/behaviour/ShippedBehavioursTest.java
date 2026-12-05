@@ -79,6 +79,8 @@ class ShippedBehavioursTest {
             double recovery = behaviour.boss().orElseThrow().recovery();
             assertTrue(recovery >= 0.2 && recovery <= 0.5 && behaviour.globalCooldown() >= recovery,
                     id + " recovery (" + recovery + ") / global_cooldown (" + behaviour.globalCooldown() + ")");
+            behaviour.targetSlots().forEach((slotName, slot) ->
+                    assertTrue(slot.range() >= 56.0, id + " slot " + slotName + " must span wide arenas (>= 56)"));
             List<List<String>> phases = behaviour.phases().stream().map(MobBehaviour.Phase::abilities).toList();
             if (phases.isEmpty()) {
                 phases = List.of(List.of());

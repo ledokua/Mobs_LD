@@ -16,7 +16,7 @@
   "target_slots": {
     "listener": {
       "rule": "spread",
-      "range": 40,
+      "range": 64,
       "line_of_sight": false,
       "repick": [
         8,

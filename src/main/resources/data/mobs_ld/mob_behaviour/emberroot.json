@@ -5,7 +5,7 @@
   "target_slots": {
     "cinder_prey": {
       "rule": "spread",
-      "range": 38,
+      "range": 64,
       "line_of_sight": false,
       "repick": [
         8,
@@ -15,7 +15,7 @@
     },
     "ember_mark": {
       "rule": "lowest_threat",
-      "range": 38,
+      "range": 64,
       "line_of_sight": false,
       "repick": [
         9,
@@ -3553,7 +3553,7 @@
       "color": "yellow",
       "overlay": "notched_6"
     },
-    "leash": 44,
+    "leash": 64,
     "reset_after": 15,
     "engage_on": "players",
     "ward_damage": {

@@ -264,6 +264,41 @@ public final class WardenAdapter implements HostAdapter {
             keepAngry(warden, warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null));
             applyFollowRange(warden, options(combat).followRange(), false);
         }
+        if (combat.engaged() && !combat.busy() && !combat.returning()) {
+            LivingEntity target = warden.getTarget();
+            if (target == null) {
+                LivingEntity recovered = net.ledok.mobs_ld.mob.combat.CombatTargets.pick(
+                        warden, net.ledok.mobs_ld.mob.behaviour.MobBehaviour.TargetRule.NEAREST,
+                        MobCombat.inArenasRun(warden));
+                if (recovered != null && combat.mayTarget(recovered) && !combat.refusesTarget(recovered)) {
+                    warden.setTarget(recovered);
+                    target = recovered;
+                }
+            }
+            // Vanilla Brain pathfinding stops past FOLLOW_RANGE (48 blocks) after a 32-block deep_charge + roll separation.
+            if (target != null && target.isAlive() && warden.getNavigation().isDone() && warden.tickCount % 5 == 0) {
+                double dx = target.getX() - warden.getX();
+                double dz = target.getZ() - warden.getZ();
+                double horiz = Math.hypot(dx, dz);
+                if (horiz > 4.5) {
+                    double inv = 1.0 / horiz;
+                    boolean moved = false;
+                    for (double step : new double[]{20.0, 12.0, 6.0}) {
+                        double d = Math.min(step, horiz);
+                        double wy = net.minecraft.util.Mth.lerp(d / horiz, warden.getY(), target.getY());
+                        if (warden.getNavigation().moveTo(warden.getX() + dx * inv * d, wy, warden.getZ() + dz * inv * d, 1.2)) {
+                            moved = true;
+                            break;
+                        }
+                    }
+                    if (!moved) {
+                        double direct = Math.min(4.0, horiz);
+                        warden.getMoveControl().setWantedPosition(
+                                warden.getX() + dx * inv * direct, target.getY(), warden.getZ() + dz * inv * direct, 1.2);
+                    }
+                }
+            }
+        }
     }
 
     /** An ability, a {@code clip} event or the stagger names a clip: its vanilla cue ({@link WardenCues}). */

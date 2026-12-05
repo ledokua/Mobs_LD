@@ -92,9 +92,11 @@ public class CombatGoal extends Goal {
         }
         LivingEntity follow = CombatTargets.pick(mob, movement.follow());
         if (follow == null && combat.engaged() && movement.follow().kind() == MobBehaviour.TargetRule.Kind.CURRENT) {
-            // If an engaged mob/boss temporarily lost its main target (e.g. after a long dash + roll separation),
-            // immediately recover the nearest valid arena opponent instead of standing frozen on the spot.
-            follow = CombatTargets.pick(mob, MobBehaviour.TargetRule.NEAREST, MobCombat.inArenasRun(mob));
+            // If an engaged mob/boss temporarily lost its main target (e.g. after a long dash + roll separation,
+            // or a solo cheeser marked unreachable out of melee reach), recover the nearest opponent so the mob
+            // closes into ranged-ability range instead of standing frozen on the spot.
+            follow = CombatTargets.pick(mob, MobBehaviour.TargetRule.NEAREST,
+                    MobCombat.inArenasRun(mob) || combat.isBoss());
             if (follow != null && combat.mayTarget(follow) && !combat.refusesTarget(follow)) {
                 mob.setTarget(follow);
             }

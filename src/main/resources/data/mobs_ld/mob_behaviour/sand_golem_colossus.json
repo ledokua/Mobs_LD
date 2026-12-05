@@ -157,7 +157,7 @@
     "bar": {
       "color": "yellow"
     },
-    "leash": 32.0,
+    "leash": 52.0,
     "reset_after": 15.0,
     "engage_on": "players"
   }

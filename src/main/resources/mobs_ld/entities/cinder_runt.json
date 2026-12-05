@@ -11,8 +11,15 @@
     "minecraft:generic.armor": 3.0,
     "minecraft:generic.knockback_resistance": 0.35,
     "minecraft:generic.movement_speed": 0.29,
-    "minecraft:generic.follow_range": 40.0
+    "minecraft:generic.follow_range": 48.0,
+    "minecraft:generic.step_height": 1.0
   },
-  "spawn_egg": { "primary": 2759458, "secondary": 15155479 },
-  "render": { "walk_blocks_per_cycle": 0.58, "shadow_radius": 0.54 }
+  "spawn_egg": {
+    "primary": 2759458,
+    "secondary": 15155479
+  },
+  "render": {
+    "walk_blocks_per_cycle": 0.58,
+    "shadow_radius": 0.54
+  }
 }

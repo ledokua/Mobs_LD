@@ -280,7 +280,7 @@
     "bar": {
       "color": "red"
     },
-    "leash": 32,
+    "leash": 52,
     "reset_after": 15,
     "soft_enrage": {
       "after": 420,
