@@ -73,7 +73,8 @@ class ShippedBehavioursTest {
     @Test
     void shippedBossesHaveARecoveryAndSoloAttacksAtCloseAndRangedDistances() throws Exception {
         for (String id : List.of("minecraft/warden", "minecraft/wither", "mobs_ld/amber_brute", "mobs_ld/emberroot",
-                "mobs_ld/gorefist", "mobs_ld/midra", "mobs_ld/nameless_king", "mobs_ld/sand_golem_colossus")) {
+                "mobs_ld/gorefist", "mobs_ld/midra", "mobs_ld/molten_world_breaker", "mobs_ld/nameless_king",
+                "mobs_ld/sand_golem_colossus")) {
             String[] parts = id.split("/");
             MobBehaviour behaviour = load("/data/" + parts[0] + "/mob_behaviour/" + parts[1] + ".json");
             double recovery = behaviour.boss().orElseThrow().recovery();
@@ -124,6 +125,7 @@ class ShippedBehavioursTest {
         load("/data/mobs_ld/mob_behaviour/krampus_present_green.json");
         load("/data/mobs_ld/mob_behaviour/krampus_present_blue.json");
         load("/data/mobs_ld/mob_behaviour/krampus_present_cursed.json");
+        load("/data/mobs_ld/mob_behaviour/molten_world_breaker.json");
     }
 
     @Test

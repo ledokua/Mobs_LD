@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.ledok.mobs_ld.client.mob.HitTrackBaker;
 import net.ledok.mobs_ld.mob.LdMob;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.BatRenderer;
 import net.minecraft.client.renderer.entity.BoggedRenderer;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.HuskRenderer;
@@ -22,6 +23,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.ledok.mobs_ld.client.mob.BossPartRenderer;
+import net.ledok.mobs_ld.client.mob.DragonArmorNodeRenderer;
+import net.ledok.mobs_ld.client.mob.WorldBreakerShrineRenderer;
 import net.ledok.mobs_ld.client.mob.LdMobClientHooks;
 import net.ledok.mobs_ld.client.mob.LdMobRenderer;
 import net.ledok.mobs_ld.client.renderer.AttackPreviewRenderer;
@@ -62,6 +66,11 @@ public class MobsLdModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRendererRegistry.register(ModEntities.ATTACK_ZONE_VISUAL, AttackZoneVisualRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOSS_PART, BossPartRenderer::new);
+        EntityRendererRegistry.register(ModEntities.DRAGON_ARMOR_NODE, DragonArmorNodeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.WORLD_BREAKER_SHRINE, WorldBreakerShrineRenderer::new);
+        EntityRendererRegistry.register(ModEntities.CINDER_BAT, BatRenderer::new);
+        EntityRendererRegistry.register(ModEntities.EMBER_PYROMANCER, SkeletonRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_SKELETON, SkeletonRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_BOGGED, BoggedRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_ZOMBIE, ZombieRenderer::new);
@@ -89,15 +98,18 @@ public class MobsLdModClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> SpellVfxManager.cancel(payload.id())));
         WorldRenderEvents.AFTER_ENTITIES.register(KrampusBlockVfxRenderer::renderAllBlocks);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(SpellVfxRenderer::render);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(WorldBreakerAtmosphere::render);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ScreenShake.tick();
             SpellVfxManager.tick(client);
+            WorldBreakerAtmosphere.tick(client);
         });
-        // A shake or spell mid-decay must not carry across a disconnect into the next world.
+        // A shake, storm fog, or spell mid-decay must not carry across a disconnect into the next world.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ScreenShake.reset();
             SpellVfxManager.reset();
+            WorldBreakerAtmosphere.reset();
         });
     }
 }

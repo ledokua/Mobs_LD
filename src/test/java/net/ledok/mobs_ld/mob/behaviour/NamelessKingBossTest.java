@@ -288,9 +288,18 @@ class NamelessKingBossTest {
             assertTrue(Collections.disjoint(snowmenKinds, bossKinds), "Snowmen must not reuse boss VFX kinds");
         }
         assertTrue(Collections.disjoint(krampusKinds, colossusKinds), "Krampus must not share VFX with the Colossus");
+        MobBehaviour dragon = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json")).getOrThrow();
+        Set<SpellVfxKind> dragonKinds = collectVfxKinds(dragon);
+        assertEquals(18, dragonKinds.size(), "The Molten World-Breaker owns 18 exclusive volcanic RPG-Series VFX kinds");
+        for (Set<SpellVfxKind> otherKinds : List.of(midraKinds, bruteKinds, emberKinds, kingKinds, colossusKinds,
+                krampusKinds, snowmenKinds)) {
+            assertTrue(Collections.disjoint(dragonKinds, otherKinds),
+                    "The Molten World-Breaker must not share VFX with any other boss or mob");
+        }
         assertEquals(SpellVfxKind.values().length,
                 midraKinds.size() + bruteKinds.size() + emberKinds.size() + kingKinds.size()
-                        + colossusKinds.size() + krampusKinds.size() + snowmenKinds.size(),
+                        + colossusKinds.size() + krampusKinds.size() + snowmenKinds.size() + dragonKinds.size(),
                 "Every SpellVfxKind must belong uniquely to its mob family");
     }
 

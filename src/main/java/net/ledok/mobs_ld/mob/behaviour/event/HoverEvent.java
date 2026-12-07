@@ -120,6 +120,8 @@ public record HoverEvent(double from, double until, double height, Reference rel
                 double limit = rate * run.speed();
                 double length = delta.length();
                 Vec3 velocity = length > limit ? delta.scale(limit / length) : delta;
+                mob.resetFallDistance();
+                run.combat().markFlightControl();
                 run.moveBody(velocity.x, velocity.y, velocity.z);
             }
         };

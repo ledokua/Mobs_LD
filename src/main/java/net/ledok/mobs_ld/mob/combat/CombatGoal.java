@@ -1,6 +1,8 @@
 package net.ledok.mobs_ld.mob.combat;
 
+import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.behaviour.MobBehaviour;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -72,8 +74,9 @@ public class CombatGoal extends Goal {
             holding = false;
             return;
         }
-        if (combat.busy()) {
-            // Reset repath/holding while locked in an ability so the very first free tick
+        if (combat.busy() || (mob instanceof LdMob ld && ld.worldBreakerEncounter() != null
+                && ld.worldBreakerEncounter().isTurning())) {
+            // Reset repath/holding while locked in an ability or smooth pivot turn so the very first free tick
             // immediately recomputes a fresh path instead of stalling on stale counters.
             repath = 0;
             holding = false;
@@ -83,6 +86,14 @@ public class CombatGoal extends Goal {
         MobBehaviour.Movement movement = combat.movement();
         if (movement.style() == MobBehaviour.Movement.Style.VANILLA) {
             return; // an ability just ended; the goal stops at the next goal update and the host's own AI resumes
+        }
+        if (mob instanceof LdMob ld && ld.worldBreakerEncounter() != null
+                && mob.level() instanceof ServerLevel server
+                && ld.worldBreakerEncounter().tryStartPriorityReactiveAction(server)) {
+            repath = 0;
+            holding = false;
+            mob.getNavigation().stop();
+            return;
         }
         if (combat.tryStartAbility()) {
             repath = 0;
@@ -107,7 +118,10 @@ public class CombatGoal extends Goal {
             mob.getNavigation().stop();
             return;
         }
-        mob.getLookControl().setLookAt(follow, 30.0F, 30.0F);
+        if (!(mob instanceof LdMob ld && ld.locksBodyRotation())) {
+            float lookRate = (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) ? 2.5F : 30.0F;
+            mob.getLookControl().setLookAt(follow, lookRate, lookRate);
+        }
         double distance = CombatTargets.distance(mob, follow);
         switch (movement.style()) {
             case STANDOFF -> {
@@ -144,6 +158,19 @@ public class CombatGoal extends Goal {
     }
 
     private void approach(LivingEntity follow, MobBehaviour.Movement movement) {
+        if (mob instanceof LdMob ld && ld.worldBreakerEncounter() != null && ld.locksBodyRotation()) {
+            // Colossal World-Breaker turns via his smooth animated 2-step turn_left/turn_right pivot rather than
+            // vanilla MoveControl walking snaps whenever his target is off-nose!
+            double dx = follow.getX() - mob.getX();
+            double dz = follow.getZ() - mob.getZ();
+            if (dx * dx + dz * dz >= 16.0) {
+                float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+                if (Math.abs(Mth.wrapDegrees(desiredYaw - mob.yBodyRot)) >= 32.0F) {
+                    mob.getNavigation().stop();
+                    return;
+                }
+            }
+        }
         holding = false;
         if (--repath <= 0 || mob.getNavigation().isDone()) {
             repath = REPATH_TICKS;
@@ -222,8 +249,10 @@ public class CombatGoal extends Goal {
         repath = 0;
         double dx = follow.getX() - mob.getX();
         double dz = follow.getZ() - mob.getZ();
-        if (dx * dx + dz * dz > 1.0e-4) {
-            float yaw = Mth.approachDegrees(mob.getYRot(), (float) Math.toDegrees(Math.atan2(-dx, dz)), TURN_RATE);
+        if (dx * dx + dz * dz > 1.0e-4 && !(mob instanceof LdMob ld && ld.locksBodyRotation())) {
+            // Colossal multipart raid bosses turn with slow, monumental pivot-stepping instead of vanilla spinning.
+            float rate = (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) ? 0.75F : TURN_RATE;
+            float yaw = Mth.approachDegrees(mob.getYRot(), (float) Math.toDegrees(Math.atan2(-dx, dz)), rate);
             mob.setYRot(yaw);
             mob.yBodyRot = yaw;
             mob.yHeadRot = yaw;

@@ -9,6 +9,7 @@
     "EntityCombatViewersMixin",
     "EntityDashMixin",
     "EntityDropsMixin",
+    "EntitySurfacePhysicsMixin",
     "EntityTransferMixin",
     "HealOrHarmMobEffectMixin",
     "HurtingProjectileAccessor",
@@ -39,7 +40,8 @@
     "warden.WardenHostMixin"
   ],
   "client": [
-    "client.CameraMixin"
+    "client.CameraMixin",
+    "client.FogRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

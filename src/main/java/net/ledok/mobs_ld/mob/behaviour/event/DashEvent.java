@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.ledok.mobs_ld.entity.attack.AttackZone;
+import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.DashLane;
 import net.ledok.mobs_ld.mob.combat.EnvironmentInteractions;
@@ -185,7 +186,20 @@ public record DashEvent(double at, Optional<Double> until, Optional<Double> spee
         double dz = aim.z - origin.z;
         double toAim = Math.hypot(dx, dz);
         float yaw = toAim > MIN_AIM_DISTANCE ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : run.yaw();
-        run.setYaw(yaw);
+        boolean colossal = mob instanceof LdMob ld && !ld.declaration().parts().isEmpty();
+        if (colossal) {
+            if (!run.combat().flightControlActive()) {
+                // Grounded colossal boss NEVER snaps his body around for a lunge without playing turn_left/turn_right:
+                // keep the ground charge aligned naturally within his forward facing!
+                yaw = run.yaw();
+            } else if (at - run.seconds() > 0.1) {
+                run.turnBody(yaw, Math.max(0.85, at - run.seconds()));
+            } else {
+                run.steer(yaw);
+            }
+        } else {
+            run.setYaw(yaw);
+        }
         Vec3 forward = AbilityRun.forward(yaw);
         Vec3 right = AbilityRun.right(yaw);
         DashLane lane = new DashLane(width.resolve(run), Math.min(maxDistance, toAim + overshoot));
@@ -264,6 +278,10 @@ public record DashEvent(double at, Optional<Double> until, Optional<Double> spee
                     pendingContact = barrier.get();
                     movement = movement.scale(Math.max(0.0, pendingContact.fraction() - BARRIER_GAP / movement.length()));
                     contactAlong = along(position.add(movement));
+                }
+                if (targetY.isPresent()) {
+                    mob.resetFallDistance();
+                    run.combat().markFlightControl();
                 }
                 run.moveBody(movement.x, movement.y, movement.z);
                 run.combat().markDashing();

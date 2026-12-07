@@ -139,6 +139,13 @@ public record PullEvent(
                 if (victim instanceof Player player && (player.isCreative() || player.isSpectator())) {
                     continue;
                 }
+                // Never blow or yank players who are standing atop a colossal World-Breaker's back!
+                if (run.mob() instanceof net.ledok.mobs_ld.mob.LdMob ld
+                        && ld.declaration().render().deathwingEncounter()
+                        && !ld.isSpineDowned()
+                        && victim.getY() >= ld.getY() + 6.5) {
+                    continue;
+                }
                 double resist = Math.max(0.0, 1.0 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
                 double scale = 0.35 + 0.65 * resist;
                 double dx = victim.getX() - center.x;

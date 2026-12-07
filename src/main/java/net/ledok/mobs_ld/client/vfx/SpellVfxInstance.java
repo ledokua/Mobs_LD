@@ -937,8 +937,311 @@ final class SpellVfxInstance {
                     }
                 }
             }
+            case DRAGON_MAGMA_CRUNCH, DRAGON_TAIL_SWEEP, DRAGON_WING_TEMPEST, DRAGON_CLAW_SLASH, DRAGON_WING_CRUSH -> {
+                if (inWindup && (ageTicks & 1) == 0) {
+                    double halfRad = Math.toRadians(angle * 0.5);
+                    double a = yawRad + (rand.nextDouble() * 2.0 - 1.0) * halfRad;
+                    double d = Math.max(1.2, rand.nextDouble() * Math.min(radius, 20.0));
+                    level.addParticle(kind == SpellVfxKind.DRAGON_CLAW_SLASH ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                            x - Math.sin(a) * d, y + 0.18, z + Math.cos(a) * d,
+                            0.0, 0.06, 0.0);
+                } else if (justImpacted) {
+                    int n = (kind == SpellVfxKind.DRAGON_WING_TEMPEST || kind == SpellVfxKind.DRAGON_WING_CRUSH) ? 26 : 20;
+                    double halfRad = Math.toRadians(angle * 0.5);
+                    for (int i = 0; i < n; i++) {
+                        double a = yawRad + (rand.nextDouble() * 2.0 - 1.0) * halfRad;
+                        double d = (0.18 + rand.nextDouble() * 0.82) * Math.min(radius, 20.0);
+                        double px = x - Math.sin(a) * d;
+                        double pz = z + Math.cos(a) * d;
+                        var opt = switch (i % 4) {
+                            case 0 -> ParticleTypes.LAVA;
+                            case 1 -> ParticleTypes.FLAME;
+                            case 2 -> ParticleTypes.SMALL_FLAME;
+                            default -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                        };
+                        level.addParticle(opt, px, y + 0.35 + rand.nextDouble() * 0.9, pz,
+                                -Math.sin(a) * 0.24, 0.14 + rand.nextDouble() * 0.16, Math.cos(a) * 0.24);
+                    }
+                }
+            }
+            case DRAGON_SKY_NAPALM -> {
+                // Roaring continuous native-Minecraft dragonfire curtain pouring straight down from flying fx_mouth!
+                double halfW = Math.max(3.0, width * 0.5);
+                if (inWindup && (ageTicks & 1) == 0) {
+                    for (int i = 0; i < 5; i++) {
+                        double d = rand.nextDouble() * Math.min(length, 68.0);
+                        double s = (rand.nextDouble() * 2.0 - 1.0) * halfW;
+                        level.addParticle(i == 0 ? ParticleTypes.LAVA : ParticleTypes.SMOKE,
+                                x + fx * d + rx * s, y + 0.16, z + fz * d + rz * s, 0.0, 0.05, 0.0);
+                    }
+                } else if (ap < 0.94F) {
+                    double front = Math.min(length, Math.max(3.0, length * Mth.clamp(ap * 1.12F, 0.0F, 1.0F)));
+                    double startD = Math.max(0.0, front - 18.0);
+                    if (sourceEntityId >= 0) {
+                        Entity src = level.getEntity(sourceEntityId);
+                        if (src instanceof net.ledok.mobs_ld.mob.LdMob mob && mob.isAlive()) {
+                            net.minecraft.world.phys.Vec3 mouth = mob.markerPosition("fx_mouth");
+                            if (mouth == null) {
+                                mouth = mob.getEyePosition();
+                            }
+                            for (int i = 0; i < 20; i++) {
+                                double frac = rand.nextDouble();
+                                double groundX = mouth.x + fx * (3.0 + rand.nextDouble() * 9.0)
+                                        + rx * ((rand.nextDouble() * 2.0 - 1.0) * halfW * 0.72);
+                                double groundZ = mouth.z + fz * (3.0 + rand.nextDouble() * 9.0)
+                                        + rz * ((rand.nextDouble() * 2.0 - 1.0) * halfW * 0.72);
+                                double px = Mth.lerp(frac, mouth.x, groundX);
+                                double py = Mth.lerp(frac, mouth.y, y + 0.35);
+                                double pz = Mth.lerp(frac, mouth.z, groundZ);
+                                var p = switch (i % 5) {
+                                    case 0 -> ParticleTypes.LAVA;
+                                    case 1 -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                                    default -> ParticleTypes.FLAME;
+                                };
+                                level.addParticle(p, px, py, pz, (groundX - mouth.x) * 0.05, -0.34, (groundZ - mouth.z) * 0.05);
+                            }
+                        }
+                    }
+                    // Blazing fire, smoke, and ash carpet rolling along the ground behind the passing dragon!
+                    for (int i = 0; i < (justImpacted ? 28 : 16); i++) {
+                        double d = Math.max(0.0, front - rand.nextDouble() * Math.min(front, 28.0));
+                        double s = (rand.nextDouble() * 2.0 - 1.0) * halfW;
+                        var p = switch (i % 5) {
+                            case 0 -> ParticleTypes.LAVA;
+                            case 1 -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                            case 2 -> ParticleTypes.ASH;
+                            default -> ParticleTypes.FLAME;
+                        };
+                        level.addParticle(p, x + fx * d + rx * s, y + 0.22 + rand.nextDouble() * 1.1,
+                                z + fz * d + rz * s, fx * 0.14, 0.09 + rand.nextDouble() * 0.14, fz * 0.14);
+                    }
+                }
+            }
+            case DRAGON_VOLCANIC_METEOR -> {
+                boolean isStormLightning = count >= 2 || radius >= 8.0F;
+                if (inWindup) {
+                    float wp = windup > 0.0F ? Mth.clamp(elapsed / windup, 0.0F, 1.0F) : 1.0F;
+                    double dropH = Math.max(14.0, height);
+                    double my = y + dropH * (1.0 - wp * wp);
+                    for (int i = 0; i < 4; i++) {
+                        var p = i == 0 ? ParticleTypes.LAVA
+                                : (i == 1 && isStormLightning ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME);
+                        level.addParticle(p,
+                                x + (rand.nextDouble() - 0.5) * 1.4, my + (rand.nextDouble() - 0.5) * 1.4,
+                                z + (rand.nextDouble() - 0.5) * 1.4, 0.0, 0.09, 0.0);
+                    }
+                } else if (justImpacted) {
+                    for (int i = 0; i < 24; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double dist = rand.nextDouble() * radius * 0.75;
+                        var opt = switch (i % 4) {
+                            case 0 -> ParticleTypes.LAVA;
+                            case 1 -> isStormLightning ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME;
+                            case 2 -> ParticleTypes.FLAME;
+                            default -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                        };
+                        level.addParticle(opt, x + Math.cos(theta) * dist, y + 0.35 + rand.nextDouble() * 0.8,
+                                z + Math.sin(theta) * dist, Math.cos(theta) * 0.24, 0.22 + rand.nextDouble() * 0.20,
+                                Math.sin(theta) * 0.24);
+                    }
+                }
+            }
+            case DRAGON_BREATH_STREAM -> {
+                double halfRad = Math.toRadians(angle * 0.5);
+                net.minecraft.world.phys.Vec3 liveMouth = null;
+                if (sourceEntityId >= 0) {
+                    Entity src = level.getEntity(sourceEntityId);
+                    if (src instanceof net.ledok.mobs_ld.mob.LdMob mob && mob.isAlive()) {
+                        liveMouth = mob.markerPosition("fx_mouth");
+                        if (liveMouth == null) {
+                            liveMouth = mob.getEyePosition();
+                        }
+                    }
+                }
+                if (inWindup) {
+                    for (int i = 0; i < 4; i++) {
+                        double a = yawRad + (rand.nextDouble() * 2.0 - 1.0) * halfRad;
+                        double d = 2.0 + rand.nextDouble() * Math.min(radius, 24.0);
+                        level.addParticle(i == 0 ? ParticleTypes.LAVA : ParticleTypes.SMALL_FLAME,
+                                x - Math.sin(a) * d, y + 0.14, z + Math.cos(a) * d, 0.0, 0.05, 0.0);
+                    }
+                    if (liveMouth != null) {
+                        level.addParticle(ParticleTypes.FLAME, liveMouth.x, liveMouth.y, liveMouth.z, 0.0, -0.02, 0.0);
+                        level.addParticle(ParticleTypes.SMOKE, liveMouth.x, liveMouth.y, liveMouth.z, 0.0, 0.04, 0.0);
+                    }
+                } else if (ap < 0.88F) {
+                    // Dense authentic Minecraft flame torrent roaring directly from fx_mouth across the ground cone!
+                    int n = justImpacted ? 34 : 18;
+                    for (int i = 0; i < n; i++) {
+                        double a = yawRad + (rand.nextDouble() * 2.0 - 1.0) * halfRad;
+                        double d = 2.0 + rand.nextDouble() * Math.min(radius, 26.0);
+                        double tx = x - Math.sin(a) * d;
+                        double tz = z + Math.cos(a) * d;
+                        double ty = y + 0.25 + rand.nextDouble() * 1.1;
+                        if (liveMouth != null && i < n / 2) {
+                            double frac = rand.nextDouble() * 0.85;
+                            double px = Mth.lerp(frac, liveMouth.x, tx);
+                            double py = Mth.lerp(frac, liveMouth.y, ty);
+                            double pz = Mth.lerp(frac, liveMouth.z, tz);
+                            double speed = 0.075;
+                            level.addParticle(i % 4 == 0 ? ParticleTypes.LAVA : (i % 6 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.FLAME),
+                                    px, py, pz, (tx - liveMouth.x) * speed, (ty - liveMouth.y) * speed, (tz - liveMouth.z) * speed);
+                        } else {
+                            double vx = -Math.sin(a) * 0.34;
+                            double vz = Math.cos(a) * 0.34;
+                            var p = switch (i % 5) {
+                                case 0 -> ParticleTypes.LAVA;
+                                case 1 -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                                case 2 -> ParticleTypes.ASH;
+                                default -> ParticleTypes.FLAME;
+                            };
+                            level.addParticle(p, tx, ty, tz, vx, 0.07 + rand.nextDouble() * 0.10, vz);
+                        }
+                    }
+                }
+            }
+            case DRAGON_TECTONIC_RIFT -> {
+                int rays = count > 1 ? count : 1;
+                if (inWindup && (ageTicks & 1) == 0) {
+                    for (int r = 0; r < Math.min(rays, 4); r++) {
+                        double a = yawRad + r * (Math.PI * 2.0 / rays);
+                        double d = rand.nextDouble() * Math.min(length, 32.0);
+                        double side = (rand.nextDouble() - 0.5) * Math.max(1.5, width);
+                        double ax = -Math.sin(a);
+                        double az = Math.cos(a);
+                        level.addParticle(ParticleTypes.FLAME,
+                                x + ax * d - az * side, y + 0.16, z + az * d + ax * side, 0.0, 0.07, 0.0);
+                    }
+                } else if (justImpacted) {
+                    int bursts = Math.min(32, 12 + rays * 4);
+                    for (int i = 0; i < bursts; i++) {
+                        int r = i % rays;
+                        double a = yawRad + r * (Math.PI * 2.0 / rays);
+                        double d = rand.nextDouble() * Math.min(length, 32.0);
+                        double side = (rand.nextDouble() - 0.5) * Math.max(1.5, width);
+                        double ax = -Math.sin(a);
+                        double az = Math.cos(a);
+                        var opt = switch (i % 3) {
+                            case 0 -> ParticleTypes.LAVA;
+                            case 1 -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                            default -> ParticleTypes.FLAME;
+                        };
+                        level.addParticle(opt, x + ax * d - az * side, y + 0.4 + rand.nextDouble() * 1.2,
+                                z + az * d + ax * side, (rand.nextDouble() - 0.5) * 0.14, 0.20 + rand.nextDouble() * 0.16,
+                                (rand.nextDouble() - 0.5) * 0.14);
+                    }
+                }
+            }
+            case DRAGON_CALDERA_ERUPT -> {
+                double inner = width > 0.05F && width < radius ? width : 0.0;
+                if (inWindup && (ageTicks & 1) == 0) {
+                    for (int i = 0; i < 4; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double dist = Mth.lerp(rand.nextDouble(), inner, radius);
+                        level.addParticle(i == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                                x + Math.cos(theta) * dist, y + 0.16, z + Math.sin(theta) * dist, 0.0, 0.06, 0.0);
+                    }
+                } else if (justImpacted) {
+                    int bursts = Mth.clamp((int) (12 + radius * 1.2), 16, 30);
+                    for (int i = 0; i < bursts; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double dist = Mth.lerp(rand.nextDouble(), inner, radius);
+                        var opt = switch (i % 3) {
+                            case 0 -> ParticleTypes.LAVA;
+                            case 1 -> ParticleTypes.FLAME;
+                            default -> ParticleTypes.CAMPFIRE_COSY_SMOKE;
+                        };
+                        level.addParticle(opt, x + Math.cos(theta) * dist, y + 0.35 + rand.nextDouble() * 0.9,
+                                z + Math.sin(theta) * dist, Math.cos(theta) * 0.12, 0.22 + rand.nextDouble() * 0.20,
+                                Math.sin(theta) * 0.12);
+                    }
+                }
+            }
+            case DRAGON_BELLY_NOVA -> {
+                if (inWindup && (ageTicks % 3) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double dist = radius * (0.25 + rand.nextDouble() * 0.75);
+                    level.addParticle(ParticleTypes.DRIPPING_LAVA,
+                            x + Math.cos(theta) * dist, y + 5.8, z + Math.sin(theta) * dist, 0.0, -0.05, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 24; i++) {
+                        double theta = (Math.PI * 2.0 * i) / 24.0;
+                        double spd = 0.22 + rand.nextDouble() * 0.16;
+                        level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                                x + Math.cos(theta) * 2.0, y + 0.45, z + Math.sin(theta) * 2.0,
+                                Math.cos(theta) * spd, 0.14 + rand.nextDouble() * 0.12, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case DRAGON_CINDER_BARRAGE -> {
+                if (inWindup && (ageTicks % 2) == 0) {
+                    float wp = windup > 0.0F ? Mth.clamp(elapsed / windup, 0.0F, 1.0F) : 1.0F;
+                    double ly = y + Math.max(14.0, height) * (1.0 - wp * wp);
+                    level.addParticle(ParticleTypes.FLAME, x + (rand.nextDouble() - 0.5) * 0.5, ly,
+                            z + (rand.nextDouble() - 0.5) * 0.5, 0.0, 0.05, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 16; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.12 + rand.nextDouble() * 0.14;
+                        level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                                x, y + 0.4, z, Math.cos(theta) * spd, 0.18 + rand.nextDouble() * 0.14, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case DRAGON_STORM_SIGIL -> {
+                if (inWindup && (ageTicks % 3) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    level.addParticle(ParticleTypes.ELECTRIC_SPARK,
+                            x + Math.cos(theta) * radius * 0.85, y + 0.22, z + Math.sin(theta) * radius * 0.85,
+                            0.0, 0.08, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 16; i++) {
+                        double theta = rand.nextDouble() * Math.PI * 2.0;
+                        double spd = 0.16 + rand.nextDouble() * 0.18;
+                        level.addParticle(i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME,
+                                x, y + 0.5, z, Math.cos(theta) * spd, 0.20 + rand.nextDouble() * 0.18, Math.sin(theta) * spd);
+                    }
+                }
+            }
+            case DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE, DRAGON_TAIL_CYCLONE -> {
+                double inner = width > 0.05F && width < radius ? width : 0.0;
+                if (inWindup && (ageTicks % 3) == 0) {
+                    double theta = rand.nextDouble() * Math.PI * 2.0;
+                    double dist = Mth.lerp(rand.nextDouble(), inner, radius);
+                    level.addParticle(ParticleTypes.FLAME,
+                            x + Math.cos(theta) * dist, y + 0.22, z + Math.sin(theta) * dist, 0.0, 0.07, 0.0);
+                } else if (justImpacted) {
+                    for (int i = 0; i < 24; i++) {
+                        double theta = (Math.PI * 2.0 * i) / 24.0;
+                        double dist = Mth.lerp(rand.nextDouble(), inner, radius * 0.92);
+                        level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                                x + Math.cos(theta) * dist, y + 0.5, z + Math.sin(theta) * dist,
+                                Math.cos(theta) * 0.20, 0.22 + rand.nextDouble() * 0.16, Math.sin(theta) * 0.20);
+                    }
+                }
+            }
+            case DRAGON_CROSS_FISSURE, DRAGON_OBSIDIAN_BLADE -> {
+                int rays = count > 1 ? count : 1;
+                if (inWindup && (ageTicks % 3) == 0) {
+                    int r = rand.nextInt(rays);
+                    double a = yawRad + r * (Math.PI * 2.0 / rays);
+                    double d = rand.nextDouble() * Math.min(length, 32.0);
+                    level.addParticle(ParticleTypes.FLAME,
+                            x - Math.sin(a) * d, y + 0.20, z + Math.cos(a) * d, 0.0, 0.06, 0.0);
+                } else if (justImpacted) {
+                    int bursts = Math.min(26, 10 + rays * 4);
+                    for (int i = 0; i < bursts; i++) {
+                        int r = i % rays;
+                        double a = yawRad + r * (Math.PI * 2.0 / rays);
+                        double d = rand.nextDouble() * Math.min(length, 32.0);
+                        level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME,
+                                x - Math.sin(a) * d, y + 0.45, z + Math.cos(a) * d,
+                                -Math.sin(a) * 0.22, 0.18 + rand.nextDouble() * 0.14, Math.cos(a) * 0.22);
+                    }
+                }
+            }
         }
-        // Extra environment-aware ground dust & water reaction on impact for every vanilla-accented attack.
+        // Extra environment-aware ground dust & water reaction on impact for block-accented mobs (skip dragon RPG VFX).
         if (justImpacted && (kind.hasVanillaBlockAccent() || kind.isKrampusBlocky())) {
             var groundState = WorldTerrainProbe.groundStateAt(level, x, y, z, Blocks.COBBLESTONE.defaultBlockState());
             var blockDust = new BlockParticleOption(ParticleTypes.BLOCK, groundState);

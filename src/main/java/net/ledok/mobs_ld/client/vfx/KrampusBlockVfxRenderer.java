@@ -133,6 +133,12 @@ public final class KrampusBlockVfxRenderer {
             poseStack.translate(e.x - cam.x, e.y - cam.y, e.z - cam.z);
             poseStack.mulPose(Axis.YP.rotationDegrees(-e.yaw));
 
+            if (e.kind.isDragonBlocky()) {
+                DragonBlockVfxRenderer.renderBlocks(brd, world, poseStack, consumers, light, e, age,
+                        partialTick, inWindup, wp, ap, cm);
+                poseStack.popPose();
+                continue;
+            }
             if (e.kind.isSnowmanBlocky() || e.kind.hasVanillaBlockAccent()) {
                 VanillaBlockAccentsRenderer.renderBlocks(brd, world, poseStack, consumers, light, e, age,
                         partialTick, inWindup, wp, ap, cm);
