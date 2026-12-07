@@ -43,22 +43,24 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 4-Phase WoW + Elden Ring Placidusax global raid-event controller for The Molten World-Breaker ({@code scale = 6.2}):
+ * 5-Phase raid encounter controller for The Molten World-Breaker ({@code scale = 6.2}):
  * <ul>
- *   <li><b>Phase 1 (100% -> 70% HP) — Shackles, Bleeding Leg Wounds &amp; Timed Spine Siege:</b>
- *       Break 4 Elementium Leg Clamps (leaving permanent glowing bleeding wounds {@code wound_leg_*}) + 2 Flank Shrines
- *       at 91% HP -> boss collapses for a <b>34-second Timed Spine Window</b> to climb his tail/wings and shatter 3
- *       Dorsal Spine Plates (leaving bleeding {@code wound_spine_*}). If the raid doesn't break all 3 plates in time,
- *       he sweeps everyone off, stands back up with <b>4 Bleeding Leg Wounds</b> (no clamps!), and players must buckle
- *       his bleeding legs to knock him down again until all 3 plates are torn off!</li>
- *   <li><b>Phase 2 (70% -> 45% HP) — Placidusax Sky-Storm, Distant Fire-Strafes &amp; Shrine Climb-Staggers:</b>
- *       Direct damage unlocked; all 7 wounds bleed crimson magma permanently. Disrupting a 3-Shrine wave (62% &amp;
- *       52% HP) slams the dragon flat for a <b>14-second Climbable Back-Burn (+50% damage)</b>!</li>
- *   <li><b>Phase 3 (45% -> 22% HP) — Superheated Distant Cross-Strafes &amp; Cataclysm Shrines:</b>
- *       Higher-tempo Placidusax beams, lightning spears, distant aerial strafes, and a 34% HP Shrine Climb-Stagger!</li>
- *   <li><b>Phase 4 (22% -> 0% HP) — Chest Conduits, Cataclysm Obelisk &amp; Exposed Molten World-Heart Finale:</b>
- *       Shatter 2 Chest Conduits + Central Cataclysm Obelisk (22% -> 12% HP), then burn the exposed World-Heart
- *       (+35% damage) into his 10-second grounded ash-evaporation death!</li>
+ *   <li><b>Phase 1 (100% -> 78% HP) — Leg Shackles, Spine Siege &amp; Airborne Sky-Ride:</b>
+ *       Shatter 4 Elementium Leg Clamps (leaving permanent bleeding wounds {@code wound_leg_*}) to collapse the dragon
+ *       for a 40-second Timed Spine Window. Climb his tail/wings via continuous 3D surface collision and shatter 3
+ *       Dorsal Spine Plates (solid while intact); breaking the 1st plate lifts riders into the Airborne Sky-Ride to
+ *       break 2 Wing-Pin Locks. If the timer expires, he rises with 4 Bleeding Leg Wounds to buckle him again.</li>
+ *   <li><b>Phase 2 (78% -> 56% HP) — Split-Raid Shrines, Upright Dorsal Vents &amp; Directional Siege:</b>
+ *       Direct hits deal 1/30 damage (with a hard 1000 HP per-hit player cap) until Shrines or Upright Dorsal Vents
+ *       are shattered, opening full weakpoint damage and a 15-second Climbable Back-Burn stagger.</li>
+ *   <li><b>Phase 3 (56% -> 36% HP) — Superheated Cross-Strafes, Siphon Shrines &amp; Split-Raid Back Siege:</b>
+ *       Escalated aerial flame strafes, directional wing-sweep flame breaths, triple tail thrash, frontal claw/jaw
+ *       combos, erupting 3D dorsal spikes, and continuous back-mob pressure.</li>
+ *   <li><b>Phase 4 (36% -> 16% HP) — Chest Magma Conduits &amp; Siphon Shrines:</b>
+ *       Shatter guarding Shrines and 2 Chest Magma Conduits to expose his Molten World-Heart.</li>
+ *   <li><b>Phase 5 (16% -> 0% HP) — Final Seals &amp; Exposed Molten World-Heart Finale:</b>
+ *       Break the Final Apocalypse Seals or Upright Dorsal Vents, then burn the exposed World-Heart into his
+ *       10-second collapse and ash-evaporation death sequence.</li>
  * </ul>
  */
 public final class WorldBreakerEncounter {
@@ -119,7 +121,7 @@ public final class WorldBreakerEncounter {
     private static final float MAX_TURN_PER_STEP_DEG = 65.0F;
     private static final double LEG_STOMP_PROXIMITY_RADIUS = 7.4;
     private static final double BELLY_CAMP_RADIUS = 9.6;
-    private static final double ARCHER_MIN_DIST = 20.0;
+    private static final double ARCHER_MIN_DIST = 26.0;
     private static final double ARCHER_MAX_DIST = 74.0;
     private static final int MAX_LIVE_ADDS = 40;
 
@@ -151,7 +153,7 @@ public final class WorldBreakerEncounter {
             "wound_spine_rear", "wound_spine_mid", "wound_spine_front");
 
     public static final String HEART_BONE_NAME = "armor_heart_core";
-    public static final String DEFAULT_ARMOR_STATE = "100,100,100,100,100,100,100,100,100,0,0,0,0";
+    public static final String DEFAULT_ARMOR_STATE = "100,100,100,100,100,100,100,100,100,0,0,0,0,0,0,0,0";
 
     public static final List<String> LEG_PART_NAMES = List.of(
             "front_leg_r", "front_leg_l", "hind_leg_r", "hind_leg_l");
@@ -180,11 +182,11 @@ public final class WorldBreakerEncounter {
             new MobDeclaration.HitboxPart("clamp_hind_l", -7.60, 0.0, -4.57, 3.8F, 4.0F, 1.0F)
     );
 
-    /** 3 Dorsal Spine Plate weakpoints seated FLUSH on the exact {@code downed_spine} FK bones ({@code Y = 5.65..9.35}). */
+    /** 3 Sleek Dorsal Spine Plate weakpoints seated flush atop the raised {@code downed_spine} deck ({@code Y = 5.9..10.3}). */
     public static final List<MobDeclaration.HitboxPart> SPINE_PLATE_SPECS = List.of(
-            new MobDeclaration.HitboxPart("spine_plate_rear", -3.56, 5.65, 0.0, 3.8F, 2.6F, 1.0F),
-            new MobDeclaration.HitboxPart("spine_plate_mid", 0.42, 6.00, 0.0, 3.8F, 2.6F, 1.0F),
-            new MobDeclaration.HitboxPart("spine_plate_front", 5.31, 7.20, 0.0, 3.8F, 2.8F, 1.0F)
+            new MobDeclaration.HitboxPart("spine_plate_rear", -3.56, 5.90, 0.0, 3.6F, 2.6F, 1.0F),
+            new MobDeclaration.HitboxPart("spine_plate_mid", 0.42, 6.50, 0.0, 3.6F, 2.6F, 1.0F),
+            new MobDeclaration.HitboxPart("spine_plate_front", 5.31, 7.50, 0.0, 3.6F, 2.8F, 1.0F)
     );
 
     /** 2 Stage-4 Chest Magma Conduits spanning melee reach up through exact {@code armor_core_r/l} ({@code Y = 7.4..10.2}). */
@@ -199,10 +201,10 @@ public final class WorldBreakerEncounter {
             new MobDeclaration.HitboxPart("wing_pin_l", 2.70, 6.00, -9.00, 3.8F, 4.2F, 1.0F)
     );
 
-    /** 2 Standing Dorsal Volcanic Growths matched 1:1 to sculpted 3D {@code armor_vent_rear/front} on torso &amp; chest! */
+    /** 2 Standing Dorsal Volcanic Growths matched 1:1 to flush 3D {@code armor_vent_rear/front} on torso &amp; chest! */
     public static final List<MobDeclaration.HitboxPart> UPRIGHT_VENT_SPECS = List.of(
-            new MobDeclaration.HitboxPart("dorsal_vent_rear", -3.49, 12.60, 0.0, 3.6F, 3.2F, 1.0F),
-            new MobDeclaration.HitboxPart("dorsal_vent_front", 4.46, 13.85, 0.0, 3.6F, 3.2F, 1.0F)
+            new MobDeclaration.HitboxPart("dorsal_vent_rear", -3.49, 12.90, 0.0, 3.6F, 3.2F, 1.0F),
+            new MobDeclaration.HitboxPart("dorsal_vent_front", 4.46, 14.15, 0.0, 3.6F, 3.2F, 1.0F)
     );
 
     private final LdMob boss;
@@ -267,7 +269,11 @@ public final class WorldBreakerEncounter {
     private int lastAttackedLegSlot = -1;
     private int reactiveStompCooldown = 50;
     private int bellyMeltdownCooldown = 60;
-    private int archerCounterCooldown = 70;
+    private int archerCounterCooldown = 140;
+    private int flankCounterCooldown = 70;
+    private int rearTailCooldown = 65;
+    private int skywardBackBreathCooldown = 95;
+    private int downedActionTicks;
     private boolean archerToggle;
     private long lastArmorHintAt = Long.MIN_VALUE;
     private String lastSyncedArmorState = "";
@@ -297,7 +303,7 @@ public final class WorldBreakerEncounter {
     private final Map<UUID, Integer> fleeStrikeTimers = new HashMap<>();
     private final Map<UUID, Vec3> fleeStrikePendingPos = new HashMap<>();
     private final Map<UUID, Integer> fleeStrikeWindup = new HashMap<>();
-    public static final double ANTI_FLEE_RADIUS = 28.0;
+    public static final double ANTI_FLEE_RADIUS = 44.0;
     public static final double STORM_EYE_SAFE_RADIUS = 20.5;
 
     // Escalating 3-Beat Spine Minigame + 2-Beat Sky-Ride Wing Minigame + Standing Anti-Body-Climb Burn
@@ -752,6 +758,21 @@ public final class WorldBreakerEncounter {
         if (archerCounterCooldown > 0) {
             archerCounterCooldown--;
         }
+        if (flankCounterCooldown > 0) {
+            flankCounterCooldown--;
+        }
+        if (rearTailCooldown > 0) {
+            rearTailCooldown--;
+        }
+        if (skywardBackBreathCooldown > 0) {
+            skywardBackBreathCooldown--;
+        }
+        if (downedActionTicks > 0) {
+            downedActionTicks--;
+            if (downedActionTicks == 0 && isSpineDowned() && !boss.combat().inAbility()) {
+                boss.stopAction();
+            }
+        }
         if (turnCooldownTicks > 0 && turnActiveTicks <= 0) {
             turnCooldownTicks--;
         }
@@ -882,6 +903,13 @@ public final class WorldBreakerEncounter {
         // 2) Resolve active RPG-textured Spine / Sky-Ride Minigame beat (ZERO flinging/tossing players off his back!)
         if (backHazardWindup > 0) {
             backHazardWindup--;
+            // During Beat D (downed_meteor_roar), spray rising magma fireballs straight upward from his lifted jaws!
+            if (spineBeatKind == 5 && backHazardWindup >= 16 && (backHazardWindup & 1) == 0) {
+                Vec3 skyMouth = new MobDeclaration.HitboxPart("sky_mouth", 14.5, 9.8, 0.0, 1.0F, 1.0F, 1.0F)
+                        .worldPos(boss.position(), boss.yBodyRot);
+                level.sendParticles(ParticleTypes.LAVA, skyMouth.x, skyMouth.y, skyMouth.z, 6, 0.8, 0.8, 0.8, 0.45);
+                level.sendParticles(ParticleTypes.FLAME, skyMouth.x, skyMouth.y + 1.0, skyMouth.z, 10, 0.9, 1.8, 0.9, 0.32);
+            }
             if (backHazardWindup == 0) {
                 if (spineBeatKind == 1) {
                     // Beat B: Spine Roll Surge — standing inside the Cyan Anchor grants Strength II + Haste II;
@@ -891,7 +919,7 @@ public final class WorldBreakerEncounter {
                         if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
                         double horiz = Math.hypot(sp.getX() - boss.getX(), sp.getZ() - boss.getZ());
                         double dy = sp.getY() - boss.getY();
-                        if (horiz > 24.0 || dy < 4.2 || dy > 13.0) continue;
+                        if (horiz > 24.0 || dy < 4.2 || dy > 13.5) continue;
                         if (Math.hypot(sp.getX() - spineRollAnchor.x, sp.getZ() - spineRollAnchor.z) <= 3.7) {
                             sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 1, false, true));
                             sp.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 160, 1, false, true));
@@ -939,21 +967,39 @@ public final class WorldBreakerEncounter {
                         }
                     }
                     backHazardCooldown = 80;
+                } else if (spineBeatKind == 5) {
+                    // Beat D: Skyward Meteor Breath onto his back! Falling 3D volcanic meteors slam down on riders!
+                    for (Vec3 spot : backHazardSpots) {
+                        level.sendParticles(ParticleTypes.LAVA, spot.x, spot.y + 0.6, spot.z, 14, 1.1, 0.7, 1.1, 0.14);
+                        level.sendParticles(ParticleTypes.FLAME, spot.x, spot.y + 0.5, spot.z, 18, 1.2, 0.5, 1.2, 0.09);
+                        for (ServerPlayer sp : level.players()) {
+                            if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
+                            if (Math.hypot(sp.getX() - spot.x, sp.getZ() - spot.z) <= 2.20
+                                    && Math.abs(sp.getY() - spot.y) <= 2.8) {
+                                sp.hurt(level.damageSources().mobAttack(boss), 14.5F);
+                                sp.igniteForSeconds(4.0F);
+                            }
+                        }
+                    }
+                    boss.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.8F, 0.62F);
+                    backHazardSpots.clear();
+                    backHazardCooldown = spineCadenceTicks() + 18;
                 } else {
-                    // Beat A (Dorsal Left/Right Lava Split) or Sky-Ride Beat 1 (Targeted Wing Fire Flare)
+                    // Beat A (3D Erupting Dorsal Spikes) or Sky-Ride Beat 1 (Targeted Wing Fire Flare)
                     // Tight hitboxes strictly inside their glowing 2.05-radius decals — ZERO knock-off!
                     double hitR = spineBeatKind == 2 ? 1.90 : 1.95;
                     for (Vec3 spot : backHazardSpots) {
                         for (ServerPlayer sp : level.players()) {
                             if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
                             if (Math.hypot(sp.getX() - spot.x, sp.getZ() - spot.z) <= hitR
-                                    && Math.abs(sp.getY() - spot.y) <= 2.8) {
-                                sp.hurt(level.damageSources().mobAttack(boss), 13.0F);
+                                    && Math.abs(sp.getY() - spot.y) <= 3.0) {
+                                sp.hurt(level.damageSources().mobAttack(boss), 13.5F);
                                 sp.igniteForSeconds(4.0F);
                             }
                         }
                     }
-                    boss.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.4F, 0.74F);
+                    boss.playSound(spineBeatKind == 0 ? SoundEvents.DEEPSLATE_BREAK : SoundEvents.GENERIC_EXPLODE.value(),
+                            2.8F, 0.62F);
                     backHazardSpots.clear();
                     backHazardCooldown = spineBeatKind == 2 ? 78 : spineCadenceTicks();
                 }
@@ -968,7 +1014,7 @@ public final class WorldBreakerEncounter {
             if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
             double horiz = Math.hypot(sp.getX() - boss.getX(), sp.getZ() - boss.getZ());
             double dy = sp.getY() - boss.getY();
-            if (horiz <= 26.0 && dy >= 4.2 && dy <= 12.5) {
+            if (horiz <= 26.0 && dy >= 4.2 && dy <= 13.5) {
                 riders.add(sp);
             }
         }
@@ -994,55 +1040,63 @@ public final class WorldBreakerEncounter {
                 spineBeatKind = 4;
                 spineSplitRight = !spineSplitRight;
                 backHazardWindup = 36; // 1.80s crisp reaction window!
-                Vec3 deckCenter = new MobDeclaration.HitboxPart("gust_center", 1.0, 7.75, 0.0, 1.0F, 1.0F, 1.0F)
+                Vec3 deckCenter = new MobDeclaration.HitboxPart("gust_center", 1.0, 8.20, 0.0, 1.0F, 1.0F, 1.0F)
                         .worldPos(boss.position(), boss.yBodyRot);
                 sendDragonVfx(level, SpellVfxKind.DRAGON_WING_TEMPEST, deckCenter,
                         boss.yBodyRot + (spineSplitRight ? 90.0F : -90.0F),
                         1.80F, 2.35F, 18.0F, 0.0F, 0.0F, 4.0F, (byte) 1, 0xFFB84D, 0xFFE066);
                 boss.playSound(SoundEvents.ENDER_DRAGON_FLAP, 3.2F, 0.62F);
-                broadcastRaid(level, Component.translatable("mobs_ld.cue.molten_world_breaker.sky_crosswind_warn")
-                        .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
             }
             return;
         }
-        int step = spineCycleIndex++ % 3;
+        int step = spineCycleIndex++ % 4;
         if (step == 0) {
-            // Beat A: Tight Left OR Right Dorsal Lava Split (radius 2.05 at +/-2.85 -> 100% clean safe opposite half!)
+            // Beat A: 3D Erupting Dorsal Spikes bursting out of his scales along LEFT or RIGHT half where players run!
             spineBeatKind = 0;
             spineSplitRight = !spineSplitRight;
-            backHazardWindup = 32;
-            double sideR = spineSplitRight ? 2.45 : -2.45;
-            for (double f : new double[]{-3.2, 2.6}) {
-                double u = f < 0.0 ? 6.15 : 6.95;
-                Vec3 spot = new MobDeclaration.HitboxPart("spine_split", f, u, sideR, 1.0F, 1.0F, 1.0F)
+            backHazardWindup = 32; // Crisp 1.60s trembling spike telegraph -> violent eruption!
+            double sideR = spineSplitRight ? 2.30 : -2.30;
+            for (double f : new double[]{-4.2, 0.8, 5.4}) {
+                double u = f < -1.5 ? 6.75 : (f < 2.5 ? 7.35 : 8.05);
+                Vec3 spot = new MobDeclaration.HitboxPart("spine_spikes", f, u, sideR, 1.0F, 1.0F, 1.0F)
                         .worldPos(boss.position(), boss.yBodyRot);
                 backHazardSpots.add(spot);
-                sendDragonVfx(level, SpellVfxKind.DRAGON_BELLY_NOVA, spot, boss.yBodyRot,
-                        1.60F, 2.25F, 2.05F, 0.0F, 0.0F, 3.0F, (byte) 1, 0xFF4400, 0xFFE066);
+                sendDragonVfx(level, SpellVfxKind.DRAGON_BACK_SPIKES, spot, boss.yBodyRot,
+                        1.60F, 2.65F, 2.05F, 0.0F, 0.0F, 3.5F, (byte) 1, 0xFF4400, 0xFFE066);
             }
-            boss.playSound(SoundEvents.BLAZE_SHOOT, 2.4F, 0.54F);
-            broadcastRaid(level, Component.translatable(spineSplitRight
-                    ? "mobs_ld.cue.molten_world_breaker.spine_split_right"
-                    : "mobs_ld.cue.molten_world_breaker.spine_split_left")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            boss.playSound(SoundEvents.STONE_BREAK, 2.6F, 0.55F);
         } else if (step == 1) {
+            // Beat D: Animated Skyward Meteor Roar! Dragon lifts his downed head straight up, shoots fireballs skyward,
+            // and 3D volcanic meteors rain directly down onto players standing on his back!
+            spineBeatKind = 5;
+            backHazardWindup = 35; // 1.75s animated skyward roar + falling meteor windup!
+            boss.playAction("downed_meteor_roar", 1.0);
+            downedActionTicks = 68; // 3.40s exact clip duration!
+            int maxMeteors = Math.min(4, riders.size());
+            for (int i = 0; i < maxMeteors; i++) {
+                Vec3 p = riders.get(i).position();
+                backHazardSpots.add(p);
+                sendDragonVfx(level, SpellVfxKind.DRAGON_VOLCANIC_METEOR, p, boss.yBodyRot,
+                        1.75F, 2.55F, 2.35F, 0.0F, 0.0F, 20.0F, (byte) 1, 0xFF4400, 0xFFE066);
+            }
+            boss.playSound(SoundEvents.ENDER_DRAGON_GROWL, 3.4F, 0.52F);
+            boss.playSound(SoundEvents.BLAZE_SHOOT, 2.8F, 0.48F);
+        } else if (step == 2) {
             // Beat C: Tight Spine Centerline Magma Fissure (width 2.20 -> wide crystal-clear left/right safe rims!)
             spineBeatKind = 3;
             backHazardWindup = 32; // Clear 1.60s dodge!
-            spineFissureOrigin = new MobDeclaration.HitboxPart("spine_fissure", -6.5, 6.20, 0.0, 1.0F, 1.0F, 1.0F)
+            spineFissureOrigin = new MobDeclaration.HitboxPart("spine_fissure", -6.5, 6.80, 0.0, 1.0F, 1.0F, 1.0F)
                     .worldPos(boss.position(), boss.yBodyRot);
             sendDragonVfx(level, SpellVfxKind.DRAGON_OBSIDIAN_BLADE, spineFissureOrigin, boss.yBodyRot,
                     1.60F, 2.25F, 0.0F, 16.5F, 2.20F, 2.6F, (byte) 1, 0xFF5500, 0xFFE066);
             boss.playSound(SoundEvents.ENDER_DRAGON_GROWL, 2.8F, 0.60F);
-            broadcastRaid(level, Component.translatable("mobs_ld.cue.molten_world_breaker.spine_center_fissure")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         } else {
             // Beat B: Deathwing Spine Roll + Unmistakable Cyan Anchor Safe-Zone beside active Spine Plate!
             spineBeatKind = 1;
             spineSplitRight = !spineSplitRight;
             backHazardWindup = 46; // Generous 2.30s to step inside the glowing Cyan Anchor Rune!
             double plateFwd = 0.4;
-            double plateUp = 6.35;
+            double plateUp = 7.20;
             for (int i = 0; i < SPINE_PLATE_SPECS.size(); i++) {
                 if (!plateBroken[i]) {
                     plateFwd = SPINE_PLATE_SPECS.get(i).forward();
@@ -1056,8 +1110,6 @@ public final class WorldBreakerEncounter {
                     2.30F, 2.95F, 3.5F, 0.0F, 0.0F, 4.0F, (byte) 8, 0x3CEBFF, 0xFFE066);
             boss.playSound(SoundEvents.BEACON_ACTIVATE, 2.8F, 1.35F);
             boss.playSound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.52F);
-            broadcastRaid(level, Component.translatable("mobs_ld.cue.molten_world_breaker.spine_roll_warn")
-                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
         }
     }
 
@@ -1244,7 +1296,7 @@ public final class WorldBreakerEncounter {
                     boss.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.4F, 0.70F);
                 }
                 groundHazardSpots.clear();
-                groundHazardCooldown = 84;
+                groundHazardCooldown = 118;
             }
         } else if (!groundFighters.isEmpty() && --groundHazardCooldown <= 0) {
             groundHazardSpots.clear();
@@ -1431,13 +1483,12 @@ public final class WorldBreakerEncounter {
             }
             int t = fleeStrikeTimers.getOrDefault(pid, 24) - 1;
             if (t <= 0) {
-                // Tight, hard-to-dodge 0.50s (10 ticks) crimson lightning lock right onto fleeing player!
+                // Clear 1.05s (21 ticks) dodge-rollable crimson lightning lock ONLY for players truly fleeing past 44 blocks!
                 fleeStrikePendingPos.put(pid, sp.position());
-                fleeStrikeWindup.put(pid, 10);
-                // Even faster bolt cadence the farther they flee (40t at 36+ blocks, 54t at 28..36 blocks)
-                fleeStrikeTimers.put(pid, dist >= 36.0 ? 40 : 54);
+                fleeStrikeWindup.put(pid, 21);
+                fleeStrikeTimers.put(pid, dist >= 54.0 ? 85 : 110);
                 sendDragonVfx(level, SpellVfxKind.DRAGON_STORM_SIGIL, sp.position(), 0.0F,
-                        0.50F, 1.05F, 3.35F, 0.0F, 0.0F, 26.0F, (byte) 1, 0xFF2800, 0xFFE066);
+                        1.05F, 1.65F, 3.35F, 0.0F, 0.0F, 26.0F, (byte) 1, 0xFF2800, 0xFFE066);
             } else {
                 fleeStrikeTimers.put(pid, t);
             }
@@ -1481,7 +1532,7 @@ public final class WorldBreakerEncounter {
             // Interactive Dorsal Pressure Valve on his upright spine (plug for 2s to blast vents & empower top-team!)
             if (dorsalValveTicks > 0) {
                 dorsalValveTicks--;
-                dorsalValvePos = new MobDeclaration.HitboxPart("dorsal_valve", 0.4, 13.2, 0.0, 1.0F, 1.0F, 1.0F)
+                dorsalValvePos = new MobDeclaration.HitboxPart("dorsal_valve", 0.4, 13.85, 0.0, 1.0F, 1.0F, 1.0F)
                         .worldPos(boss.position(), boss.yBodyRot);
                 int inside = 0;
                 List<ServerPlayer> pluggers = new ArrayList<>();
@@ -1535,18 +1586,18 @@ public final class WorldBreakerEncounter {
                             }
                         }
                     } else {
-                        boss.playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.6F, 0.72F);
+                        boss.playSound(SoundEvents.DEEPSLATE_BREAK, 2.8F, 0.58F);
                         for (ServerPlayer sp : level.players()) {
                             if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
-                            // Strictly inside the 2.10-radius visual ring (<= 1.95) & tight vertical band (<= 2.6)!
-                            if (Math.hypot(sp.getX() - uprightBackHazardPos.x, sp.getZ() - uprightBackHazardPos.z) <= 1.95
-                                    && Math.abs(sp.getY() - uprightBackHazardPos.y) <= 2.6) {
+                            // Strictly inside the 2.15-radius 3D erupting spike zone (<= 2.00) & tight vertical band (<= 3.0)!
+                            if (Math.hypot(sp.getX() - uprightBackHazardPos.x, sp.getZ() - uprightBackHazardPos.z) <= 2.00
+                                    && Math.abs(sp.getY() - uprightBackHazardPos.y) <= 3.0) {
                                 sp.hurt(level.damageSources().mobAttack(boss), 14.0F);
                                 sp.igniteForSeconds(4.0F);
                             }
                         }
                     }
-                    uprightBackHazardCooldown = 76;
+                    uprightBackHazardCooldown = 96;
                 }
             } else if (--uprightBackHazardCooldown <= 0) {
                 List<ServerPlayer> topRiders = new ArrayList<>();
@@ -1558,22 +1609,26 @@ public final class WorldBreakerEncounter {
                     }
                 }
                 if (topRiders.isEmpty()) {
-                    uprightBackHazardCooldown = 30;
+                    uprightBackHazardCooldown = 35;
                 } else if ((level.random.nextInt(3) == 0)) {
                     uprightBackHazardKind = 1;
                     uprightBackHazardWindup = 34; // 1.70s crouch warning!
-                    Vec3 mid = new MobDeclaration.HitboxPart("tremor", 0.4, 14.0, 0.0, 1.0F, 1.0F, 1.0F)
+                    Vec3 mid = new MobDeclaration.HitboxPart("tremor", 0.4, 14.6, 0.0, 1.0F, 1.0F, 1.0F)
                             .worldPos(boss.position(), boss.yBodyRot);
                     sendDragonVfx(level, SpellVfxKind.DRAGON_SEISMIC_RIPPLE, mid, boss.yBodyRot,
                             1.70F, 2.25F, 4.4F, 0.0F, 0.0F, 2.8F, (byte) 1, 0xFF6600, 0xFFE066);
                     boss.playSound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.54F);
                 } else {
+                    // Area-based alternating LEFT/RIGHT 3D Dorsal Spike strip on his standing back (clean dodge-roll zone!)
                     uprightBackHazardKind = 0;
-                    uprightBackHazardWindup = 30; // 1.50s tight fire flare directly beneath a back rider!
-                    uprightBackHazardPos = topRiders.get(level.random.nextInt(topRiders.size())).position();
-                    sendDragonVfx(level, SpellVfxKind.DRAGON_BELLY_NOVA, uprightBackHazardPos, boss.yBodyRot,
-                            1.50F, 2.10F, 2.10F, 0.0F, 0.0F, 2.8F, (byte) 1, 0xFF4400, 0xFFE066);
-                    boss.playSound(SoundEvents.BLAZE_SHOOT, 2.4F, 0.56F);
+                    uprightBackHazardWindup = 32; // 1.60s trembling 3D obsidian-magma spikes!
+                    spineSplitRight = !spineSplitRight;
+                    double sideR = spineSplitRight ? 2.15 : -2.15;
+                    uprightBackHazardPos = new MobDeclaration.HitboxPart("up_spike", 0.4, 13.75, sideR, 1.0F, 1.0F, 1.0F)
+                            .worldPos(boss.position(), boss.yBodyRot);
+                    sendDragonVfx(level, SpellVfxKind.DRAGON_BACK_SPIKES, uprightBackHazardPos, boss.yBodyRot,
+                            1.60F, 2.65F, 2.25F, 0.0F, 0.0F, 3.5F, (byte) 1, 0xFF4400, 0xFFE066);
+                    boss.playSound(SoundEvents.STONE_BREAK, 2.4F, 0.56F);
                 }
             }
 
@@ -1615,7 +1670,7 @@ public final class WorldBreakerEncounter {
         syncNodes(level, UPRIGHT_VENT_SPECS, dorsalVentBroken, activeDorsalVents,
                 DragonArmorNodeEntity.Kind.DORSAL_VENT, dorsalVentMaxHp(), 11, ARMOR_BONE_NAMES);
         // Spawn an interactive cyan Dorsal Pressure Valve right between the 2 upright vents!
-        dorsalValvePos = new MobDeclaration.HitboxPart("dorsal_valve", 0.4, 13.2, 0.0, 1.0F, 1.0F, 1.0F)
+        dorsalValvePos = new MobDeclaration.HitboxPart("dorsal_valve", 0.4, 13.85, 0.0, 1.0F, 1.0F, 1.0F)
                 .worldPos(boss.position(), boss.yBodyRot);
         dorsalValveTicks = 280;
         dorsalValveCharge = 0;
@@ -1643,7 +1698,7 @@ public final class WorldBreakerEncounter {
             if (horiz <= 18.0 && dy >= 5.0 && dy <= 13.5) {
                 double targetY = ColossusSurfacePhysics.sampleWorldSurfaceY(boss, sp.getX(), sp.getZ(), true);
                 if (Double.isNaN(targetY)) {
-                    targetY = boss.getY() + 14.0;
+                    targetY = boss.getY() + 14.6;
                 }
                 sp.teleportTo(sp.getX(), targetY + 0.15, sp.getZ());
                 sp.resetFallDistance();
@@ -2213,7 +2268,175 @@ public final class WorldBreakerEncounter {
                 || boss.combat().flightControlActive()) {
             return false;
         }
-        // 1) Smooth monumental 2-step pivot turn whenever his target has moved >= 32° off-center!
+        // 1) Reactive 360-degree directional defense BEFORE pivot turning so EVERY side of the dragon punishes players
+        //    with bespoke full-body animations (back skyward meteors, underbelly breath, right/left wing sweep + breath,
+        //    triple tail thrash, proximity leg stomps, and paced anti-archer counter)!
+        if (boss.combat().globalReady() && activeNodeEventSlot < 0) {
+            var behaviour = boss.combat().behaviour();
+            if (behaviour != null) {
+                double rad = Math.toRadians(boss.yBodyRot);
+                double sin = Math.sin(rad);
+                double cos = Math.cos(rad);
+                boolean bellyCamper = false;
+                boolean backRider = false;
+                int rightFlankCount = 0;
+                int leftFlankCount = 0;
+                int rearCount = 0;
+                ServerPlayer rightTarget = null;
+                ServerPlayer leftTarget = null;
+                ServerPlayer rearTarget = null;
+                ServerPlayer backTarget = null;
+                for (ServerPlayer sp : level.players()) {
+                    if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
+                    double dx = sp.getX() - boss.getX();
+                    double dz = sp.getZ() - boss.getZ();
+                    double horiz = Math.hypot(dx, dz);
+                    double dy = sp.getY() - boss.getY();
+                    if (horiz > 30.0) continue;
+                    if (dy >= 10.5 && dy <= 18.5 && horiz <= 18.0) {
+                        backRider = true;
+                        if (backTarget == null) backTarget = sp;
+                        continue;
+                    }
+                    if (dy > 6.8 || dy < -3.5) continue;
+                    if (horiz <= BELLY_CAMP_RADIUS) {
+                        bellyCamper = true;
+                    }
+                    // Exact inverse of HitboxPart.worldPos: forward = (-sin, cos), right = (-cos, -sin)
+                    double localFwd = dx * (-sin) + dz * cos;
+                    double localRight = dx * (-cos) + dz * (-sin);
+                    if (localRight >= 5.2 && localRight <= 24.0 && Math.abs(localFwd) <= 16.0) {
+                        rightFlankCount++;
+                        if (rightTarget == null) rightTarget = sp;
+                    } else if (localRight <= -5.2 && localRight >= -24.0 && Math.abs(localFwd) <= 16.0) {
+                        leftFlankCount++;
+                        if (leftTarget == null) leftTarget = sp;
+                    }
+                    if (localFwd <= -5.5 && localFwd >= -26.0 && Math.abs(localRight) <= 15.0) {
+                        rearCount++;
+                        if (rearTarget == null) rearTarget = sp;
+                    }
+                }
+
+                // 1a) Standing Back Riders -> Skyward Meteor Breath (cranes neck straight up, rains meteors onto back!)
+                if (backRider && skywardBackBreathCooldown <= 0) {
+                    var skyBreath = behaviour.abilities().get("skyward_back_meteor_breath");
+                    if (skyBreath != null) {
+                        skywardBackBreathCooldown = 260;
+                        boss.combat().start("skyward_back_meteor_breath", skyBreath,
+                                backTarget != null ? backTarget : boss.getTarget());
+                        return true;
+                    }
+                }
+                // 1b) Anti-Belly-Camping Counter: wide head-under-belly flame torch vs molten belly blast!
+                if (bellyCamper && bellyMeltdownCooldown <= 0) {
+                    String bellyAb = bellyToggle ? "underbelly_meltdown" : "underbelly_head_torch";
+                    bellyToggle = !bellyToggle;
+                    var picked = behaviour.abilities().get(bellyAb);
+                    if (picked == null) {
+                        picked = behaviour.abilities().get("underbelly_meltdown");
+                        bellyAb = "underbelly_meltdown";
+                    }
+                    if (picked != null) {
+                        bellyMeltdownCooldown = 80;
+                        boss.combat().start(bellyAb, picked, boss.getTarget());
+                        return true;
+                    }
+                }
+                // 1c) Right / Left Flank Wing Sweep -> Turn & Side Flame Breath!
+                if (flankCounterCooldown <= 0 && (rightFlankCount > 0 || leftFlankCount > 0)) {
+                    boolean hitRight = rightFlankCount > leftFlankCount
+                            || (rightFlankCount == leftFlankCount && level.random.nextBoolean());
+                    String flankAb = hitRight ? "right_wing_sweep_breath" : "left_wing_sweep_breath";
+                    var picked = behaviour.abilities().get(flankAb);
+                    if (picked != null) {
+                        flankCounterCooldown = 90;
+                        LivingEntity flankTarget = hitRight ? rightTarget : leftTarget;
+                        boss.combat().start(flankAb, picked, flankTarget != null ? flankTarget : boss.getTarget());
+                        return true;
+                    }
+                }
+                // 1d) Rear Tail Cluster -> 3-Hit Animated Triple Tail Thrash Combo!
+                if (rearCount > 0 && rearTailCooldown <= 0) {
+                    var tailCombo = behaviour.abilities().get("triple_tail_thrash");
+                    if (tailCombo != null) {
+                        rearTailCooldown = 85;
+                        boss.combat().start("triple_tail_thrash", tailCombo,
+                                rearTarget != null ? rearTarget : boss.getTarget());
+                        return true;
+                    }
+                }
+                // 1e) Strict proximity-driven single-leg stomp: ONLY stomps a leg when players are actually near THAT paw!
+                if (reactiveStompCooldown <= 0) {
+                    int[] pawCounts = new int[4];
+                    int bestCount = 0;
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 foot = LEG_CLAMP_SPECS.get(i).worldPos(boss.position(), boss.yBodyRot);
+                        int c = 0;
+                        for (ServerPlayer sp : level.players()) {
+                            if (sp.isAlive() && !sp.isSpectator() && !sp.isCreative()
+                                    && Math.hypot(sp.getX() - foot.x, sp.getZ() - foot.z) <= LEG_STOMP_PROXIMITY_RADIUS
+                                    && Math.abs(sp.getY() - foot.y) <= 4.2) {
+                                c++;
+                            }
+                        }
+                        pawCounts[i] = c;
+                        if (c > bestCount) {
+                            bestCount = c;
+                        }
+                    }
+                    if (bestCount > 0) {
+                        int chosenSlot;
+                        if (lastAttackedLegSlot >= 0 && lastAttackedLegSlot < 4 && pawCounts[lastAttackedLegSlot] > 0) {
+                            chosenSlot = lastAttackedLegSlot;
+                        } else {
+                            List<Integer> tied = new ArrayList<>(4);
+                            for (int i = 0; i < 4; i++) {
+                                if (pawCounts[i] == bestCount) {
+                                    tied.add(i);
+                                }
+                            }
+                            chosenSlot = tied.get(level.random.nextInt(tied.size()));
+                        }
+                        String abilityName = SINGLE_LEG_STOMP_ABILITIES.get(chosenSlot);
+                        var ability = behaviour.abilities().get(abilityName);
+                        if (ability != null) {
+                            lastAttackedLegSlot = -1;
+                            reactiveStompCooldown = 65;
+                            boss.combat().start(abilityName, ability, boss.getTarget());
+                            return true;
+                        }
+                    } else {
+                        lastAttackedLegSlot = -1;
+                        reactiveStompCooldown = 10;
+                    }
+                }
+                // 1f) Rare Anti-Archer Counter (17s cooldown & >= 26 blocks away so melee fighters NEVER get targeted-circle spam!)
+                if (archerCounterCooldown <= 0) {
+                    ServerPlayer archer = null;
+                    for (ServerPlayer sp : level.players()) {
+                        if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
+                        double h = Math.hypot(sp.getX() - boss.getX(), sp.getZ() - boss.getZ());
+                        if (h >= ARCHER_MIN_DIST && h <= ARCHER_MAX_DIST) {
+                            archer = sp;
+                            break;
+                        }
+                    }
+                    if (archer != null) {
+                        boolean allowStorm = stage == STAGE_EXPOSED || stage == STAGE_CORE || stage == STAGE_HEART_FINALE;
+                        String counterName = (allowStorm && archerToggle) ? "sky_lightning_hunt" : "archer_cinder_barrage";
+                        archerToggle = !archerToggle;
+                        var counter = behaviour.abilities().get(counterName);
+                        if (counter != null) {
+                            archerCounterCooldown = 340;
+                            boss.combat().start(counterName, counter, archer);
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        // 2) Smooth monumental 2-step pivot turn whenever his target has moved >= 32° off-center!
         if (turnCooldownTicks <= 0 && !boss.combat().inAbility()) {
             LivingEntity target = boss.getTarget();
             if (target != null && target.isAlive()) {
@@ -2227,109 +2450,6 @@ public final class WorldBreakerEncounter {
                         return true;
                     }
                     turnCooldownTicks = 12;
-                }
-            }
-        }
-        // 2) Reactive priority combat director: anti-belly camping -> proximity-only leg stomps -> anti-archer barrage!
-        // Never muted by Shrines so the dragon stays fiercely active during Shrine & Obelisk phases too!
-        if (!boss.combat().globalReady() || activeNodeEventSlot >= 0) {
-            return false;
-        }
-        var behaviour = boss.combat().behaviour();
-        if (behaviour == null) {
-            return false;
-        }
-        // 2a) Anti-Belly-Camping Counter: alternates dipping his head under his belly to torch you vs molten belly blast!
-        if (bellyMeltdownCooldown <= 0) {
-            boolean bellyCamper = false;
-            for (ServerPlayer sp : level.players()) {
-                if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
-                double h = Math.hypot(sp.getX() - boss.getX(), sp.getZ() - boss.getZ());
-                if (h <= BELLY_CAMP_RADIUS && sp.getY() <= boss.getY() + 6.8 && sp.getY() >= boss.getY() - 3.5) {
-                    bellyCamper = true;
-                    break;
-                }
-            }
-            if (bellyCamper) {
-                String bellyAb = bellyToggle ? "underbelly_meltdown" : "underbelly_head_torch";
-                bellyToggle = !bellyToggle;
-                var picked = behaviour.abilities().get(bellyAb);
-                if (picked == null) {
-                    picked = behaviour.abilities().get("underbelly_meltdown");
-                    bellyAb = "underbelly_meltdown";
-                }
-                if (picked != null) {
-                    bellyMeltdownCooldown = 105;
-                    boss.combat().start(bellyAb, picked, boss.getTarget());
-                    return true;
-                }
-            }
-        }
-        // 2b) Strict proximity-driven single-leg stomp: ONLY stomps a leg when players are actually near THAT paw!
-        if (reactiveStompCooldown <= 0) {
-            int[] pawCounts = new int[4];
-            int bestCount = 0;
-            for (int i = 0; i < 4; i++) {
-                Vec3 foot = LEG_CLAMP_SPECS.get(i).worldPos(boss.position(), boss.yBodyRot);
-                int c = 0;
-                for (ServerPlayer sp : level.players()) {
-                    if (sp.isAlive() && !sp.isSpectator() && !sp.isCreative()
-                            && Math.hypot(sp.getX() - foot.x, sp.getZ() - foot.z) <= LEG_STOMP_PROXIMITY_RADIUS
-                            && Math.abs(sp.getY() - foot.y) <= 4.2) {
-                        c++;
-                    }
-                }
-                pawCounts[i] = c;
-                if (c > bestCount) {
-                    bestCount = c;
-                }
-            }
-            if (bestCount > 0) {
-                int chosenSlot;
-                if (lastAttackedLegSlot >= 0 && lastAttackedLegSlot < 4 && pawCounts[lastAttackedLegSlot] > 0) {
-                    chosenSlot = lastAttackedLegSlot;
-                } else {
-                    List<Integer> tied = new ArrayList<>(4);
-                    for (int i = 0; i < 4; i++) {
-                        if (pawCounts[i] == bestCount) {
-                            tied.add(i);
-                        }
-                    }
-                    chosenSlot = tied.get(level.random.nextInt(tied.size()));
-                }
-                String abilityName = SINGLE_LEG_STOMP_ABILITIES.get(chosenSlot);
-                var ability = behaviour.abilities().get(abilityName);
-                if (ability != null) {
-                    lastAttackedLegSlot = -1;
-                    reactiveStompCooldown = 85;
-                    boss.combat().start(abilityName, ability, boss.getTarget());
-                    return true;
-                }
-            } else {
-                lastAttackedLegSlot = -1;
-                reactiveStompCooldown = 10;
-            }
-        }
-        // 2c) Anti-Archer & Multi-Player Ranged Counter: punish archers camping 20..74 blocks away!
-        if (archerCounterCooldown <= 0) {
-            ServerPlayer archer = null;
-            for (ServerPlayer sp : level.players()) {
-                if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
-                double h = Math.hypot(sp.getX() - boss.getX(), sp.getZ() - boss.getZ());
-                if (h >= ARCHER_MIN_DIST && h <= ARCHER_MAX_DIST) {
-                    archer = sp;
-                    break;
-                }
-            }
-            if (archer != null) {
-                boolean allowStorm = stage == STAGE_EXPOSED || stage == STAGE_CORE || stage == STAGE_HEART_FINALE;
-                String counterName = (allowStorm && archerToggle) ? "sky_lightning_hunt" : "archer_cinder_barrage";
-                archerToggle = !archerToggle;
-                var counter = behaviour.abilities().get(counterName);
-                if (counter != null) {
-                    archerCounterCooldown = 120;
-                    boss.combat().start(counterName, counter, archer);
-                    return true;
                 }
             }
         }
@@ -2442,7 +2562,7 @@ public final class WorldBreakerEncounter {
     }
 
     public void syncArmorBoneState() {
-        StringBuilder sb = new StringBuilder(60);
+        StringBuilder sb = new StringBuilder(76);
         for (int i = 0; i < 4; i++) appendSlot(sb, i, clampBroken[i], activeClamps[i]);
         for (int i = 0; i < 3; i++) appendSlot(sb, 4 + i, plateBroken[i], activePlates[i]);
         for (int i = 0; i < 2; i++) appendSlot(sb, 7 + i, conduitBroken[i], activeConduits[i]);
@@ -2453,6 +2573,10 @@ public final class WorldBreakerEncounter {
         for (int i = 0; i < 2; i++) {
             boolean hideVent = uprightBackState != BACK_UPRIGHT_VENTS || dorsalVentBroken[i];
             appendSlot(sb, 11 + i, hideVent, activeDorsalVents[i]);
+        }
+        for (int i = 0; i < 4; i++) {
+            boolean hideWound = stage != STAGE_WOUNDED_LEGS || woundBrokenThisCycle[i];
+            appendSlot(sb, 13 + i, hideWound, activeWounds[i]);
         }
         String packed = sb.toString();
         if (!packed.equals(lastSyncedArmorState)) {
@@ -2813,8 +2937,8 @@ public final class WorldBreakerEncounter {
             EmberPyromancerEntity pyro = ModEntities.EMBER_PYROMANCER.create(level);
             if (pyro == null) continue;
             double[] slot = spots[i % spots.length];
-            double up = downed ? (slot[0] < 0.0 ? 6.15 : (slot[0] < 3.0 ? 6.55 : 7.35))
-                    : (slot[0] < 0.0 ? 12.60 : (slot[0] < 3.0 ? 13.15 : 13.95));
+            double up = downed ? (slot[0] < 0.0 ? 6.75 : (slot[0] < 3.0 ? 7.15 : 7.95))
+                    : (slot[0] < 0.0 ? 13.20 : (slot[0] < 3.0 ? 13.75 : 14.55));
             Vec3 pos = new MobDeclaration.HitboxPart("back_pyro", slot[0], up, slot[1], 1.0F, 1.0F, 1.0F)
                     .worldPos(boss.position(), boss.yBodyRot);
             pyro.setPos(pos.x, pos.y + 0.10, pos.z);
@@ -3213,7 +3337,11 @@ public final class WorldBreakerEncounter {
         lastAttackedLegSlot = -1;
         reactiveStompCooldown = 50;
         bellyMeltdownCooldown = 60;
-        archerCounterCooldown = 70;
+        archerCounterCooldown = 140;
+        flankCounterCooldown = 70;
+        rearTailCooldown = 65;
+        skywardBackBreathCooldown = 95;
+        downedActionTicks = 0;
         archerToggle = false;
         backHazardCooldown = 60;
         backHazardWindup = 0;

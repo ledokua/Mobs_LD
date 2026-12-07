@@ -68,12 +68,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * End-to-end verification for The Molten World-Breaker ({@code mobs_ld:molten_world_breaker}):
- * colossal Warcraft-style raid dragon (`scale >= 2.25`) with articulated full-body multipart hitboxes
- * (head/jaw -> neck -> forelegs -> hind legs -> pelvis -> tail -> tail spear -> wing shoulders),
- * fixed Bedrock/GeckoLib 4 wing & tail `up`/`down` per-face UVs, 3 escalating ground-to-air phases,
- * 19 unique abilities with active aerial flame fly-bys starting right in Phase 1, strict damage hierarchy
- * (close melee > mid/fly-by > long-range raid puzzles), 10 exclusive pure-Minecraft voxel/block VFX kinds,
- * 27 baked GeckoLib clips (47 bones), base + Phase 2 textures & glowmasks, and EN/UK localization.
+ * colossal raid dragon ({@code scale = 6.2}) with 16 articulated full-body multipart hitboxes, fixed Bedrock/GeckoLib 4
+ * negative {@code up}/{@code down} per-face UVs, 5 escalating ground-to-air phases, 67 abilities across a strict
+ * 4-tier damage hierarchy (Ultimates > Melee > Mid/Aerial > Light Ranged) with shared {@code sky_barrage} cooldown
+ * pacing, 19 exclusive volcanic RPG-Series / 3D-block VFX kinds (including erupting dorsal spikes), 89 baked GeckoLib
+ * clips across 68 bones, continuous 3D surface climbing with solid intact-plate collision, base + Phase 2 textures
+ * and glowmasks, and full EN/UK localization.
  */
 class MoltenWorldBreakerBossTest {
     private static final ResourceLocation DRAGON_ID =
@@ -86,7 +86,9 @@ class MoltenWorldBreakerBossTest {
             "underbelly_meltdown", "volcanic_whirlwind_tail",
             "underbelly_head_torch", "ground_charge_lunge", "molten_fang_barrage",
             "claw_pincer_slam", "wing_shield_bash", "back_shake_inferno",
-            "foreleg_crush_right", "foreleg_crush_left", "hind_crush_right", "hind_crush_left");
+            "foreleg_crush_right", "foreleg_crush_left", "hind_crush_right", "hind_crush_left",
+            "right_wing_sweep_breath", "left_wing_sweep_breath", "triple_tail_thrash",
+            "frontal_claw_jaw_combo");
     private static final List<String> MID_AERIAL_ABILITIES = List.of(
             "low_flame_flyby", "placidusax_ruin_beams", "placidusax_lightning_spear",
             "sweeping_dragonfire", "wing_buffet_gale", "world_heart_cataclysm",
@@ -98,7 +100,8 @@ class MoltenWorldBreakerBossTest {
             "cataclysm_triple_beam", "apocalypse_underbelly_inferno", "final_orbit_apocalypse",
             "aerial_hover_barrage", "aerial_wing_shockwave", "aerial_lightning_rain",
             "aerial_tail_slam_dive", "aerial_ruin_laser_sweep", "aerial_caldera_bombing",
-            "scorched_earth_drag", "twin_helix_beams", "aerial_spiral_dive", "aerial_crossfire_strafe");
+            "scorched_earth_drag", "twin_helix_beams", "aerial_spiral_dive", "aerial_crossfire_strafe",
+            "skyward_back_meteor_breath");
     private static final List<String> RANGED_ABILITIES = List.of(
             "tectonic_plate_shatter", "underbelly_slag_drip", "volcanic_meteor_salvo",
             "archer_cinder_barrage", "sky_lightning_hunt", "obsidian_shard_fan",
@@ -215,10 +218,10 @@ class MoltenWorldBreakerBossTest {
         assertTrue(dragon.targetSlots().containsKey("wing_prey"));
         assertTrue(dragon.targetSlots().containsKey("sky_prey"));
 
-        assertEquals(62, dragon.abilities().size(),
-                "Expected 62 iconic escalating raid dragon abilities across all 5 phases (for 1-hour raid pacing)");
-        assertEquals(62, ULTIMATE_ABILITIES.size() + MELEE_ABILITIES.size() + MID_AERIAL_ABILITIES.size() + RANGED_ABILITIES.size(),
-                "All 62 abilities must belong to an explicit 4-tier damage hierarchy");
+        assertEquals(67, dragon.abilities().size(),
+                "Expected 67 iconic escalating raid dragon abilities across all 5 phases (for 1-hour raid pacing)");
+        assertEquals(67, ULTIMATE_ABILITIES.size() + MELEE_ABILITIES.size() + MID_AERIAL_ABILITIES.size() + RANGED_ABILITIES.size(),
+                "All 67 abilities must belong to an explicit 4-tier damage hierarchy");
         assertTrue(dragon.phases().get(0).abilities().size() >= 21,
                 "Phase 1 must be richly populated (>= 21 abilities) so players cannot cruise through it");
         assertTrue(dragon.phases().get(4).abilities().size() >= 57,
@@ -278,6 +281,31 @@ class MoltenWorldBreakerBossTest {
         assertEquals("helix_beams", dragon.abilities().get("twin_helix_beams").clip());
         assertEquals("sky_roar_rain", dragon.abilities().get("ember_comet_rain").clip());
         assertEquals("tail_whip", dragon.abilities().get("molten_tail_catapult").clip());
+        assertEquals("wing_sweep_breath_r", dragon.abilities().get("right_wing_sweep_breath").clip());
+        assertEquals("wing_sweep_breath_l", dragon.abilities().get("left_wing_sweep_breath").clip());
+        assertEquals("tail_triple_lash", dragon.abilities().get("triple_tail_thrash").clip());
+        assertEquals("frontal_assault_combo", dragon.abilities().get("frontal_claw_jaw_combo").clip());
+        assertEquals("skyward_meteor_roar", dragon.abilities().get("skyward_back_meteor_breath").clip());
+        // All 13 targeted each_fighter barrage abilities share the "sky_barrage" cooldown group with long cooldown & low weight!
+        for (String skyAb : List.of("underbelly_slag_drip", "volcanic_meteor_salvo", "archer_cinder_barrage",
+                "sky_lightning_hunt", "basalt_boulder_toss", "storm_lance_crossfire", "obelisk_chain_lightning",
+                "ember_comet_rain", "molten_tail_catapult", "skyward_back_meteor_breath",
+                "aerial_hover_barrage", "aerial_lightning_rain", "aerial_caldera_bombing")) {
+            MobBehaviour.Ability ab = dragon.abilities().get(skyAb);
+            assertEquals(Optional.of("sky_barrage"), ab.cooldownGroup(),
+                    skyAb + " must belong to shared 'sky_barrage' cooldown group to prevent targeted player spam");
+            assertTrue(ab.weight() <= 5, skyAb + " weight must stay low (<= 5) so animated area attacks dominate");
+            assertTrue(ab.cooldown().min() >= 14.0, skyAb + " cooldown must be >= 14.0s to prevent player-targeted spam");
+        }
+        // Underbelly fire-breath must cover a wide area underneath his colossal belly!
+        assertTrue(dragon.abilities().get("underbelly_head_torch").events().stream()
+                .filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
+                .anyMatch(h -> h.shape() instanceof Shape.Cone c && c.radius() >= 19.0 && c.angle() >= 160.0),
+                "underbelly_head_torch must cover wide underbelly flame arcs (radius >= 19, angle >= 160)");
+        assertTrue(dragon.abilities().get("underbelly_meltdown").events().stream()
+                .filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
+                .anyMatch(h -> h.shape() instanceof Shape.Circle c && c.radius() >= 14.5),
+                "underbelly_meltdown must cover wide underbelly radius (>= 14.5)");
 
         // Distant fly-out -> smooth aerial bank -> classic fire-strafe fly-bys spaced cleanly (22-34s)!
         assertTrue(dragon.abilities().get("low_flame_flyby").cooldown().min() >= 20.0);
@@ -573,7 +601,7 @@ class MoltenWorldBreakerBossTest {
                 }
             }
         }
-        assertEquals(18, usedKinds.size(), "All 18 distinct bespoke RPG dragon VFX kinds must be used");
+        assertEquals(19, usedKinds.size(), "All 19 distinct bespoke RPG dragon VFX kinds must be used");
         assertTrue(magmaHits >= 35, "Expected rich cataclysm_magma hit variety, got " + magmaHits);
         assertTrue(vulnerableCount >= 6, "Expected fair raid burn windows, got " + vulnerableCount);
 
@@ -697,7 +725,13 @@ class MoltenWorldBreakerBossTest {
                 .getAsJsonObject();
         BakedAnimations bakedAnims = KeyFramesAdapter.GEO_GSON.fromJson(
                 animRoot.getAsJsonObject("animations"), BakedAnimations.class);
-        assertEquals(83, bakedAnims.animations().size(), "All 83 dragon animation clips must bake");
+        assertEquals(89, bakedAnims.animations().size(), "All 89 dragon animation clips must bake");
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.wing_sweep_breath_r"));
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.wing_sweep_breath_l"));
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.tail_triple_lash"));
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.frontal_assault_combo"));
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.skyward_meteor_roar"));
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.downed_meteor_roar"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.back_tremor"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.pincer_crush"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.jaw_plow"));
@@ -820,6 +854,8 @@ class MoltenWorldBreakerBossTest {
 
     @Test
     void deathwingEncounterNodesAndWalkableSpineRampsArePlayerFriendly() {
+        assertEquals(17, WorldBreakerEncounter.DEFAULT_ARMOR_STATE.split(",").length,
+                "Synced armor state must pack 17 slots (4 clamps + 3 spine + 2 conduits + 2 wing pins + 2 dorsal vents + 4 leg wounds)");
         assertEquals(13, WorldBreakerEncounter.ARMOR_BONE_NAMES.size(),
                 "13 native Blockbench armor bones must map to synced armor slots (4 clamps + 3 spine plates + 2 conduits + 2 wing pins + 2 dorsal vents)");
         assertEquals(7, WorldBreakerEncounter.WOUND_BONE_NAMES.size(),
@@ -857,8 +893,8 @@ class MoltenWorldBreakerBossTest {
         assertTrue(WorldBreakerEncounter.SHRINE_REGEN_PCT_PER_SEC >= 0.002F
                         && WorldBreakerEncounter.SHRINE_REGEN_PCT_PER_SEC <= 0.01F,
                 "Active Shrines must heal the boss by a balanced percentage of max HP per second");
-        assertTrue(WorldBreakerEncounter.ANTI_FLEE_RADIUS >= 24.0 && WorldBreakerEncounter.ANTI_FLEE_RADIUS <= 32.0,
-                "Anti-fleeing Farum Azula storm lightning must punish running away");
+        assertTrue(WorldBreakerEncounter.ANTI_FLEE_RADIUS >= 40.0 && WorldBreakerEncounter.ANTI_FLEE_RADIUS <= 52.0,
+                "Anti-fleeing Farum Azula storm lightning must only punish true fleeing far outside his 58-block body");
         assertTrue(WorldBreakerEncounter.STORM_EYE_SAFE_RADIUS >= 16.0 && WorldBreakerEncounter.STORM_EYE_SAFE_RADIUS <= 24.0,
                 "Storm Eye Collapse event must pull the raid close to the boss");
         assertNotNull(net.ledok.mobs_ld.registry.ModEntities.CINDER_BAT, "Flying Cinderwing Bat raid add must be registered");
@@ -912,7 +948,7 @@ class MoltenWorldBreakerBossTest {
             assertTrue(y >= prevTailY - 1.0e-5, "Tail must climb smoothly & monotonically up toward spine");
             prevTailY = y;
         }
-        assertTrue(prevTailY >= 5.50 && prevTailY <= 6.20, "Tail must meet dorsal spine deck cleanly at real FK height (~5.6)");
+        assertTrue(prevTailY >= 6.00 && prevTailY <= 6.60, "Tail must meet raised dorsal spine deck cleanly (~6.15)");
         // Side bevel on tail lets players walk on cleanly from either flank
         double tailSideY = downed.sampleLocalY(-24.0, 2.0);
         assertFalse(Double.isNaN(tailSideY), "Tail side bevel must support side-approach climbing");
@@ -927,15 +963,15 @@ class MoltenWorldBreakerBossTest {
                 assertTrue(y >= prevWingY - 1.0e-5, "Wing must rise smoothly toward spine");
                 prevWingY = y;
             }
-            assertTrue(prevWingY >= 6.80, "Wing must meet dorsal spine smoothly");
+            assertTrue(prevWingY >= 7.10, "Wing must meet raised dorsal spine smoothly");
         }
         double spineMidY = downed.sampleLocalY(0.0, 0.0);
-        assertTrue(spineMidY >= 6.20 && spineMidY <= 7.20, "Dorsal spine deck must sit flush atop his real FK back");
+        assertTrue(spineMidY >= 6.95 && spineMidY <= 7.60, "Raised dorsal spine deck must prevent sinking into torso texture");
         assertTrue(Double.isNaN(downed.sampleLocalY(30.0, 30.0)), "Far off-body point must return NaN");
 
-        // Verify continuous smooth 3D surface physics for WORLD_BREAKER_SKY_RIDE (exact FK spine + dihedral wings + tail)
+        // Verify continuous smooth 3D surface physics for WORLD_BREAKER_SKY_RIDE (raised FK spine + untouched dihedral wings)
         ColossusSurfacePhysics sky = ColossusSurfacePhysics.WORLD_BREAKER_SKY_RIDE;
-        assertTrue(sky.sampleLocalY(0.0, 0.0) >= 5.80 && sky.sampleLocalY(0.0, 0.0) <= 6.80, "Sky-Ride spine deck must match real FK back");
+        assertTrue(sky.sampleLocalY(0.0, 0.0) >= 6.45 && sky.sampleLocalY(0.0, 0.0) <= 7.10, "Sky-Ride spine deck must match raised FK back");
         assertTrue(sky.sampleLocalY(1.8, 19.5) >= 8.00, "Sky-Ride right wing must stay solid past Wing-Pin Lock");
         assertTrue(sky.sampleLocalY(1.8, -19.5) >= 8.00, "Sky-Ride left wing must stay solid past Wing-Pin Lock");
         assertTrue(sky.sampleLocalY(-24.0, 0.0) >= 2.00, "Sky-Ride tail bridge must stay solid");
@@ -953,9 +989,9 @@ class MoltenWorldBreakerBossTest {
             assertTrue(y >= prevUpTailY - 1.0e-5, "Curved standing tail ramp must climb monotonically up to pelvis");
             prevUpTailY = y;
         }
-        assertTrue(prevUpTailY >= 11.80, "Standing tail ramp must meet real 6.2x upright pelvis cleanly (>= 11.80)");
-        assertTrue(upright.sampleLocalY(0.0, 0.0) >= 12.80 && upright.sampleLocalY(0.0, 0.0) <= 13.80,
-                "Standing dorsal deck must sit flush atop real idle torso/chest scales");
+        assertTrue(prevUpTailY >= 12.40, "Standing tail ramp must meet raised 6.2x upright pelvis cleanly (>= 12.40)");
+        assertTrue(upright.sampleLocalY(0.0, 0.0) >= 13.45 && upright.sampleLocalY(0.0, 0.0) <= 14.20,
+                "Raised standing dorsal deck must sit cleanly atop real idle torso/chest scales");
         assertTrue(upright.sampleLocalY(2.0, 5.5) >= 13.00, "Standing right wing root must support riders");
         assertTrue(upright.sampleLocalY(2.0, -5.5) >= 13.00, "Standing left wing root must support riders");
         assertTrue(Double.isNaN(upright.sampleLocalY(2.0, 10.5)), "Empty air far past standing torso must NOT have invisible ledges");

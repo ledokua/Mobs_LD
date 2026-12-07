@@ -478,6 +478,7 @@ public record VfxEvent(
             case DRAGON_VOLCANIC_METEOR -> 5.8;
             case DRAGON_CLAW_SLASH -> 11.5;
             case DRAGON_WING_CRUSH -> 13.0;
+            case DRAGON_BACK_SPIKES -> 2.3;
             default -> 4.8;
         };
     }
@@ -536,6 +537,7 @@ public record VfxEvent(
             case DRAGON_VOLCANIC_METEOR -> 0.0;
             case DRAGON_CLAW_SLASH -> 0.0;
             case DRAGON_WING_CRUSH -> 8.5;
+            case DRAGON_BACK_SPIKES -> 0.0;
             default -> 2.0;
         };
     }
@@ -590,6 +592,7 @@ public record VfxEvent(
             case DRAGON_VOLCANIC_METEOR -> 24.0;
             case DRAGON_CLAW_SLASH -> 2.4;
             case DRAGON_WING_CRUSH -> 4.8;
+            case DRAGON_BACK_SPIKES -> 3.4;
             default -> 2.5;
         };
     }

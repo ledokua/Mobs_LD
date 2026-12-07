@@ -133,9 +133,9 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     private float clientPrevBodyYaw = Float.NaN;
     private int clientTurnDir;
     private int clientTurnHoldTicks;
-    /** Client: per-slot armor health tracking &amp; break-off animation start tick for 13 Blockbench armor/vent bones. */
-    private final int[] clientPrevArmorPct = {100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0};
-    private final int[] clientArmorBreakTick = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    /** Client: per-slot armor health tracking &amp; break-off animation start tick for 17 Blockbench armor/vent/wound slots. */
+    private final int[] clientPrevArmorPct = {100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0, 0, 0, 0, 0};
+    private final int[] clientArmorBreakTick = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
     /** Client: a hurt flinch is playing for the current hurt flash. */
     private boolean clientHurtPlaying;
     /** Client: world positions of marker bones ({@code hit_/fx_/proj_}) from the last rendered frame. */
@@ -578,7 +578,11 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
         if (stageMult <= 0.0F) {
             return false;
         }
-        return super.hurt(source, amount * part.damageMultiplier() * stageMult);
+        float effective = amount * part.damageMultiplier();
+        if (worldBreakerEncounter != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            effective = Math.min(effective, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
+        }
+        return super.hurt(source, effective * stageMult);
     }
 
     @Override
@@ -599,6 +603,9 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
                 float mult = worldBreakerEncounter.bodyDamageMultiplier(source);
                 if (mult <= 0.0F) {
                     return false;
+                }
+                if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                    amount = Math.min(amount, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
                 }
                 amount *= mult;
             }

@@ -82,6 +82,51 @@ public final class ColossusSurfacePhysics {
         }
     }
 
+    /**
+     * Solid walkable collision cap over an intact breakable 3D weakpoint (Spine Plate or Dorsal Vent) driven by the
+     * client+server synced {@code armorNodeHealthPct(armorSlot) > 0}: players smoothly step UP onto an intact plate
+     * instead of clipping inside it, and the instant the plate breaks the bump vanishes!
+     */
+    public record SolidMound(
+            int armorSlot,
+            double minFwd, double maxFwd,
+            double halfRight,
+            double topY,
+            double bevel
+    ) {
+        public double sampleY(double localFwd, double localRight, double baseY) {
+            double df = localFwd < minFwd ? (minFwd - localFwd) : (localFwd > maxFwd ? (localFwd - maxFwd) : 0.0);
+            double dr = Math.max(0.0, Math.abs(localRight) - halfRight);
+            double dist = Math.hypot(df, dr);
+            if (dist <= 1.0E-4) {
+                return topY;
+            }
+            if (bevel > 0.05 && dist < bevel) {
+                double frac = 1.0 - dist / bevel;
+                double floor = Double.isNaN(baseY) ? (topY - 1.4) : baseY;
+                return Mth.lerp(frac, floor, topY);
+            }
+            return Double.NaN;
+        }
+    }
+
+    private static final List<SolidMound> DOWNED_SPINE_MOUNDS = List.of(
+            new SolidMound(4, -5.15, -1.98, 1.86, 7.75, 0.70),
+            new SolidMound(5, -1.16, 2.02, 1.94, 8.40, 0.70),
+            new SolidMound(6, 3.60, 7.01, 2.02, 9.40, 0.70)
+    );
+
+    private static final List<SolidMound> SKY_SPINE_MOUNDS = List.of(
+            new SolidMound(4, -5.15, -1.98, 1.86, 7.12, 0.70),
+            new SolidMound(5, -1.16, 2.02, 1.94, 7.76, 0.70),
+            new SolidMound(6, 3.60, 7.01, 2.02, 8.80, 0.70)
+    );
+
+    private static final List<SolidMound> UPRIGHT_VENT_MOUNDS = List.of(
+            new SolidMound(11, -5.20, -1.80, 1.95, 15.10, 0.75),
+            new SolidMound(12, 2.75, 6.15, 1.95, 16.40, 0.75)
+    );
+
     private final List<SlopedStrip> strips;
     private final List<SlopedDeck> decks;
 
@@ -105,36 +150,36 @@ public final class ColossusSurfacePhysics {
             List.of(
                     // Tail segment 1: spear tip (-43, Y=0.25) -> mid-tail (-24, Y=1.85)
                     new SlopedStrip(-43.0, 0.0, 0.25, 2.2, -24.0, 0.0, 1.85, 1.35, 1.2),
-                    // Tail segment 2: mid-tail (-24, Y=1.85) -> pelvis base (-7.5, Y=5.60)
-                    new SlopedStrip(-24.0, 0.0, 1.85, 1.35, -7.5, 0.0, 5.60, 2.8, 1.2),
+                    // Tail segment 2: mid-tail (-24, Y=1.85) -> pelvis base (-7.5, Y=6.15)
+                    new SlopedStrip(-24.0, 0.0, 1.85, 1.35, -7.5, 0.0, 6.15, 2.8, 1.2),
                     // Right Wing outer spar: wrist (+29, Y=0.25) -> elbow (+12, Y=5.60)
                     new SlopedStrip(1.6, 29.0, 0.25, 2.5, 1.5, 12.0, 5.60, 3.0, 1.6),
-                    // Right Wing inner shoulder: elbow (+12, Y=5.60) -> chest shoulder (+3.6, Y=7.05)
-                    new SlopedStrip(1.5, 12.0, 5.60, 3.6, 2.2, 3.6, 7.05, 3.8, 1.4),
+                    // Right Wing inner shoulder: elbow (+12, Y=5.60) -> chest shoulder (+3.6, Y=7.45)
+                    new SlopedStrip(1.5, 12.0, 5.60, 3.6, 2.2, 3.6, 7.45, 3.8, 1.4),
                     // Right Wing trailing membrane web
                     new SlopedStrip(-15.0, 22.0, 1.20, 4.2, -4.0, 10.5, 5.20, 3.6, 1.2),
                     // Left Wing exact mirror
                     new SlopedStrip(1.6, -29.0, 0.25, 2.5, 1.5, -12.0, 5.60, 3.0, 1.6),
-                    new SlopedStrip(1.5, -12.0, 5.60, 3.6, 2.2, -3.6, 7.05, 3.8, 1.4),
+                    new SlopedStrip(1.5, -12.0, 5.60, 3.6, 2.2, -3.6, 7.45, 3.8, 1.4),
                     new SlopedStrip(-15.0, -22.0, 1.20, 4.2, -4.0, -10.5, 5.20, 3.6, 1.2)
             ),
             List.of(
-                    // Exact pelvis-to-torso dorsal scales (width ±3.45, Y 5.55 -> 6.45)
-                    new SlopedDeck(-10.8, -1.5, -3.45, 3.45, 5.55, 6.45),
-                    // Exact torso-to-chest dorsal scales (width ±3.95, Y 6.45 -> 7.65)
-                    new SlopedDeck(-1.5, 9.2, -3.95, 3.95, 6.45, 7.65)
+                    // Exact pelvis-to-torso dorsal scales (width ±3.55, Y 6.15 -> 7.05)
+                    new SlopedDeck(-10.8, -1.5, -3.55, 3.55, 6.15, 7.05),
+                    // Exact torso-to-chest dorsal scales (width ±4.05, Y 7.05 -> 8.25, extended front lip to 10.2 for dodge rolls)
+                    new SlopedDeck(-1.5, 10.2, -4.05, 4.05, 7.05, 8.35)
             )
     );
 
     /**
      * Calibrated directly to the exact cube-rotated FK of {@code sky_ride_fly} ({@code scale = 6.2}):
-     * flush spine ({@code Y = 4.95..7.15}), tail bridge ({@code Y = 2.20..4.95}), and upward-swept dihedral wings
+     * flush spine ({@code Y = 5.55..7.75}), tail bridge ({@code Y = 2.20..5.55}), and upward-swept dihedral wings
      * ({@code Y = 6.45 -> 8.40 -> 10.80}) putting riders right at the base of both 3D Wing-Pin Locks!
      */
     public static final ColossusSurfacePhysics WORLD_BREAKER_SKY_RIDE = new ColossusSurfacePhysics(
             List.of(
                     // Tail bridge in flight matching exact tail_4..1 FK
-                    new SlopedStrip(-25.0, 0.0, 2.20, 1.6, -10.0, 0.0, 4.95, 2.5, 0.0),
+                    new SlopedStrip(-25.0, 0.0, 2.20, 1.6, -10.0, 0.0, 5.55, 2.5, 0.0),
                     // Right Wing dihedral sweep (inner shoulder -> Wing-Pin at ±9.0 -> outer wing)
                     new SlopedStrip(0.5, 3.6, 6.45, 4.2, 1.8, 13.5, 8.40, 4.2, 0.0),
                     new SlopedStrip(1.8, 13.5, 8.40, 4.0, 2.2, 23.0, 10.80, 3.6, 0.0),
@@ -144,32 +189,32 @@ public final class ColossusSurfacePhysics {
             ),
             List.of(
                     // Exact sky_ride_fly pelvis/torso & chest spine decks
-                    new SlopedDeck(-10.8, -1.5, -3.45, 3.45, 4.95, 6.00),
-                    new SlopedDeck(-1.5, 9.2, -4.00, 4.00, 6.00, 7.15)
+                    new SlopedDeck(-10.8, -1.5, -3.45, 3.45, 5.55, 6.60),
+                    new SlopedDeck(-1.5, 9.2, -4.00, 4.00, 6.60, 7.75)
             )
     );
 
     /**
      * Calibrated directly to the exact cube-rotated standing {@code idle} FK of The Molten World-Breaker:
-     * exact-width upright pelvis/torso/chest scales ({@code Y = 11.95..14.15}, {@code ±3.45..±4.05}), tight inner
-     * wing shoulder roots ({@code ±3.9..±6.6}), and a 3-segment curved tail ramp tracking his ACTUAL curving standing
+     * exact-width upright pelvis/torso/chest scales ({@code Y = 12.55..14.75}, {@code ±3.45..±4.05}), tight inner
+     * wing shoulder roots ({@code ±3.9..±6.8}), and a 3-segment curved tail ramp tracking his ACTUAL curving standing
      * tail texture ({@code right = -14.0 -> -7.2 -> -2.2 -> 0.0}) instead of empty air straight behind him!
      */
     public static final ColossusSurfacePhysics WORLD_BREAKER_UPRIGHT = new ColossusSurfacePhysics(
             List.of(
                     // 3-segment curved standing tail ramp tightly matching real idle tail_6..tail_1 texture!
-                    new SlopedStrip(-36.0, -14.0, 0.20, 2.0, -25.5, -7.2, 5.20, 1.9, 1.2),
-                    new SlopedStrip(-25.5, -7.2, 5.20, 1.9, -17.5, -2.2, 8.90, 2.0, 1.2),
-                    new SlopedStrip(-17.5, -2.2, 8.90, 2.0, -9.5, 0.0, 11.95, 2.8, 1.2)
+                    new SlopedStrip(-36.0, -14.0, 0.20, 2.0, -25.5, -7.2, 5.40, 1.9, 1.2),
+                    new SlopedStrip(-25.5, -7.2, 5.40, 1.9, -17.5, -2.2, 9.25, 2.0, 1.2),
+                    new SlopedStrip(-17.5, -2.2, 9.25, 2.0, -9.5, 0.0, 12.55, 2.8, 1.2)
             ),
             List.of(
-                    // Exact standing pelvis-to-torso scales (width ±3.45, Y 11.95 -> 12.95)
-                    new SlopedDeck(-11.0, -1.5, -3.45, 3.45, 11.95, 12.95),
-                    // Exact standing torso-to-chest scales (width ±4.05, Y 12.95 -> 14.15)
-                    new SlopedDeck(-1.5, 9.2, -4.05, 4.05, 12.95, 14.15),
+                    // Exact standing pelvis-to-torso scales (width ±3.45, Y 12.55 -> 13.55)
+                    new SlopedDeck(-11.0, -1.5, -3.45, 3.45, 12.55, 13.55),
+                    // Exact standing torso-to-chest scales (width ±4.05, Y 13.55 -> 14.75)
+                    new SlopedDeck(-1.5, 9.2, -4.05, 4.05, 13.55, 14.75),
                     // Tight inner wing-shoulder root ledges (no floating invisible wing decks in empty air!)
-                    new SlopedDeck(-1.2, 6.4, 3.9, 6.8, 13.30, 13.80),
-                    new SlopedDeck(-1.2, 6.4, -6.8, -3.9, 13.30, 13.80)
+                    new SlopedDeck(-1.2, 6.4, 3.9, 6.8, 13.80, 14.30),
+                    new SlopedDeck(-1.2, 6.4, -6.8, -3.9, 13.80, 14.30)
             )
     );
 
@@ -226,6 +271,20 @@ public final class ColossusSurfacePhysics {
         double localFwd = dx * (-sin) + dz * cos;
         double localRight = dx * (-cos) + dz * (-sin);
         double localY = surface.sampleLocalY(localFwd, localRight);
+        // Solid walkable collision over intact 3D Spine Plates & Upright Dorsal Vents so players NEVER clip inside them!
+        if (!Double.isNaN(localY)) {
+            List<SolidMound> mounds = surface == WORLD_BREAKER_DOWNED ? DOWNED_SPINE_MOUNDS
+                    : (surface == WORLD_BREAKER_SKY_RIDE ? SKY_SPINE_MOUNDS
+                    : (boss.uprightBackState() == WorldBreakerEncounter.BACK_UPRIGHT_VENTS ? UPRIGHT_VENT_MOUNDS : List.of()));
+            for (SolidMound mound : mounds) {
+                if (boss.armorNodeHealthPct(mound.armorSlot()) > 0) {
+                    double my = mound.sampleY(localFwd, localRight, localY);
+                    if (!Double.isNaN(my) && my > localY) {
+                        localY = my;
+                    }
+                }
+            }
+        }
         return Double.isNaN(localY) ? Double.NaN : (boss.getY() + localY);
     }
 
@@ -280,17 +339,17 @@ public final class ColossusSurfacePhysics {
             // - Grounded Spine: natural climb step-up up to 1.65 blocks below surface + gentle step-down cling (0.55).
             double minCapture = skyRide ? (surfaceY - 2.60)
                     : (closedUprightRider
-                    ? (py > boss.getY() + 8.5 ? (surfaceY - 2.15) : (surfaceY - 1.15))
-                    : (upright && py > boss.getY() + 8.5 ? (surfaceY - 2.25) : (surfaceY - 1.65)));
+                    ? (py > boss.getY() + 8.5 ? (surfaceY - 2.25) : (surfaceY - 1.25))
+                    : (upright && py > boss.getY() + 8.5 ? (surfaceY - 2.35) : (surfaceY - 2.15)));
             double maxCapture = skyRide ? (surfaceY + 1.25)
-                    : (upright ? (surfaceY + 1.15) : (surfaceY + 0.55));
+                    : (upright ? (surfaceY + 1.20) : (surfaceY + 0.90));
             if (py < minCapture || py > maxCapture) {
                 continue;
             }
             if (jumping && py >= surfaceY - 0.10) {
                 continue;
             }
-            double targetY = skyRide ? surfaceY : Math.min(surfaceY, py + 0.78);
+            double targetY = skyRide ? surfaceY : Math.min(surfaceY, py + 0.95);
             entity.setPos(px, targetY, pz);
             Vec3 dm = entity.getDeltaMovement();
             if (dm.y < 0.0) {

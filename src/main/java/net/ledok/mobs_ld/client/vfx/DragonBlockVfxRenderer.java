@@ -15,6 +15,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -90,6 +92,140 @@ final class DragonBlockVfxRenderer {
     static void renderBlocks(BlockRenderDispatcher brd, ClientLevel world, PoseStack pose, MultiBufferSource buf,
                              int light, SpellVfxInstance e, float age, float partialTick,
                              boolean inWindup, float wp, float ap, float cm) {
+        if (e.kind == SpellVfxKind.DRAGON_BACK_SPIKES) {
+            renderEruptingBackSpikesBlocks(brd, pose, buf, light, e, age, inWindup, wp, ap, cm);
+        } else if (e.kind == SpellVfxKind.DRAGON_VOLCANIC_METEOR && e.count == 1 && e.radius < 8.0F) {
+            renderFallingVolcanicMeteorBlocks(brd, pose, buf, e, age, inWindup, wp, ap, cm);
+        }
+    }
+
+    /**
+     * 3D sculpted dorsal obsidian-and-magma spikes erupting straight out of the dragon's back scales where players run:
+     * trembles slightly out of his hide during windup, violently thrusts 3.2–3.8 blocks upward on impact, and retracts cleanly!
+     */
+    private static void renderEruptingBackSpikesBlocks(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf,
+                                                       int light, SpellVfxInstance e, float age,
+                                                       boolean inWindup, float wp, float ap, float cm) {
+        float reach = Mth.clamp(e.radius * 0.62F, 0.75F, 2.20F);
+        float maxHeight = Mth.clamp(e.height > 0.5F ? e.height : 3.2F, 2.2F, 4.4F);
+        float rise;
+        float jitter = 0.0F;
+        if (inWindup) {
+            // Trembling dark obsidian horn tips cracking through the dragon's scales right before eruption!
+            rise = (0.14F + 0.16F * easeInQuad(wp)) * cm;
+            jitter = Mth.sin(age * 44.0F) * (0.04F + 0.06F * wp);
+        } else if (ap < 0.16F) {
+            // Violent thrust straight upward out of his back!
+            rise = Mth.lerp(easeOutQuad(ap / 0.16F), 0.28F, 1.0F) * cm;
+        } else if (ap < 0.62F) {
+            // Sharp full-height jagged obsidian dorsal thorns held aloft!
+            rise = (1.0F - 0.04F * Mth.sin((ap - 0.16F) * 18.0F)) * cm;
+        } else {
+            // Smooth retraction back down into his scales!
+            rise = (1.0F - easeInQuad(clamp01((ap - 0.62F) / 0.38F))) * cm;
+        }
+        if (rise <= 0.03F) {
+            return;
+        }
+        if (e.radius >= 5.0F) {
+            // Wide body-anchored spike field (back_shake_inferno): inner + outer ring of 12 massive dorsal obsidian spikes!
+            int outerN = 8;
+            for (int i = 0; i < outerN; i++) {
+                float ang = i * (TAU / outerN) + (e.id % 5) * 0.25F;
+                float r = e.radius * 0.78F;
+                float sx = Mth.cos(ang) * r + jitter;
+                float sz = Mth.sin(ang) * r - jitter;
+                float yawDeg = (float) Math.toDegrees(Math.atan2(sx, sz));
+                drawTaperedDragonSpike(brd, pose, buf, light, sx, -0.08F, sz,
+                        0.68F, maxHeight * (i % 2 == 0 ? 1.05F : 0.88F) * rise, 14.0F, 0.0F, yawDeg);
+            }
+            for (int i = 0; i < 4; i++) {
+                float ang = i * (TAU * 0.25F) + 0.40F;
+                float r = e.radius * 0.36F;
+                float sx = Mth.cos(ang) * r - jitter;
+                float sz = Mth.sin(ang) * r + jitter;
+                float yawDeg = (float) Math.toDegrees(Math.atan2(sx, sz));
+                drawTaperedDragonSpike(brd, pose, buf, light, sx, -0.08F, sz,
+                        0.62F, maxHeight * 0.92F * rise, 10.0F, 0.0F, yawDeg);
+            }
+            return;
+        }
+        // Central massive dorsal spire + 4 outward-canted perimeter horn spikes!
+        drawTaperedDragonSpike(brd, pose, buf, light, jitter, 0.0F, jitter * 0.6F,
+                0.56F, maxHeight * rise, 0.0F, 0.0F, 18.0F + (e.id % 5) * 14.0F);
+        for (int i = 0; i < 4; i++) {
+            float ang = i * (TAU * 0.25F) + 0.38F + (e.id % 7) * 0.22F;
+            float sx = Mth.cos(ang) * reach + jitter;
+            float sz = Mth.sin(ang) * reach - jitter * 0.7F;
+            float hFrac = (i % 2 == 0) ? 0.78F : 0.68F;
+            float yawDeg = (float) Math.toDegrees(Math.atan2(sx, sz));
+            drawTaperedDragonSpike(brd, pose, buf, light, sx, -0.08F, sz,
+                    0.42F, maxHeight * hFrac * rise, 16.0F, 0.0F, yawDeg);
+        }
+    }
+
+    private static void drawTaperedDragonSpike(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf, int light,
+                                               float x, float baseY, float z, float baseWidth, float height,
+                                               float pitchDeg, float rollDeg, float yawDeg) {
+        if (height <= 0.10F) return;
+        pose.pushPose();
+        pose.translate(x, baseY, z);
+        pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
+        pose.mulPose(Axis.XP.rotationDegrees(pitchDeg));
+        pose.mulPose(Axis.ZP.rotationDegrees(rollDeg));
+        // 3 tapered voxel tiers: glowing magma-cracked root -> dark polished blackstone shaft -> razor obsidian tip!
+        drawBlockVoxel(brd, Blocks.MAGMA_BLOCK.defaultBlockState(), pose, buf, FULL_BRIGHT,
+                0.0F, height * 0.15F, 0.0F, baseWidth * 1.05F, height * 0.30F, baseWidth * 1.05F, 0.0F, 0.0F, 0.0F);
+        drawBlockVoxel(brd, Blocks.POLISHED_BLACKSTONE.defaultBlockState(), pose, buf, light,
+                0.0F, height * 0.48F, 0.0F, baseWidth * 0.72F, height * 0.42F, baseWidth * 0.72F, 0.0F, 22.0F, 0.0F);
+        drawBlockVoxel(brd, Blocks.OBSIDIAN.defaultBlockState(), pose, buf, light,
+                0.0F, height * 0.82F, 0.0F, baseWidth * 0.36F, height * 0.38F, baseWidth * 0.36F, 0.0F, 45.0F, 0.0F);
+        pose.popPose();
+    }
+
+    /** Tumbling 3D blazing obsidian-magma volcanic meteor plunging out of the sky onto its target rune! */
+    private static void renderFallingVolcanicMeteorBlocks(BlockRenderDispatcher brd, PoseStack pose, MultiBufferSource buf,
+                                                          SpellVfxInstance e, float age,
+                                                          boolean inWindup, float wp, float ap, float cm) {
+        if (inWindup) {
+            float dropH = Math.max(15.0F, Math.min(28.0F, e.height > 2.0F ? e.height : 18.0F));
+            float y = Mth.lerp(easeInQuad(wp), dropH, 0.55F);
+            float sc = (0.65F + 0.45F * easeOutQuad(wp)) * cm;
+            float spin = age * 210.0F + e.id * 37.0F;
+            drawBlockVoxel(brd, Blocks.MAGMA_BLOCK.defaultBlockState(), pose, buf, FULL_BRIGHT,
+                    0.0F, y, 0.0F, 0.92F * sc, 0.92F * sc, 0.92F * sc, spin, spin * 0.75F, 0.0F);
+            drawBlockVoxel(brd, Blocks.OBSIDIAN.defaultBlockState(), pose, buf, FULL_BRIGHT,
+                    0.0F, y, 0.0F, 1.12F * sc, 0.62F * sc, 0.76F * sc, -spin * 0.8F, spin * 0.5F, 25.0F);
+            return;
+        }
+        // Impact shatter fragments bouncing cleanly outward!
+        float shrink = (1.0F - easeInQuad(clamp01((ap - 0.30F) / 0.50F))) * cm;
+        if (shrink <= 0.06F) return;
+        for (int i = 0; i < 6; i++) {
+            float ang = i * (TAU / 6.0F) + (e.id % 5) * 0.4F;
+            float dist = Mth.lerp(easeOutQuad(ap), 0.35F, Math.max(1.6F, e.radius * 0.88F));
+            float fx = Mth.cos(ang) * dist;
+            float fz = Mth.sin(ang) * dist;
+            float fy = Math.max(0.16F, 0.25F + 3.0F * (0.65F + 0.35F * (i % 2)) * ap * (1.0F - ap));
+            BlockState st = (i % 2 == 0) ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState();
+            float sz = 0.34F * shrink;
+            drawBlockVoxel(brd, st, pose, buf, FULL_BRIGHT,
+                    fx, fy, fz, sz, sz, sz, age * 260.0F + i * 50.0F, age * 190.0F + i * 33.0F, 0.0F);
+        }
+    }
+
+    private static void drawBlockVoxel(BlockRenderDispatcher brd, BlockState state, PoseStack pose, MultiBufferSource buf,
+                                       int light, float x, float y, float z, float sx, float sy, float sz,
+                                       float rx, float ry, float rz) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        if (ry != 0.0F) pose.mulPose(Axis.YP.rotationDegrees(ry));
+        if (rx != 0.0F) pose.mulPose(Axis.XP.rotationDegrees(rx));
+        if (rz != 0.0F) pose.mulPose(Axis.ZP.rotationDegrees(rz));
+        pose.scale(sx, sy, sz);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        brd.renderSingleBlock(state, pose, buf, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
     }
 
     static void renderRpgDecals(List<SpellVfxInstance> active, ClientLevel world, PoseStack pose,
@@ -141,6 +277,10 @@ final class DragonBlockVfxRenderer {
             pose.translate(e.x - cam.x, e.y - cam.y + 0.06, e.z - cam.z);
             pose.mulPose(Axis.YP.rotationDegrees(-e.yaw));
 
+            if (inWindup) {
+                renderDodgeRollTelegraph(pose, consumers, e, wp, cm);
+            }
+
             switch (e.kind) {
                 case DRAGON_CALDERA_ERUPT -> renderCalderaFireRpg(pose, consumers, e, age, inWindup, wp, ap, fill, cm, rCol, gCol, bCol, aCol);
                 case DRAGON_VOLCANIC_METEOR -> renderPlacidusaxStrikeRpg(pose, consumers, e, age, inWindup, wp, ap, fill, cm, rCol, gCol, bCol, aCol);
@@ -167,6 +307,8 @@ final class DragonBlockVfxRenderer {
                         renderObsidianBladeRpg(pose, consumers, e, inWindup, ap, fill, cm, rCol, gCol, bCol, aCol);
                 case DRAGON_TAIL_CYCLONE ->
                         renderTailCycloneRpg(pose, consumers, e, age, inWindup, ap, fill, cm, rCol, gCol, bCol, aCol);
+                case DRAGON_BACK_SPIKES ->
+                        renderBackSpikesRpg(pose, consumers, e, age, inWindup, wp, ap, fill, cm, rCol, gCol, bCol, aCol);
                 default -> {
                 }
             }
@@ -775,6 +917,21 @@ final class DragonBlockVfxRenderer {
                 0.0F, vScroll * 0.72F, 1.0F, vScroll * 0.72F + (float) (len / 9.0), 255, 112, 42, aOut);
     }
 
+    private static void renderBackSpikesRpg(PoseStack pose, MultiBufferSource consumers, SpellVfxInstance e,
+                                            float age, boolean inWindup, float wp, float ap, float fill, float cm,
+                                            int rCol, int gCol, int bCol, int aCol) {
+        drawGroundCircle(pose, consumers, TEX_BELLY_NOVA, e.radius, age * 18.0F, rCol, gCol, bCol, aCol);
+        if (inWindup) {
+            drawGroundCircle(pose, consumers, TEX_SHOCKWAVE_RING, e.radius * fill, -age * 46.0F,
+                    255, 198, 96, Mth.clamp((int) (aCol * 0.90F), 1, 255));
+        } else if (ap < 0.65F) {
+            float fade = (1.0F - ap / 0.65F) * cm;
+            int pa = Mth.clamp((int) (fade * 240.0F), 1, 255);
+            drawGroundCircle(pose, consumers, TEX_SHOCKWAVE_RING, e.radius * (0.95F + 0.35F * ap), age * 58.0F,
+                    255, 224, 130, pa);
+        }
+    }
+
     private static Vec3 resolveMouthWorld(ClientLevel world, SpellVfxInstance e) {
         if (e.sourceEntityId >= 0) {
             Entity src = world.getEntity(e.sourceEntityId);
@@ -787,6 +944,250 @@ final class DragonBlockVfxRenderer {
             }
         }
         return null;
+    }
+
+    // =========================================================================
+    // Combat-Roll Grade Crisp Full-Footprint Ground Telegraph Outlines
+    // =========================================================================
+
+    /**
+     * Draws an unmistakable, pixel-accurate full-hitbox perimeter outline + synchronized impact progress fill during
+     * {@code inWindup} for EVERY dragon attack shape (cones, corridors, multi-ray fissures, circles &amp; hollow rings)
+     * so players with dodge-roll mods (e.g. Combat Roll) always see the EXACT danger edge and exact roll timing!
+     */
+    private static void renderDodgeRollTelegraph(PoseStack pose, MultiBufferSource consumers,
+                                                 SpellVfxInstance e, float wp, float cm) {
+        boolean isFriendlyCyan = (e.kind == SpellVfxKind.DRAGON_CALDERA_ERUPT && e.count == 8);
+        switch (e.kind) {
+            case DRAGON_BREATH_STREAM, DRAGON_MAGMA_CRUNCH -> {
+                if (e.width > 0.25F) {
+                    drawLaneTelegraphOutline(pose, consumers, Math.max(1.2F, e.width * 0.5F), e.length, wp, cm);
+                } else {
+                    drawConeTelegraphOutline(pose, consumers, e.radius, e.angle, wp, cm);
+                }
+            }
+            case DRAGON_CLAW_SLASH, DRAGON_WING_CRUSH, DRAGON_WING_TEMPEST -> {
+                if (e.width > 0.25F && e.angle >= 350.0F) {
+                    drawLaneTelegraphOutline(pose, consumers, e.width * 0.5F, e.length, wp, cm);
+                } else {
+                    drawConeTelegraphOutline(pose, consumers, e.radius, e.angle, wp, cm);
+                }
+            }
+            case DRAGON_TAIL_SWEEP -> {
+                if (e.width > 0.5F && e.width < e.radius) {
+                    drawRingTelegraphOutline(pose, consumers, e.width, e.radius, wp, cm, false);
+                } else {
+                    drawConeTelegraphOutline(pose, consumers, e.radius, e.angle, wp, cm);
+                }
+            }
+            case DRAGON_TECTONIC_RIFT, DRAGON_CROSS_FISSURE -> {
+                int rays = e.kind == SpellVfxKind.DRAGON_CROSS_FISSURE
+                        ? (e.count > 1 ? e.count : 4)
+                        : (e.count > 1 ? e.count : 1);
+                float halfW = Math.max(1.2F, e.width * 0.5F);
+                for (int i = 0; i < rays; i++) {
+                    pose.pushPose();
+                    if (rays > 1) {
+                        pose.mulPose(Axis.YP.rotationDegrees((360.0F / rays) * i));
+                    }
+                    drawLaneTelegraphOutline(pose, consumers, halfW, e.length, wp, cm);
+                    pose.popPose();
+                }
+            }
+            case DRAGON_OBSIDIAN_BLADE, DRAGON_SKY_NAPALM -> {
+                float halfW = Math.max(1.1F, e.width * 0.5F);
+                drawLaneTelegraphOutline(pose, consumers, halfW, e.length, wp, cm);
+            }
+            case DRAGON_CALDERA_ERUPT, DRAGON_VOLCANIC_METEOR, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
+                 DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE, DRAGON_TAIL_CYCLONE,
+                 DRAGON_BACK_SPIKES -> {
+                float innerR = (e.width > 0.4F && e.width < e.radius) ? e.width : 0.0F;
+                drawRingTelegraphOutline(pose, consumers, innerR, e.radius, wp, cm, isFriendlyCyan);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Exact full-radius cone perimeter + side edges + smooth radial countdown sweep for dodge-rolling! */
+    private static void drawConeTelegraphOutline(PoseStack pose, MultiBufferSource consumers,
+                                                 float radius, float angleDeg, float wp, float cm) {
+        if (radius <= 0.3F || angleDeg <= 1.0F) return;
+        VertexConsumer vc = consumers.getBuffer(RenderType.debugQuads());
+        Matrix4f m = pose.last().pose();
+        float halfRad = Math.min(179.0F, angleDeg * 0.5F) * DEG_TO_RAD;
+        int segs = Mth.clamp((int) Math.ceil(angleDeg / 8.0F), 8, 36);
+        float borderW = Mth.clamp(radius * 0.035F, 0.24F, 0.52F);
+        boolean flash = wp > 0.84F;
+        int fillA = Mth.clamp((int) ((0.18F + 0.14F * wp) * cm * 255.0F), 1, 255);
+        int progA = Mth.clamp((int) ((0.30F + 0.24F * wp) * cm * 255.0F), 1, 255);
+        int rimA = Mth.clamp((int) ((0.76F + 0.24F * wp) * cm * 255.0F), 1, 255);
+        int rimR = 255;
+        int rimG = flash ? 245 : 155;
+        int rimB = flash ? 185 : 42;
+        float progR = radius * clamp01(wp);
+        float yFill = 0.03F;
+        float yRim = 0.05F;
+
+        for (int i = 0; i < segs; i++) {
+            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
+            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float s0 = Mth.sin(a0), c0 = Mth.cos(a0);
+            float s1 = Mth.sin(a1), c1 = Mth.cos(a1);
+            // Full 100% cone danger tint
+            emitFlatQuad(vc, m,
+                    0.0F, yFill, 0.0F,
+                    0.0F, yFill, 0.0F,
+                    s1 * radius, yFill, c1 * radius,
+                    s0 * radius, yFill, c0 * radius,
+                    255, 58, 18, fillA);
+            // Expanding countdown fill reaching exact outer rim at impact!
+            if (progR > 0.2F) {
+                emitFlatQuad(vc, m,
+                        0.0F, yFill + 0.01F, 0.0F,
+                        0.0F, yFill + 0.01F, 0.0F,
+                        s1 * progR, yFill + 0.01F, c1 * progR,
+                        s0 * progR, yFill + 0.01F, c0 * progR,
+                        255, 138, 32, progA);
+            }
+            // Crisp outer arc border at exact 100% hit radius!
+            float rIn = Math.max(0.0F, radius - borderW);
+            emitFlatQuad(vc, m,
+                    s0 * rIn, yRim, c0 * rIn,
+                    s1 * rIn, yRim, c1 * rIn,
+                    s1 * radius, yRim, c1 * radius,
+                    s0 * radius, yRim, c0 * radius,
+                    rimR, rimG, rimB, rimA);
+        }
+        // Both exact left & right straight cone edge rails!
+        for (float sign : new float[]{-1.0F, 1.0F}) {
+            float a = sign * halfRad;
+            float fx = Mth.sin(a), fz = Mth.cos(a);
+            float nx = -fz * sign * borderW, nz = fx * sign * borderW;
+            emitFlatQuad(vc, m,
+                    0.0F, yRim, 0.0F,
+                    nx, yRim, nz,
+                    fx * radius + nx, yRim, fz * radius + nz,
+                    fx * radius, yRim, fz * radius,
+                    rimR, rimG, rimB, rimA);
+        }
+    }
+
+    /** Exact full-length & full-width rectangle border + forward countdown wave! */
+    private static void drawLaneTelegraphOutline(PoseStack pose, MultiBufferSource consumers,
+                                                 float halfW, float length, float wp, float cm) {
+        if (halfW <= 0.15F || length <= 0.3F) return;
+        VertexConsumer vc = consumers.getBuffer(RenderType.debugQuads());
+        Matrix4f m = pose.last().pose();
+        float b = Mth.clamp(halfW * 0.14F, 0.20F, 0.44F);
+        boolean flash = wp > 0.84F;
+        int fillA = Mth.clamp((int) ((0.18F + 0.14F * wp) * cm * 255.0F), 1, 255);
+        int progA = Mth.clamp((int) ((0.30F + 0.24F * wp) * cm * 255.0F), 1, 255);
+        int rimA = Mth.clamp((int) ((0.78F + 0.22F * wp) * cm * 255.0F), 1, 255);
+        int rimG = flash ? 245 : 155;
+        int rimB = flash ? 185 : 42;
+        float yFill = 0.03F;
+        float yRim = 0.05F;
+        // Full 100% corridor fill
+        emitFlatQuad(vc, m, -halfW, yFill, 0.0F, halfW, yFill, 0.0F, halfW, yFill, length, -halfW, yFill, length,
+                255, 58, 18, fillA);
+        // Advancing countdown bar reaching exact far edge at impact!
+        float progL = length * clamp01(wp);
+        if (progL > 0.2F) {
+            emitFlatQuad(vc, m, -halfW, yFill + 0.01F, 0.0F, halfW, yFill + 0.01F, 0.0F,
+                    halfW, yFill + 0.01F, progL, -halfW, yFill + 0.01F, progL, 255, 142, 32, progA);
+        }
+        // 4 crisp perimeter rails (left, right, near, far)
+        emitFlatQuad(vc, m, -halfW, yRim, 0.0F, -halfW + b, yRim, 0.0F, -halfW + b, yRim, length, -halfW, yRim, length,
+                255, rimG, rimB, rimA);
+        emitFlatQuad(vc, m, halfW - b, yRim, 0.0F, halfW, yRim, 0.0F, halfW, yRim, length, halfW - b, yRim, length,
+                255, rimG, rimB, rimA);
+        emitFlatQuad(vc, m, -halfW, yRim, 0.0F, halfW, yRim, 0.0F, halfW, yRim, b, -halfW, yRim, b,
+                255, rimG, rimB, rimA);
+        emitFlatQuad(vc, m, -halfW, yRim, Math.max(0.0F, length - b), halfW, yRim, Math.max(0.0F, length - b),
+                halfW, yRim, length, -halfW, yRim, length, 255, rimG, rimB, rimA);
+    }
+
+    /** Exact circle or hollow-ring perimeter outline(s) + advancing countdown ring for dodge-rolling! */
+    private static void drawRingTelegraphOutline(PoseStack pose, MultiBufferSource consumers,
+                                                 float innerR, float outerR, float wp, float cm,
+                                                 boolean isFriendlyCyan) {
+        if (outerR <= 0.3F) return;
+        VertexConsumer vc = consumers.getBuffer(RenderType.debugQuads());
+        Matrix4f m = pose.last().pose();
+        int segs = Mth.clamp((int) Math.ceil(outerR * 3.0F), 24, 56);
+        float borderW = Mth.clamp(outerR * 0.04F, 0.20F, 0.48F);
+        boolean flash = wp > 0.84F;
+        int fillA = Mth.clamp((int) ((0.16F + 0.14F * wp) * cm * 255.0F), 1, 255);
+        int progA = Mth.clamp((int) ((0.28F + 0.24F * wp) * cm * 255.0F), 1, 255);
+        int rimA = Mth.clamp((int) ((0.76F + 0.24F * wp) * cm * 255.0F), 1, 255);
+        int fR = isFriendlyCyan ? 32 : 255;
+        int fG = isFriendlyCyan ? 215 : 58;
+        int fB = isFriendlyCyan ? 255 : 18;
+        int rR = isFriendlyCyan ? 110 : 255;
+        int rG = isFriendlyCyan ? 250 : (flash ? 245 : 162);
+        int rB = isFriendlyCyan ? 255 : (flash ? 185 : 44);
+        float progR = Mth.lerp(clamp01(wp), innerR, outerR);
+        float yFill = 0.03F;
+        float yRim = 0.05F;
+
+        for (int i = 0; i < segs; i++) {
+            float a0 = TAU * i / segs;
+            float a1 = TAU * (i + 1) / segs;
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            // Full exact danger band (leaves hollow-ring safe center 100% clear!)
+            emitFlatQuad(vc, m,
+                    c0 * innerR, yFill, s0 * innerR,
+                    c1 * innerR, yFill, s1 * innerR,
+                    c1 * outerR, yFill, s1 * outerR,
+                    c0 * outerR, yFill, s0 * outerR,
+                    fR, fG, fB, fillA);
+            // Expanding progress ring reaching exact outer rim at impact!
+            if (progR > innerR + 0.08F) {
+                float bandIn = Math.max(innerR, progR - borderW * 1.4F);
+                emitFlatQuad(vc, m,
+                        c0 * bandIn, yFill + 0.01F, s0 * bandIn,
+                        c1 * bandIn, yFill + 0.01F, s1 * bandIn,
+                        c1 * progR, yFill + 0.01F, s1 * progR,
+                        c0 * progR, yFill + 0.01F, s0 * progR,
+                        isFriendlyCyan ? 185 : 255, isFriendlyCyan ? 255 : 170, isFriendlyCyan ? 255 : 52, progA);
+            }
+            // Crisp outer perimeter ring at exact 100% outer radius!
+            float outIn = Math.max(innerR, outerR - borderW);
+            emitFlatQuad(vc, m,
+                    c0 * outIn, yRim, s0 * outIn,
+                    c1 * outIn, yRim, s1 * outIn,
+                    c1 * outerR, yRim, s1 * outerR,
+                    c0 * outerR, yRim, s0 * outerR,
+                    rR, rG, rB, rimA);
+            // Crisp inner safe-pocket perimeter ring for hollow rings!
+            if (innerR > 0.35F) {
+                float inOut = Math.min(outerR, innerR + borderW);
+                emitFlatQuad(vc, m,
+                        c0 * innerR, yRim, s0 * innerR,
+                        c1 * innerR, yRim, s1 * innerR,
+                        c1 * inOut, yRim, s1 * inOut,
+                        c0 * inOut, yRim, s0 * inOut,
+                        255, 226, 92, rimA);
+            }
+        }
+    }
+
+    private static void emitFlatQuad(VertexConsumer vc, Matrix4f m,
+                                     float x0, float y0, float z0,
+                                     float x1, float y1, float z1,
+                                     float x2, float y2, float z2,
+                                     float x3, float y3, float z3,
+                                     int r, int g, int b, int a) {
+        vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
+        vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
+        vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
     }
 
     // =========================================================================

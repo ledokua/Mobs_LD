@@ -158,7 +158,7 @@ public class LdMobModel extends GeoModel<LdMob> {
             }
         }
 
-        // Slots 4..6: 3 Dorsal Spine Plates (ABSOLUTE steady pry 0 -> 36 deg + active target pulse in Stage 1; launch-off on break!)
+        // Slots 4..6: 3 Dorsal Spine Plates (ABSOLUTE steady pry 0 -> 36 deg; pulse ONLY when active in Stage 1!)
         for (int i = 4; i < 7; i++) {
             GeoBone bone = getAnimationProcessor().getBone(WorldBreakerEncounter.ARMOR_BONE_NAMES.get(i));
             if (bone == null) {
@@ -168,8 +168,8 @@ public class LdMobModel extends GeoModel<LdMob> {
             int pct = mob.armorNodeHealthPct(i);
             if (pct > 0) {
                 float dmg = 1.0F - pct / 100.0F;
-                float pulse = stage == WorldBreakerEncounter.STAGE_SPINE
-                        ? (1.03F + 0.08F * Mth.sin(time * 3.2F + i * 1.1F)) : 1.0F;
+                boolean spineActive = stage == WorldBreakerEncounter.STAGE_SPINE && !shrinesShielding;
+                float pulse = spineActive ? (1.04F + 0.11F * Mth.sin(time * 3.6F + i * 1.1F)) : 1.0F;
                 bone.setHidden(false);
                 bone.setRotX(snap.getRotX() + 0.62F * dmg);
                 bone.setRotY(snap.getRotY());
@@ -244,8 +244,9 @@ public class LdMobModel extends GeoModel<LdMob> {
             }
         }
 
-        // 7 Native Bleeding Wound Bones (slots 0..3 legs, 4..6 dorsal spine): hidden while armor is intact,
-        // revealed & bulging unmistakably as glowing 3D molten fissures on legs in STAGE_WOUNDED_LEGS!
+        // 7 Native Bleeding Wound Bones (slots 0..3 legs, 4..6 dorsal spine): hidden while armor is intact.
+        // STRICT ACTIVE-ONLY PULSATION: ONLY currently attackable unbroken leg wounds (STAGE_WOUNDED_LEGS, slots 13..16)
+        // or open stagger dorsal scars (STAGE_STAGGER_DOWNED) pulse — every inactive/broken scar stays 100% static!
         for (int i = 0; i < WorldBreakerEncounter.WOUND_BONE_NAMES.size(); i++) {
             GeoBone wound = getAnimationProcessor().getBone(WorldBreakerEncounter.WOUND_BONE_NAMES.get(i));
             if (wound == null) {
@@ -254,13 +255,25 @@ public class LdMobModel extends GeoModel<LdMob> {
             boolean exposed = mob.armorNodeHealthPct(i) <= 0;
             wound.setHidden(!exposed);
             if (exposed) {
-                boolean activeLegTarget = i < 4 && stage == WorldBreakerEncounter.STAGE_WOUNDED_LEGS && !shrinesShielding;
-                float baseScale = activeLegTarget ? 1.24F : 1.0F;
-                float amp = activeLegTarget ? 0.14F : 0.06F;
-                float pulse = baseScale + amp * Mth.sin(time * (activeLegTarget ? 3.5F : 2.1F) + i * 0.9F);
-                wound.setScaleX(pulse);
-                wound.setScaleY(baseScale + (amp * 0.8F) * Mth.sin(time * (activeLegTarget ? 3.5F : 2.1F) + i * 0.9F));
-                wound.setScaleZ(pulse);
+                boolean activeLegTarget = i < 4 && stage == WorldBreakerEncounter.STAGE_WOUNDED_LEGS
+                        && !shrinesShielding && mob.armorNodeHealthPct(13 + i) > 0;
+                boolean activeStaggerSpine = i >= 4 && stage == WorldBreakerEncounter.STAGE_STAGGER_DOWNED
+                        && !shrinesShielding;
+                if (activeLegTarget) {
+                    float wave = Mth.sin(time * 3.6F + i * 0.9F);
+                    wound.setScaleX(1.22F + 0.14F * wave);
+                    wound.setScaleY(1.22F + 0.11F * wave);
+                    wound.setScaleZ(1.22F + 0.14F * wave);
+                } else if (activeStaggerSpine) {
+                    float wave = Mth.sin(time * 3.4F + i * 0.9F);
+                    wound.setScaleX(1.08F + 0.11F * wave);
+                    wound.setScaleY(1.12F + 0.11F * wave);
+                    wound.setScaleZ(1.08F + 0.11F * wave);
+                } else {
+                    wound.setScaleX(1.0F);
+                    wound.setScaleY(1.0F);
+                    wound.setScaleZ(1.0F);
+                }
             }
         }
 
@@ -348,13 +361,15 @@ public class LdMobModel extends GeoModel<LdMob> {
             }
         }
 
-        // Exposed Molten World-Heart Core: bursts open pulsing in Stage 4 Finale!
+        // Exposed Molten World-Heart Core: shown in Stage 4 Finale, pulsing ONLY once Phase 5 Final Seals break!
         GeoBone heart = getAnimationProcessor().getBone(WorldBreakerEncounter.HEART_BONE_NAME);
         if (heart != null) {
             boolean showHeart = stage >= WorldBreakerEncounter.STAGE_HEART_FINALE;
             heart.setHidden(!showHeart);
             if (showHeart) {
-                float pulse = 1.0F + 0.14F * Mth.sin(time * 2.4F);
+                boolean heartActive = stage == WorldBreakerEncounter.STAGE_HEART_FINALE
+                        && mob.isStageVulnerableSynced() && !shrinesShielding;
+                float pulse = heartActive ? (1.04F + 0.14F * Mth.sin(time * 3.0F)) : 1.0F;
                 heart.setScaleX(pulse);
                 heart.setScaleY(pulse);
                 heart.setScaleZ(pulse);

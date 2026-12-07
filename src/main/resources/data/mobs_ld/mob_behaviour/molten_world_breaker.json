@@ -199,7 +199,12 @@
         "basalt_boulder_toss",
         "ember_comet_rain",
         "low_flame_flyby",
-        "aerial_hover_barrage"
+        "aerial_hover_barrage",
+        "right_wing_sweep_breath",
+        "left_wing_sweep_breath",
+        "triple_tail_thrash",
+        "skyward_back_meteor_breath",
+        "frontal_claw_jaw_combo"
       ]
     },
     {
@@ -255,7 +260,12 @@
         "orbital_flame_circle",
         "aerial_hover_barrage",
         "aerial_wing_shockwave",
-        "aerial_lightning_rain"
+        "aerial_lightning_rain",
+        "right_wing_sweep_breath",
+        "left_wing_sweep_breath",
+        "triple_tail_thrash",
+        "skyward_back_meteor_breath",
+        "frontal_claw_jaw_combo"
       ]
     },
     {
@@ -352,7 +362,12 @@
         "aerial_lightning_rain",
         "aerial_tail_slam_dive",
         "aerial_ruin_laser_sweep",
-        "aerial_spiral_dive"
+        "aerial_spiral_dive",
+        "right_wing_sweep_breath",
+        "left_wing_sweep_breath",
+        "triple_tail_thrash",
+        "skyward_back_meteor_breath",
+        "frontal_claw_jaw_combo"
       ]
     },
     {
@@ -455,7 +470,12 @@
         "aerial_ruin_laser_sweep",
         "aerial_caldera_bombing",
         "aerial_spiral_dive",
-        "aerial_crossfire_strafe"
+        "aerial_crossfire_strafe",
+        "right_wing_sweep_breath",
+        "left_wing_sweep_breath",
+        "triple_tail_thrash",
+        "skyward_back_meteor_breath",
+        "frontal_claw_jaw_combo"
       ]
     },
     {
@@ -562,7 +582,12 @@
         "aerial_ruin_laser_sweep",
         "aerial_caldera_bombing",
         "aerial_spiral_dive",
-        "aerial_crossfire_strafe"
+        "aerial_crossfire_strafe",
+        "right_wing_sweep_breath",
+        "left_wing_sweep_breath",
+        "triple_tail_thrash",
+        "skyward_back_meteor_breath",
+        "frontal_claw_jaw_combo"
       ]
     }
   ],
@@ -848,7 +873,7 @@
       "duration": 1.9,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 23,
       "cooldown": [
         6.5,
         9.5
@@ -922,7 +947,7 @@
       "duration": 2.1,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 16,
+      "weight": 24,
       "cooldown": [
         7.0,
         10.0
@@ -1011,7 +1036,7 @@
       "duration": 2.35,
       "track_until": 0.35,
       "no_repeat": true,
-      "weight": 14,
+      "weight": 22,
       "cooldown": [
         9.0,
         12.5
@@ -1075,7 +1100,7 @@
       "duration": 2.3,
       "track_until": 0.0,
       "no_repeat": true,
-      "weight": 19,
+      "weight": 23,
       "cooldown": [
         6.0,
         9.0
@@ -1141,7 +1166,7 @@
       "duration": 2.55,
       "track_until": 0.2,
       "no_repeat": true,
-      "weight": 18,
+      "weight": 23,
       "cooldown": [
         6.0,
         9.0
@@ -1167,7 +1192,7 @@
           "origin": "self",
           "shape": {
             "type": "circle",
-            "radius": 10.5
+            "radius": 15.0
           },
           "telegraph": {
             "show": false,
@@ -1207,7 +1232,7 @@
       "duration": 2.75,
       "track_until": 0.2,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 22,
       "cooldown": [
         7.5,
         11.0
@@ -1274,14 +1299,14 @@
       "duration": 3.45,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 18,
+      "weight": 19,
       "cooldown": [
         6.5,
         9.5
       ],
       "range": {
         "min": 0.0,
-        "max": 20.0
+        "max": 22.0
       },
       "include_unreachable": true,
       "events": [
@@ -1290,90 +1315,123 @@
           "at": 0.0,
           "sound": {
             "id": "minecraft:entity.ender_dragon.growl",
-            "pitch": 0.5,
+            "pitch": 0.48,
             "volume": 3.8
           }
         },
         {
           "type": "hit",
-          "at": 1.2,
+          "at": 1.15,
           "origin": "self",
           "shape": {
             "type": "cone",
-            "radius": 13.5,
-            "angle": 115.0
+            "radius": 19.5,
+            "angle": 165.0
           },
           "telegraph": {
             "show": false,
-            "from": 0.25
+            "from": 0.22
           },
           "hit": {
             "amount": 35.0,
             "damage_type": "mobs_ld:cataclysm_magma",
-            "knockback": 1.25,
-            "ignite": 6.0
+            "knockback": 1.35,
+            "ignite": 6.5
           },
-          "offset": 2.0,
-          "rotate": 165.0
+          "offset": 4.5,
+          "rotate": 155.0
         },
         {
           "type": "vfx",
-          "at": 0.25,
+          "at": 0.22,
           "kind": "dragon_breath_stream",
           "origin": "locked",
-          "windup": 0.95,
-          "duration": 1.4,
+          "windup": 0.93,
+          "duration": 1.45,
           "color": "#FF5500",
-          "secondary_color": "#FFF0A6"
+          "secondary_color": "#FFF0A6",
+          "height": 4.5
         },
         {
           "type": "fx",
-          "at": 1.2,
+          "at": 1.15,
           "sound": {
             "id": "minecraft:entity.blaze.shoot",
-            "pitch": 0.54,
-            "volume": 3.8
+            "pitch": 0.52,
+            "volume": 4.0
           }
         },
         {
           "type": "hit",
-          "at": 2.25,
+          "at": 1.75,
           "origin": "self",
           "shape": {
-            "type": "cone",
-            "radius": 14.0,
-            "angle": 115.0
+            "type": "circle",
+            "radius": 14.5
           },
           "telegraph": {
             "show": false,
-            "from": 1.3
+            "from": 0.85
+          },
+          "hit": {
+            "amount": 32.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.2,
+            "ignite": 6.5
+          },
+          "offset": 1.5
+        },
+        {
+          "type": "vfx",
+          "at": 0.85,
+          "kind": "dragon_belly_nova",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.45,
+          "color": "#FF4400",
+          "secondary_color": "#FFF0A6",
+          "height": 4.8
+        },
+        {
+          "type": "hit",
+          "at": 2.35,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 20.0,
+            "angle": 165.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 1.35
           },
           "hit": {
             "amount": 37.0,
             "damage_type": "mobs_ld:cataclysm_magma",
-            "knockback": 1.35,
-            "ignite": 6.0
+            "knockback": 1.45,
+            "ignite": 7.0
           },
-          "offset": 2.0,
-          "rotate": -165.0
+          "offset": 4.5,
+          "rotate": -155.0
         },
         {
           "type": "vfx",
-          "at": 1.3,
+          "at": 1.35,
           "kind": "dragon_breath_stream",
           "origin": "locked",
-          "windup": 0.95,
-          "duration": 1.4,
+          "windup": 1.0,
+          "duration": 1.45,
           "color": "#E63B00",
-          "secondary_color": "#FFF0A6"
+          "secondary_color": "#FFF0A6",
+          "height": 4.5
         },
         {
           "type": "fx",
-          "at": 2.25,
+          "at": 2.35,
           "sound": {
             "id": "minecraft:entity.blaze.shoot",
-            "pitch": 0.48,
-            "volume": 3.8
+            "pitch": 0.46,
+            "volume": 4.0
           }
         }
       ]
@@ -1463,7 +1521,7 @@
       "duration": 2.9,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 22,
       "cooldown": [
         7.5,
         10.5
@@ -1622,7 +1680,7 @@
       "duration": 2.75,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 23,
       "cooldown": [
         7.5,
         11.0
@@ -1694,7 +1752,7 @@
       "duration": 2.85,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 16,
+      "weight": 22,
       "cooldown": [
         8.5,
         12.0
@@ -1761,7 +1819,7 @@
       "duration": 3.3,
       "track_until": 0.2,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 20,
       "cooldown": [
         8.5,
         12.0
@@ -1819,6 +1877,47 @@
             "id": "minecraft:entity.generic.explode",
             "pitch": 0.48,
             "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.4,
+          "origin": "self",
+          "shape": {
+            "type": "circle",
+            "radius": 9.5
+          },
+          "height": 16.0,
+          "depth": 2.5,
+          "telegraph": {
+            "show": false,
+            "from": 1.1
+          },
+          "hit": {
+            "amount": 33.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 0.0,
+            "ignite": 4.5
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.1,
+          "kind": "dragon_back_spikes",
+          "origin": "locked",
+          "windup": 1.3,
+          "duration": 2.35,
+          "color": "#FF4400",
+          "secondary_color": "#FFF0A6",
+          "height": 3.8
+        },
+        {
+          "type": "fx",
+          "at": 2.4,
+          "sound": {
+            "id": "minecraft:block.deepslate.break",
+            "pitch": 0.56,
+            "volume": 3.4
           }
         }
       ]
@@ -2172,7 +2271,7 @@
       "duration": 3.65,
       "track_until": 0.35,
       "no_repeat": true,
-      "weight": 19,
+      "weight": 25,
       "cooldown": [
         8.5,
         12.0
@@ -4026,7 +4125,7 @@
       "duration": 3.1,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 20,
       "cooldown": [
         9.0,
         12.5
@@ -4172,7 +4271,7 @@
       "duration": 3.2,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 20,
       "cooldown": [
         9.0,
         12.5
@@ -5264,7 +5363,7 @@
       "duration": 2.6,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 16,
+      "weight": 22,
       "cooldown": [
         8.0,
         11.5
@@ -5514,7 +5613,7 @@
       "duration": 2.85,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 23,
       "cooldown": [
         9.0,
         12.5
@@ -6258,7 +6357,7 @@
           "origin": "self",
           "shape": {
             "type": "circle",
-            "radius": 11.5
+            "radius": 16.0
           },
           "telegraph": {
             "show": false,
@@ -6297,8 +6396,8 @@
           "origin": "self",
           "shape": {
             "type": "ring",
-            "inner": 10.5,
-            "outer": 24.5
+            "inner": 14.5,
+            "outer": 28.0
           },
           "telegraph": {
             "show": false,
@@ -6738,10 +6837,10 @@
       "duration": 7.4,
       "track_until": 1.85,
       "no_repeat": true,
-      "weight": 15,
+      "weight": 4,
       "cooldown": [
-        18.0,
-        25.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -6947,7 +7046,8 @@
           "until": 7.35,
           "multiplier": 1.25
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "aerial_wing_shockwave": {
       "clip": "takeoff",
@@ -7122,10 +7222,10 @@
       "duration": 7.4,
       "track_until": 1.95,
       "no_repeat": true,
-      "weight": 15,
+      "weight": 4,
       "cooldown": [
-        20.0,
-        26.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -7286,7 +7386,8 @@
             "volume": 4.0
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "aerial_tail_slam_dive": {
       "clip": "takeoff",
@@ -7618,10 +7719,10 @@
       "duration": 7.6,
       "track_until": 1.95,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 4,
       "cooldown": [
-        20.0,
-        28.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -7825,7 +7926,8 @@
             "volume": 4.0
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "scorched_earth_drag": {
       "clip": "jaw_plow",
@@ -8698,10 +8800,10 @@
       "duration": 3.15,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 18,
+      "weight": 4,
       "cooldown": [
-        7.5,
-        10.5
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -8798,14 +8900,15 @@
             "volume": 2.8
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "tectonic_plate_shatter": {
       "clip": "tectonic_shatter",
       "duration": 3.35,
       "track_until": 0.4,
       "no_repeat": true,
-      "weight": 14,
+      "weight": 20,
       "cooldown": [
         10.0,
         13.5
@@ -8879,10 +8982,10 @@
       "duration": 2.25,
       "track_until": 0.4,
       "no_repeat": true,
-      "weight": 16,
+      "weight": 4,
       "cooldown": [
-        9.0,
-        12.5
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -8927,7 +9030,8 @@
           "duration": 1.4,
           "color": "#FF5500",
           "secondary_color": "#FFE066",
-          "height": 22.0
+          "height": 22.0,
+          "count": 1
         },
         {
           "type": "hit",
@@ -8957,7 +9061,8 @@
           "duration": 1.4,
           "color": "#E63B00",
           "secondary_color": "#FFF0A6",
-          "height": 24.0
+          "height": 24.0,
+          "count": 1
         },
         {
           "type": "fx",
@@ -8977,17 +9082,18 @@
             "volume": 3.0
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "archer_cinder_barrage": {
       "clip": "archer_volley",
       "duration": 2.75,
       "track_until": 0.35,
       "no_repeat": true,
-      "weight": 18,
+      "weight": 4,
       "cooldown": [
-        6.5,
-        9.5
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9082,17 +9188,18 @@
             "volume": 3.2
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "sky_lightning_hunt": {
       "clip": "storm_call",
       "duration": 2.7,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 19,
+      "weight": 4,
       "cooldown": [
-        7.0,
-        10.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9187,14 +9294,15 @@
             "volume": 3.6
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "obsidian_shard_fan": {
       "clip": "wing_scythe",
       "duration": 2.7,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 20,
       "cooldown": [
         7.5,
         10.5
@@ -9390,10 +9498,10 @@
       "duration": 2.55,
       "track_until": 0.35,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 4,
       "cooldown": [
-        7.0,
-        10.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9450,17 +9558,18 @@
             "volume": 3.4
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "storm_lance_crossfire": {
       "clip": "sky_barrage",
       "duration": 3.0,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 4,
       "cooldown": [
-        8.0,
-        11.5
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9555,17 +9664,18 @@
             "volume": 3.6
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "obelisk_chain_lightning": {
       "clip": "thunder_howl",
       "duration": 2.95,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 18,
+      "weight": 4,
       "cooldown": [
-        8.5,
-        12.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9699,17 +9809,18 @@
             "volume": 3.8
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "ember_comet_rain": {
       "clip": "sky_roar_rain",
       "duration": 3.25,
       "track_until": 0.3,
       "no_repeat": true,
-      "weight": 17,
+      "weight": 4,
       "cooldown": [
-        7.5,
-        11.0
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9846,17 +9957,18 @@
             "volume": 3.2
           }
         }
-      ]
+      ],
+      "cooldown_group": "sky_barrage"
     },
     "molten_tail_catapult": {
       "clip": "tail_whip",
       "duration": 2.4,
       "track_until": 0.25,
       "no_repeat": true,
-      "weight": 16,
+      "weight": 4,
       "cooldown": [
-        7.5,
-        10.5
+        14.0,
+        20.0
       ],
       "range": {
         "min": 0.0,
@@ -9951,6 +10063,770 @@
             "id": "minecraft:entity.generic.explode",
             "pitch": 0.68,
             "volume": 3.0
+          }
+        }
+      ],
+      "cooldown_group": "sky_barrage"
+    },
+    "right_wing_sweep_breath": {
+      "clip": "wing_sweep_breath_r",
+      "duration": 4.45,
+      "track_until": 0.25,
+      "no_repeat": true,
+      "weight": 26,
+      "cooldown": [
+        5.5,
+        8.0
+      ],
+      "range": {
+        "min": 0.0,
+        "max": 26.0
+      },
+      "include_unreachable": true,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "pitch": 0.54,
+            "volume": 3.8
+          }
+        },
+        {
+          "type": "fx",
+          "at": 0.85,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.flap",
+            "pitch": 0.5,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 1.1,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 18.5,
+            "angle": 125.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 0.25
+          },
+          "hit": {
+            "amount": 33.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 2.2,
+            "ignite": 3.0
+          },
+          "offset": 1.5,
+          "rotate": 90.0
+        },
+        {
+          "type": "vfx",
+          "at": 0.25,
+          "kind": "dragon_wing_tempest",
+          "origin": "locked",
+          "windup": 0.85,
+          "duration": 1.35,
+          "color": "#FF6A1A",
+          "secondary_color": "#FFF0A6",
+          "height": 5.0
+        },
+        {
+          "type": "fx",
+          "at": 1.1,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.55,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.4,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 24.5,
+            "angle": 100.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 1.4
+          },
+          "hit": {
+            "amount": 34.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.35,
+            "ignite": 6.5
+          },
+          "offset": 3.0,
+          "rotate": 90.0
+        },
+        {
+          "type": "vfx",
+          "at": 1.4,
+          "kind": "dragon_breath_stream",
+          "origin": "locked",
+          "windup": 1.0,
+          "duration": 1.45,
+          "color": "#FF4A00",
+          "secondary_color": "#FFF0A6",
+          "height": 4.2
+        },
+        {
+          "type": "fx",
+          "at": 2.35,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.52,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 3.35,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 25.0,
+            "angle": 110.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 2.45
+          },
+          "hit": {
+            "amount": 36.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.45,
+            "ignite": 7.0
+          },
+          "offset": 3.0,
+          "rotate": 82.0
+        },
+        {
+          "type": "vfx",
+          "at": 2.45,
+          "kind": "dragon_breath_stream",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.35,
+          "color": "#E63B00",
+          "secondary_color": "#FFF0A6",
+          "height": 4.2
+        },
+        {
+          "type": "fx",
+          "at": 3.35,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.46,
+            "volume": 4.0
+          }
+        }
+      ]
+    },
+    "left_wing_sweep_breath": {
+      "clip": "wing_sweep_breath_l",
+      "duration": 4.45,
+      "track_until": 0.25,
+      "no_repeat": true,
+      "weight": 26,
+      "cooldown": [
+        5.5,
+        8.0
+      ],
+      "range": {
+        "min": 0.0,
+        "max": 26.0
+      },
+      "include_unreachable": true,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "pitch": 0.54,
+            "volume": 3.8
+          }
+        },
+        {
+          "type": "fx",
+          "at": 0.85,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.flap",
+            "pitch": 0.5,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 1.1,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 18.5,
+            "angle": 125.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 0.25
+          },
+          "hit": {
+            "amount": 33.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 2.2,
+            "ignite": 3.0
+          },
+          "offset": 1.5,
+          "rotate": -90.0
+        },
+        {
+          "type": "vfx",
+          "at": 0.25,
+          "kind": "dragon_wing_tempest",
+          "origin": "locked",
+          "windup": 0.85,
+          "duration": 1.35,
+          "color": "#FF6A1A",
+          "secondary_color": "#FFF0A6",
+          "height": 5.0
+        },
+        {
+          "type": "fx",
+          "at": 1.1,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.55,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.4,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 24.5,
+            "angle": 100.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 1.4
+          },
+          "hit": {
+            "amount": 34.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.35,
+            "ignite": 6.5
+          },
+          "offset": 3.0,
+          "rotate": -90.0
+        },
+        {
+          "type": "vfx",
+          "at": 1.4,
+          "kind": "dragon_breath_stream",
+          "origin": "locked",
+          "windup": 1.0,
+          "duration": 1.45,
+          "color": "#FF4A00",
+          "secondary_color": "#FFF0A6",
+          "height": 4.2
+        },
+        {
+          "type": "fx",
+          "at": 2.35,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.52,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 3.35,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 25.0,
+            "angle": 110.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 2.45
+          },
+          "hit": {
+            "amount": 36.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.45,
+            "ignite": 7.0
+          },
+          "offset": 3.0,
+          "rotate": -82.0
+        },
+        {
+          "type": "vfx",
+          "at": 2.45,
+          "kind": "dragon_breath_stream",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.35,
+          "color": "#E63B00",
+          "secondary_color": "#FFF0A6",
+          "height": 4.2
+        },
+        {
+          "type": "fx",
+          "at": 3.35,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.46,
+            "volume": 4.0
+          }
+        }
+      ]
+    },
+    "triple_tail_thrash": {
+      "clip": "tail_triple_lash",
+      "duration": 4.25,
+      "track_until": 0.2,
+      "no_repeat": true,
+      "weight": 26,
+      "cooldown": [
+        5.5,
+        8.0
+      ],
+      "range": {
+        "min": 0.0,
+        "max": 28.0
+      },
+      "include_unreachable": true,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "pitch": 0.5,
+            "volume": 3.8
+          }
+        },
+        {
+          "type": "hit",
+          "at": 1.05,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 20.5,
+            "angle": 135.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 0.25
+          },
+          "hit": {
+            "amount": 33.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.75,
+            "ignite": 4.0
+          },
+          "rotate": 145.0
+        },
+        {
+          "type": "vfx",
+          "at": 0.25,
+          "kind": "dragon_tail_sweep",
+          "origin": "locked",
+          "windup": 0.8,
+          "duration": 1.25,
+          "color": "#FF5500",
+          "secondary_color": "#FFF0A6"
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.62,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.05,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 20.5,
+            "angle": 135.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 1.25
+          },
+          "hit": {
+            "amount": 35.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.75,
+            "ignite": 4.5
+          },
+          "rotate": -145.0
+        },
+        {
+          "type": "vfx",
+          "at": 1.25,
+          "kind": "dragon_tail_sweep",
+          "origin": "locked",
+          "windup": 0.8,
+          "duration": 1.25,
+          "color": "#E63B00",
+          "secondary_color": "#FFF0A6",
+          "reverse": true
+        },
+        {
+          "type": "fx",
+          "at": 2.05,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.56,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 3.15,
+          "origin": "self",
+          "shape": {
+            "type": "rectangle",
+            "length": 28.0,
+            "width": 7.5,
+            "offset": 4.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 2.2
+          },
+          "hit": {
+            "amount": 42.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 2.0,
+            "ignite": 6.0
+          },
+          "rotate": 180.0
+        },
+        {
+          "type": "vfx",
+          "at": 2.2,
+          "kind": "dragon_tectonic_rift",
+          "origin": "locked",
+          "windup": 0.95,
+          "duration": 1.65,
+          "color": "#FF3B00",
+          "secondary_color": "#FFF0A6",
+          "height": 4.5
+        },
+        {
+          "type": "fx",
+          "at": 3.15,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.42,
+            "volume": 4.2
+          }
+        }
+      ]
+    },
+    "skyward_back_meteor_breath": {
+      "clip": "skyward_meteor_roar",
+      "duration": 4.65,
+      "track_until": 0.2,
+      "no_repeat": true,
+      "weight": 4,
+      "cooldown": [
+        14.0,
+        20.0
+      ],
+      "cooldown_group": "sky_barrage",
+      "range": {
+        "min": 0.0,
+        "max": 34.0
+      },
+      "include_unreachable": true,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "pitch": 0.46,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.05,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.48,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "fx",
+          "at": 1.6,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.44,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "fx",
+          "at": 2.1,
+          "sound": {
+            "id": "minecraft:entity.blaze.shoot",
+            "pitch": 0.52,
+            "volume": 4.0
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.65,
+          "origin": "each_fighter",
+          "shape": {
+            "type": "circle",
+            "radius": 3.0
+          },
+          "height": 6.0,
+          "depth": 2.5,
+          "telegraph": {
+            "show": false,
+            "from": 1.25
+          },
+          "hit": {
+            "amount": 26.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 0.0,
+            "ignite": 5.0
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 1.25,
+          "kind": "dragon_volcanic_meteor",
+          "origin": "locked",
+          "windup": 1.4,
+          "duration": 2.2,
+          "color": "#FF4400",
+          "secondary_color": "#FFF0A6",
+          "height": 22.0,
+          "count": 1
+        },
+        {
+          "type": "fx",
+          "at": 2.65,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.56,
+            "volume": 3.8
+          }
+        },
+        {
+          "type": "hit",
+          "at": 3.8,
+          "origin": "each_fighter",
+          "shape": {
+            "type": "circle",
+            "radius": 3.2
+          },
+          "height": 6.0,
+          "depth": 2.5,
+          "telegraph": {
+            "show": false,
+            "from": 2.4
+          },
+          "hit": {
+            "amount": 28.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 0.0,
+            "ignite": 5.5
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 2.4,
+          "kind": "dragon_volcanic_meteor",
+          "origin": "locked",
+          "windup": 1.4,
+          "duration": 2.2,
+          "color": "#E63B00",
+          "secondary_color": "#FFF0A6",
+          "height": 22.0,
+          "count": 1
+        },
+        {
+          "type": "fx",
+          "at": 3.8,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.5,
+            "volume": 3.8
+          }
+        }
+      ]
+    },
+    "frontal_claw_jaw_combo": {
+      "clip": "frontal_assault_combo",
+      "duration": 4.35,
+      "track_until": 0.2,
+      "no_repeat": true,
+      "weight": 26,
+      "cooldown": [
+        5.5,
+        8.5
+      ],
+      "range": {
+        "min": 0.0,
+        "max": 24.0
+      },
+      "include_unreachable": true,
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "pitch": 0.52,
+            "volume": 3.8
+          }
+        },
+        {
+          "type": "hit",
+          "at": 1.0,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 18.0,
+            "angle": 115.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 0.15
+          },
+          "hit": {
+            "amount": 34.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.5,
+            "ignite": 4.0
+          },
+          "offset": 4.0,
+          "rotate": 24.0
+        },
+        {
+          "type": "vfx",
+          "at": 0.15,
+          "kind": "dragon_claw_slash",
+          "origin": "locked",
+          "windup": 0.85,
+          "duration": 1.3,
+          "color": "#FF5500",
+          "secondary_color": "#FFF0A6"
+        },
+        {
+          "type": "fx",
+          "at": 1.0,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.62,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 2.05,
+          "origin": "self",
+          "shape": {
+            "type": "cone",
+            "radius": 18.0,
+            "angle": 115.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 1.15
+          },
+          "hit": {
+            "amount": 36.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.5,
+            "ignite": 4.5
+          },
+          "offset": 4.0,
+          "rotate": -24.0
+        },
+        {
+          "type": "vfx",
+          "at": 1.15,
+          "kind": "dragon_claw_slash",
+          "origin": "locked",
+          "windup": 0.9,
+          "duration": 1.35,
+          "color": "#E63B00",
+          "secondary_color": "#FFF0A6",
+          "reverse": true
+        },
+        {
+          "type": "fx",
+          "at": 2.05,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.56,
+            "volume": 3.6
+          }
+        },
+        {
+          "type": "hit",
+          "at": 3.2,
+          "origin": "self",
+          "shape": {
+            "type": "rectangle",
+            "length": 22.0,
+            "width": 8.5,
+            "offset": 8.0
+          },
+          "telegraph": {
+            "show": false,
+            "from": 2.2
+          },
+          "hit": {
+            "amount": 41.0,
+            "damage_type": "mobs_ld:cataclysm_magma",
+            "knockback": 1.9,
+            "ignite": 6.0
+          }
+        },
+        {
+          "type": "vfx",
+          "at": 2.2,
+          "kind": "dragon_magma_crunch",
+          "origin": "locked",
+          "windup": 1.0,
+          "duration": 1.55,
+          "color": "#FF3B00",
+          "secondary_color": "#FFF0A6"
+        },
+        {
+          "type": "fx",
+          "at": 3.2,
+          "sound": {
+            "id": "minecraft:entity.generic.explode",
+            "pitch": 0.42,
+            "volume": 4.2
           }
         }
       ]

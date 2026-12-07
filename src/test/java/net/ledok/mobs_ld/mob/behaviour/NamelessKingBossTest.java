@@ -291,7 +291,7 @@ class NamelessKingBossTest {
         MobBehaviour dragon = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
                 readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json")).getOrThrow();
         Set<SpellVfxKind> dragonKinds = collectVfxKinds(dragon);
-        assertEquals(18, dragonKinds.size(), "The Molten World-Breaker owns 18 exclusive volcanic RPG-Series VFX kinds");
+        assertEquals(19, dragonKinds.size(), "The Molten World-Breaker owns 19 exclusive volcanic RPG-Series VFX kinds");
         for (Set<SpellVfxKind> otherKinds : List.of(midraKinds, bruteKinds, emberKinds, kingKinds, colossusKinds,
                 krampusKinds, snowmenKinds)) {
             assertTrue(Collections.disjoint(dragonKinds, otherKinds),

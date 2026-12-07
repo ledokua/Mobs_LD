@@ -324,18 +324,13 @@ public class DragonArmorNodeEntity extends Mob {
                     playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 0.65F);
                     notifyLocal(local, "mobs_ld.cue.molten_world_breaker.event_leg_ring", ChatFormatting.GOLD);
                 }
-                default -> { // HL Leg: 2-Wave Chasing Lava-Trail with crisp RPG decals!
-                    chargeTotal = 34;
-                    chaserWavesLeft = 1;
-                    captureChaserTargets(local);
+                default -> { // HL Leg: Leg-Anchored Radial Volcanic Burst (clear area dodge-roll around this paw — zero player-chasing spam!)
+                    chargeTotal = 38;
                     if (enc != null) {
-                        for (Vec3 v : pendingVents) {
-                            enc.sendDragonVfx(server, net.ledok.mobs_ld.network.SpellVfxKind.DRAGON_BELLY_NOVA,
-                                    v, 0.0F, 1.7F, 2.3F, 2.9F, 0.0F, 0.0F, 3.5F, (byte) 1, 0xFF4400, 0xFFE066);
-                        }
+                        enc.sendDragonVfx(server, net.ledok.mobs_ld.network.SpellVfxKind.DRAGON_BELLY_NOVA,
+                                position(), 0.0F, 1.9F, 2.5F, 6.2F, 0.0F, 0.0F, 3.8F, (byte) 1, 0xFF4400, 0xFFE066);
                     }
                     playSound(SoundEvents.LAVA_POP, 1.8F, 0.58F);
-                    notifyLocal(local, "mobs_ld.cue.molten_world_breaker.event_leg_chaser", ChatFormatting.RED);
                 }
             }
         } else {
@@ -463,34 +458,16 @@ public class DragonArmorNodeEntity extends Mob {
                     playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.58F);
                     damageBand(server, position(), 3.6, 9.2, 13.5F, 1.10, 0.45, true);
                 }
-                default -> { // HL Leg: 3-Wave Chasing Lava-Trail!
-                    for (Vec3 v : pendingVents) {
-                        server.sendParticles(ParticleTypes.LAVA, v.x, v.y + 0.8, v.z, 14, 1.2, 1.0, 1.2, 0.14);
-                        server.sendParticles(ParticleTypes.FLAME, v.x, v.y + 0.5, v.z, 20, 1.4, 0.6, 1.4, 0.08);
-                        damageNear(server, v, 2.9, 10.5F, 0.55, 0.30, true);
-                    }
-                    playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.86F);
-                    if (chaserWavesLeft > 0) {
-                        chaserWavesLeft--;
-                        List<ServerPlayer> local = nearbyFighters(server, 14.0);
-                        if (!local.isEmpty()) {
-                            captureChaserTargets(local);
-                            chargeTotal = 30;
-                            chargeTicks = 30;
-                            if (enc != null) {
-                                for (Vec3 v : pendingVents) {
-                                    enc.sendDragonVfx(server, net.ledok.mobs_ld.network.SpellVfxKind.DRAGON_BELLY_NOVA,
-                                            v, 0.0F, 1.5F, 2.1F, 2.9F, 0.0F, 0.0F, 3.5F, (byte) 1, 0xFF4400, 0xFFE066);
-                                }
-                            }
-                            return;
-                        }
-                    }
-                    abilityCooldown = 190;
+                default -> { // HL Leg: Leg-Anchored Radial Volcanic Burst (clean area blast around hind-left leg!)
+                    server.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.9, getZ(), 20, 2.4, 1.0, 2.4, 0.14);
+                    server.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.6, getZ(), 28, 2.8, 0.7, 2.8, 0.09);
+                    playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.9F, 0.66F);
+                    damageNear(server, position(), 6.2, 13.0F, 1.05, 0.35, true);
+                    abilityCooldown = 250;
                 }
             }
             if (enc != null) {
-                enc.releaseNodeEvent(server, this, 210); // Clean 10.5s global breather between leg events!
+                enc.releaseNodeEvent(server, this, 280); // Clean 14s breather so the animated boss stays the star!
             }
         } else if (kind == Kind.SPINE_PLATE) {
             if (armorSlot == 4) { // Rear-Deck Flame Surge!
