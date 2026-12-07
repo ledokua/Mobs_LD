@@ -1,0 +1,25 @@
+{
+  "host": { "only_tagged": ["arenas_ld_run_mob"] },
+  "movement": { "style": "kite", "distance": 9 },
+  "global_cooldown": 0.4,
+  "abilities": {
+    "aimed_shot": {
+      "duration": 1.6,
+      "cooldown": 5,
+      "weight": 1,
+      "range": { "min": 0, "max": 20 },
+      "events": [
+        {
+          "type": "shoot",
+          "at": 1.0,
+          "projectile": "minecraft:arrow",
+          "speed": 1.8,
+          "width": 0.7,
+          "range": 24,
+          "ignited": true,
+          "telegraph": { "from": 0.3, "color": "#FF8F58" }
+        }
+      ]
+    }
+  }
+}

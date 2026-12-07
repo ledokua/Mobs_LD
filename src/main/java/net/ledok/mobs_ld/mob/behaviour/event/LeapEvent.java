@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /** Leaps to a marked spot and hits it only if the mob reaches the landing. Terrain can stop the leap. */
-public record LeapEvent(double at, double until, double maxDistance, double height, double radius,
+public record LeapEvent(double at, double until, double maxDistance, double height, double radius, double radiusPerWidth,
                         Telegraph telegraph, HitSpec hit) implements AbilityEvent {
     private static final double DEFAULT_LEAD = 0.55;
     private static final double LANDING_TOLERANCE = 0.65;
@@ -25,6 +25,7 @@ public record LeapEvent(double at, double until, double maxDistance, double heig
             Codec.doubleRange(0.1, 16.0).fieldOf("max_distance").forGetter(LeapEvent::maxDistance),
             Codec.doubleRange(0.25, 8.0).fieldOf("height").forGetter(LeapEvent::height),
             Codec.doubleRange(0.1, 8.0).fieldOf("radius").forGetter(LeapEvent::radius),
+            Codec.doubleRange(0.0, 4.0).optionalFieldOf("radius_per_width", 0.0).forGetter(LeapEvent::radiusPerWidth),
             Telegraph.CODEC.optionalFieldOf("telegraph", Telegraph.DEFAULT).forGetter(LeapEvent::telegraph),
             HitSpec.CODEC.fieldOf("hit").forGetter(LeapEvent::hit)
     ).apply(i, LeapEvent::new)).validate(event -> event.until() > event.at()
@@ -60,7 +61,7 @@ public record LeapEvent(double at, double until, double maxDistance, double heig
             };
         }
         Vec3 landing = floor.get();
-        Shape.Circle impact = new Shape.Circle(radius);
+        Shape.Circle impact = new Shape.Circle(impactRadius(mob.getBbWidth()));
         run.noteLeap(this, new AbilityRun.HitZone(impact, landing, run.yaw()));
         AbilityRun.Marker marker = telegraph.show() ? run.telegraph(landing, run.yaw(), impact, telegraph, until) : null;
         double duration = until - at;
@@ -133,5 +134,10 @@ public record LeapEvent(double at, double until, double maxDistance, double heig
                 }
             }
         };
+    }
+
+    /** Extra radius per block of hitbox width, using the same circle for the marker and damage. */
+    public double impactRadius(float width) {
+        return Math.min(8.0, radius + radiusPerWidth * width);
     }
 }

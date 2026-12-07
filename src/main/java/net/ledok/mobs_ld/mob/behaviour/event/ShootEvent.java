@@ -10,6 +10,7 @@ import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.ProjectileFlight;
 import net.ledok.mobs_ld.mob.combat.Skulls;
 import net.ledok.mobs_ld.mob.combat.SnowballCombat;
+import net.ledok.mobs_ld.registry.ModEntities;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -49,11 +50,13 @@ import java.util.Set;
  * go {@code interval} seconds apart. A {@code fan} gives each shot several lanes released together.
  * The projectile does its own damage (an arrow's
  * {@code damage} sets its base damage), with the mob as its owner, so damage_dealt, attack profiles and threat count
- * it as the mob's.
+ * it as the mob's. An {@code ignited} arrow uses the vanilla five-second burn on a successful hit.
  */
 public record ShootEvent(double at, ResourceLocation projectile, double speed, int shots, double interval,
                          double width, double range, double overshoot, Optional<Double> damage, boolean gravity,
-                         Telegraph telegraph, Optional<Fan> fan, List<HitSpec.EffectSpec> effects) implements AbilityEvent {
+                         Telegraph telegraph, Optional<Fan> fan, List<HitSpec.EffectSpec> effects,
+                         boolean ignited) implements AbilityEvent {
+    public static final String DUNGEON_ARROW_TAG = "mobs_ld.dungeon_arrow";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<ResourceLocation> WARNED = new HashSet<>();
     private static final ResourceLocation ARROW = ResourceLocation.withDefaultNamespace("arrow");
@@ -75,7 +78,8 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
             Codec.BOOL.optionalFieldOf("gravity", false).forGetter(ShootEvent::gravity),
             Telegraph.CODEC.optionalFieldOf("telegraph", DEFAULT_TELEGRAPH).forGetter(ShootEvent::telegraph),
             Fan.CODEC.optionalFieldOf("fan").forGetter(ShootEvent::fan),
-            HitSpec.EffectSpec.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(ShootEvent::effects)
+            HitSpec.EffectSpec.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(ShootEvent::effects),
+            Codec.BOOL.optionalFieldOf("ignited", false).forGetter(ShootEvent::ignited)
     ).apply(i, ShootEvent::new));
 
     /** Equally spaced horizontal headings over the total arc, using the original shot's pitch. */
@@ -263,7 +267,13 @@ public record ShootEvent(double at, ResourceLocation projectile, double speed, i
         if (shotEntity instanceof AbstractArrow arrow) {
             arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
             arrow.setNoGravity(!gravity);
+            if (mob.getType() == ModEntities.DUNGEON_SKELETON || mob.getType() == ModEntities.DUNGEON_BOGGED) {
+                arrow.addTag(DUNGEON_ARROW_TAG);
+            }
             damage.ifPresent(arrow::setBaseDamage);
+            if (ignited) {
+                arrow.igniteForSeconds(5.0F);
+            }
             if (arrow instanceof Arrow tipped) {
                 for (HitSpec.EffectSpec effect : effects) {
                     effect.instance().ifPresent(tipped::addEffect);

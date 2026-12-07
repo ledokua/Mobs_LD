@@ -18,6 +18,8 @@ import net.ledok.mobs_ld.mob.combat.MobCombat;
 import net.ledok.mobs_ld.mob.combat.RuneSpots;
 import net.ledok.mobs_ld.mob.combat.SummonBond;
 import net.ledok.mobs_ld.mob.combat.SummonStats;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -66,7 +68,7 @@ import java.util.function.IntUnaryOperator;
 public record SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
                           double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
                           Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
-                          boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch)
+                          boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch, Optional<ArenaPads> arenaPads)
         implements AbilityEvent {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Runes without a {@code from} appear this long before the adds rise. */
@@ -99,7 +101,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
     /** Optional wave, drop, bond, link, and throw-arc rules. */
     private record Rules(Optional<Runes> telegraph, Optional<Placement> placement, Optional<Scale> scale, boolean loot,
                          boolean xp, boolean bound, AddTarget target, Optional<MinionLink> minionLink,
-                         Optional<Launch> launch) {
+                         Optional<Launch> launch, Optional<ArenaPads> arenaPads) {
         private static final MapCodec<Rules> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Runes.CODEC.optionalFieldOf("telegraph").forGetter(Rules::telegraph),
                 Placement.CODEC.optionalFieldOf("placement").forGetter(Rules::placement),
@@ -109,11 +111,12 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                 Codec.BOOL.optionalFieldOf("bound", false).forGetter(Rules::bound),
                 AddTarget.CODEC.optionalFieldOf("target", AddTarget.AIM).forGetter(Rules::target),
                 MinionLink.CODEC.optionalFieldOf("minion_link").forGetter(Rules::minionLink),
-                Launch.CODEC.optionalFieldOf("launch").forGetter(Rules::launch)
+                Launch.CODEC.optionalFieldOf("launch").forGetter(Rules::launch),
+                ArenaPads.CODEC.optionalFieldOf("arena_pads").forGetter(Rules::arenaPads)
         ).apply(i, Rules::new));
 
         private static Rules of(SummonEvent e) {
-            return new Rules(e.telegraph, e.placement, e.scale, e.loot, e.xp, e.bound, e.target, e.minionLink, e.launch);
+            return new Rules(e.telegraph, e.placement, e.scale, e.loot, e.xp, e.bound, e.target, e.minionLink, e.launch, e.arenaPads);
         }
     }
 
@@ -121,14 +124,14 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             Core.CODEC.forGetter(Core::of),
             Rules.CODEC.forGetter(Rules::of)
     ).apply(i, (c, r) -> new SummonEvent(c.at, c.pool, c.count, c.forward, c.up, c.right, c.spread, c.maxAlive,
-            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink, r.launch)));
+            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink, r.launch, r.arenaPads)));
 
     public SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
                        double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
                        Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
                        boolean bound, AddTarget target, Optional<MinionLink> minionLink) {
         this(at, pool, count, forward, up, right, spread, maxAlive, perType, telegraph, placement, scale, loot, xp,
-                bound, target, minionLink, Optional.empty());
+                bound, target, minionLink, Optional.empty(), Optional.empty());
     }
 
     public SummonEvent(double at, ResourceLocation entity, Count count, double forward, double up, double right,
@@ -136,7 +139,15 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                        Optional<Scale> scale, boolean loot, boolean xp, boolean bound, AddTarget target,
                        Optional<MinionLink> minionLink) {
         this(at, new EntityPool(entity, List.of()), count, forward, up, right, spread, maxAlive, false, telegraph,
-                placement, scale, loot, xp, bound, target, minionLink, Optional.empty());
+                placement, scale, loot, xp, bound, target, minionLink, Optional.empty(), Optional.empty());
+    }
+
+    public SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
+                       double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
+                       Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
+                       boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch) {
+        this(at, pool, count, forward, up, right, spread, maxAlive, perType, telegraph, placement, scale, loot, xp,
+                bound, target, minionLink, launch, Optional.empty());
     }
 
     public ResourceLocation entity() {
@@ -150,7 +161,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
 
     @Override
     public double begin() {
-        return runesShown() ? telegraph.get().telegraph().start(at, DEFAULT_LEAD) : at;
+        return Math.min(runeStart(telegraph), runeStart(arenaPads.map(ArenaPads::runes)));
     }
 
     @Override
@@ -158,8 +169,13 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         return at;
     }
 
-    private boolean runesShown() {
-        return telegraph.isPresent() && telegraph.get().telegraph().show();
+    private double runeStart(Optional<Runes> runes) {
+        return runes.filter(r -> r.telegraph().show())
+                .map(r -> r.telegraph().start(at, DEFAULT_LEAD)).orElse(at);
+    }
+
+    private Optional<ArenaPads> configuredPads(MobCombat combat) {
+        return combat.summonPads().isEmpty() ? Optional.empty() : arenaPads;
     }
 
     // --- The wave ---
@@ -181,8 +197,10 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
 
     /** How many more adds the summoner may have alive now under {@code max_alive} (for {@code skip_when_full}). */
     public int room(Mob mob, MobCombat combat) {
-        int fighters = maxAlive.scalesWithPlayers() ? Fighters.of(mob).size() : 0;
-        return Math.max(0, maxAlive.at(fighters) - currentAlive(combat));
+        Optional<ArenaPads> pads = configuredPads(combat);
+        int cap = pads.map(rule -> Math.min(combat.summonPads().size(), rule.count(combat.startingPartySize())))
+                .orElseGet(() -> maxAlive.at(maxAlive.scalesWithPlayers() ? Fighters.of(mob).size() : 0));
+        return Math.max(0, cap - currentAlive(combat));
     }
 
     private boolean needsFighters() {
@@ -198,16 +216,18 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             };
         }
         // With runes the wave is decided as they appear, so they show exactly how many rise and where.
-        Wave wave = runesShown() ? plan(run) : null;
-        AbilityRun.Marker marker = wave == null ? null : drawRunes(run, wave);
+        Optional<ArenaPads> pads = configuredPads(run.combat());
+        Optional<Runes> runes = pads.map(ArenaPads::runes).or(() -> telegraph).filter(r -> r.telegraph().show());
+        Wave wave = runes.isPresent() ? plan(run, pads) : null;
+        AbilityRun.Marker marker = wave == null ? null : drawRunes(run, wave, runes.orElseThrow());
         return new Instance() {
             @Override
             public void finish(AbilityRun run) {
                 if (wave != null) {
                     spawnWave(run, types, wave);
                     run.flash(marker);
-                } else if (placement.isPresent()) {
-                    spawnWave(run, types, plan(run));
+                } else if (pads.isPresent() || placement.isPresent()) {
+                    spawnWave(run, types, plan(run, pads));
                 } else {
                     spawnScattered(run, types);
                 }
@@ -252,7 +272,10 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
      * fighters in turn ({@link Fighters#deal}) or around the mob / its aim, valid ground per the placement (with the
      * fallback next to the summoner's ground shadow), or the default scatter without a placement.
      */
-    private Wave plan(AbilityRun run) {
+    private Wave plan(AbilityRun run, Optional<ArenaPads> pads) {
+        if (pads.isPresent()) {
+            return planPads(run, pads.get());
+        }
         Mob mob = run.mob();
         IntUnaryOperator random = bound -> mob.getRandom().nextInt(bound);
         List<Player> fighters = needsFighters() ? Fighters.of(mob) : List.of();
@@ -277,6 +300,39 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         run.combat().trace(String.format("summon %d of %d (room %d, %d fighting)", spots.size(), rolled,
                 room, fighters.size()));
         return new Wave(spots, cap);
+    }
+
+    private Wave planPads(AbilityRun run, ArenaPads rules) {
+        MobCombat combat = run.combat();
+        Vec3 home = combat.home();
+        int cap = Math.min(combat.summonPads().size(), rules.count(combat.startingPartySize()));
+        List<Vec3> free = new ArrayList<>();
+        if (home != null) {
+            for (BlockPos offset : combat.summonPads()) {
+                Vec3 point = Vec3.atBottomCenterOf(BlockPos.containing(home).offset(offset));
+                if (validPad(run.level(), point, true)) {
+                    free.add(point);
+                }
+            }
+        }
+        int count = Math.min(free.size(), Math.max(0, cap - currentAlive(combat)));
+        List<Spot> selected = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            Vec3 point = free.remove(run.mob().getRandom().nextInt(free.size()));
+            selected.add(new Spot(point, run.aim()));
+        }
+        combat.trace("summon pads: " + selected.size() + " selected out of " + combat.summonPads().size()
+                + " for " + combat.startingPartySize() + " starting players");
+        return new Wave(selected, cap, true);
+    }
+
+    private static boolean validPad(ServerLevel level, Vec3 point, boolean excludePlayers) {
+        if (RuneSpots.at(level, point, 3, true, 2).filter(point::equals).isEmpty()) {
+            return false;
+        }
+        AABB volume = new AABB(point.x - 0.5, point.y, point.z - 0.5, point.x + 0.5, point.y + 2.5, point.z + 0.5);
+        return level.getEntitiesOfClass(LivingEntity.class, volume, entity -> entity.isAlive()
+                && (entity instanceof Player player ? excludePlayers && !player.isSpectator() : true)).isEmpty();
     }
 
     /** For each add, the player its rune is placed for (and, with {@code rune_player}, whom it goes for first). */
@@ -343,13 +399,13 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         return Optional.of(new Vec3(anchor.x + Math.cos(angle) * scatter, anchor.y, anchor.z + Math.sin(angle) * scatter));
     }
 
-    private AbilityRun.Marker drawRunes(AbilityRun run, Wave wave) {
-        AttackZone rune = new AttackZone.Circle((float) telegraph.get().radius());
+    private AbilityRun.Marker drawRunes(AbilityRun run, Wave wave, Runes runes) {
+        AttackZone rune = new AttackZone.Circle((float) runes.radius());
         List<AbilityRun.Zone> zones = new ArrayList<>();
         for (Spot spot : wave.spots()) {
             zones.add(new AbilityRun.Zone(spot.position(), run.yaw(), rune));
         }
-        return run.telegraph(zones, telegraph.get().telegraph(), at);
+        return run.telegraph(zones, runes.telegraph(), at);
     }
 
     /** Raises a decided wave, each add on its spot facing its first target (while still under its max_alive). */
@@ -357,6 +413,9 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         for (Spot spot : wave.spots()) {
             if (currentAlive(run.combat()) >= wave.cap()) {
                 return;
+            }
+            if (wave.fixedPads() && !validPad(run.level(), spot.position(), false)) {
+                continue;
             }
             Entity spawned = pickType(types, run.mob()).create(run.level());
             if (spawned == null) {
@@ -479,7 +538,10 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
     }
 
     /** A decided wave and the max_alive it was decided under. */
-    private record Wave(List<Spot> spots, int cap) {
+    private record Wave(List<Spot> spots, int cap, boolean fixedPads) {
+        private Wave(List<Spot> spots, int cap) {
+            this(spots, cap, false);
+        }
     }
 
     // --- Data ---
@@ -597,6 +659,19 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         /** The limit with {@code fighters} players fighting. */
         public int at(int fighters) {
             return Math.min(cap, base + perPlayer * fighters + perExtraPlayer * Fighters.extra(fighters));
+        }
+    }
+
+    /** Optional arena override. The pad offsets are supplied by the boss spawner's entity NBT. */
+    public record ArenaPads(int base, int playersPerExtra, Runes runes) {
+        public static final Codec<ArenaPads> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.intRange(1, 64).fieldOf("base").forGetter(ArenaPads::base),
+                Codec.intRange(1, 64).fieldOf("players_per_extra").forGetter(ArenaPads::playersPerExtra),
+                Runes.CODEC.fieldOf("telegraph").forGetter(ArenaPads::runes)
+        ).apply(i, ArenaPads::new));
+
+        public int count(int startingPlayers) {
+            return base + Math.max(0, startingPlayers - 1) / playersPerExtra;
         }
     }
 

@@ -318,6 +318,7 @@ blade moves fast through body height, 0-1.8 blocks).
 The landing circle locks under the aim when the telegraph appears. The body takes off at `at` and follows an arc
 of `height` blocks above the straight path. The landing is capped at `max_distance` blocks horizontally and
 deals damage at `until` if the mob reaches the ground close to the marked centre. Walls stop the leap.
+`radius_per_width` adds that many blocks to `radius` per block of the mob's hitbox width, up to 8 blocks total.
 A hidden telegraph with `from` still locks the landing at that time. A `vfx` with `origin: "locked"` and
 `at + windup` equal to `until` uses that landing circle. The warning fades if the leap is interrupted or misses.
 
@@ -623,6 +624,7 @@ lines swept around the mob one after another.
 | `range` / `overshoot` | 24 / 2 | the line runs to the aim and `overshoot` past it, at most `range` long, and stops where the shot's path (a straight ray from the mob's eyes) first meets a block: a low wall under the path does not cut it, a taller wall, a ceiling or the floor where a downward shot lands does |
 | `damage` | the projectile's | arrows only: base damage (vanilla 2; an arrow deals about base x speed) |
 | `effects` | none | effects carried by normal tipped arrows, for example `[{ "id": "minecraft:poison", "duration": 5 }]` |
+| `ignited` | false | sets the arrow on fire. A successful vanilla hit burns the victim for five seconds |
 | `gravity` | false | arrows fall as usual; off, they fly the drawn line straight |
 | `telegraph` | shown, `sweep`, `arrow` | the line on the ground (see the telegraph block) |
 

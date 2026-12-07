@@ -1707,6 +1707,11 @@
           "type": "summon",
           "at": 1.2,
           "entity": "mobs_ld:amber_monolith",
+          "arena_pads": {
+            "base": 2,
+            "players_per_extra": 2,
+            "telegraph": { "from": 0.35, "color": "#EAA91E", "radius": 1.3 }
+          },
           "count": 3,
           "max_alive": 3,
           "per_type": true,
@@ -2162,6 +2167,11 @@
             "type": "summon",
             "at": 1.55,
             "entity": "mobs_ld:amber_monolith",
+            "arena_pads": {
+              "base": 2,
+              "players_per_extra": 2,
+              "telegraph": { "from": 0.35, "color": "#EAA91E", "radius": 1.3 }
+            },
             "count": 3,
             "max_alive": 3,
             "per_type": true,

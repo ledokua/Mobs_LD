@@ -1,0 +1,22 @@
+{
+  "host": { "only_tagged": ["arenas_ld_run_mob"] },
+  "movement": { "style": "vanilla" },
+  "global_cooldown": 0.55,
+  "abilities": {
+    "magma_pounce": {
+      "duration": 1.45,
+      "cooldown": [2.4, 3.1],
+      "range": { "max": 5.0 },
+      "track_until": 0.15,
+      "events": [
+        {
+          "type": "leap", "at": 0.6, "until": 1.0,
+          "max_distance": 5.0, "height": 0.95,
+          "radius": 0.75, "radius_per_width": 0.5,
+          "telegraph": { "from": 0.15, "color": "#FF7635" },
+          "hit": { "damage": 1.0 }
+        }
+      ]
+    }
+  }
+}

@@ -23,6 +23,7 @@ import net.ledok.mobs_ld.registry.ModDamageTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
@@ -166,6 +167,12 @@ public final class MobCombat {
     private boolean inert;
     private Vec3 home;
     private boolean returning;
+    /** Builder-authored offsets from the boss's initial spawn point, in block coordinates. */
+    private static final String SUMMON_PADS_KEY = "MobsLDSummonPads";
+    private static final String START_PARTY_KEY = "MobsLDStartPartySize";
+    private List<BlockPos> summonPads = List.of();
+    private int startingPartySize;
+
     private int returnTicks;
     private ServerBossEvent bar;
     /** Per-mob state the host adapter keeps (e.g. the Wither's skull timers); see {@link #hostState}. */
@@ -189,6 +196,18 @@ public final class MobCombat {
      */
     public static boolean inArenasRun(Entity entity) {
         return entity.getTags().contains(ARENAS_RUN_TAG);
+    }
+
+    public List<BlockPos> summonPads() {
+        return summonPads;
+    }
+
+    /** The owning run's starting roster, cached only after a successful lookup. */
+    public int startingPartySize() {
+        if (startingPartySize == 0) {
+            startingPartySize = ArenaPartySize.of(mob);
+        }
+        return Math.max(1, startingPartySize);
     }
 
     /** Leaves without dying: a puff of smoke, no drops, no {@code on_death}. */
@@ -1750,6 +1769,13 @@ public final class MobCombat {
      */
     public void save(CompoundTag tag) {
         CompoundTag state = new CompoundTag();
+        if (!summonPads.isEmpty()) {
+            BlockPos.CODEC.listOf().encodeStart(NbtOps.INSTANCE, summonPads).result()
+                    .ifPresent(value -> tag.put(SUMMON_PADS_KEY, value));
+        }
+        if (startingPartySize > 0) {
+            tag.putInt(START_PARTY_KEY, startingPartySize);
+        }
         if (home != null) {
             ListTag pos = homeTag();
             state.put("home", pos);
@@ -1779,7 +1805,8 @@ public final class MobCombat {
 
     /** Whether {@code tag} holds fight state written by {@link #save} (or the older home-only format). */
     public static boolean hasSavedState(CompoundTag tag) {
-        return tag.contains(SAVE_KEY, Tag.TAG_COMPOUND) || tag.contains(LEGACY_HOME_KEY, Tag.TAG_LIST);
+        return tag.contains(SAVE_KEY, Tag.TAG_COMPOUND) || tag.contains(LEGACY_HOME_KEY, Tag.TAG_LIST)
+                || tag.contains(SUMMON_PADS_KEY);
     }
 
     /**
@@ -1788,6 +1815,14 @@ public final class MobCombat {
      */
     public void load(CompoundTag tag) {
         CompoundTag state = tag.getCompound(SAVE_KEY);
+        startingPartySize = Math.clamp(tag.getInt(START_PARTY_KEY), 0, 1000);
+        summonPads = tag.contains(SUMMON_PADS_KEY)
+                ? BlockPos.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get(SUMMON_PADS_KEY)).result()
+                    .orElse(List.of()).stream()
+                    .filter(pos -> Math.abs((long) pos.getX()) <= 128 && Math.abs((long) pos.getZ()) <= 128
+                            && Math.abs((long) pos.getY()) <= 32)
+                    .distinct().limit(64).toList()
+                : List.of();
         Vec3 savedHome = readHome(state.getList("home", Tag.TAG_DOUBLE));
         if (savedHome == null) {
             savedHome = readHome(tag.getList(LEGACY_HOME_KEY, Tag.TAG_DOUBLE));

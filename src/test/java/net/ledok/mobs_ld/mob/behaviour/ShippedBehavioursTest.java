@@ -135,10 +135,38 @@ class ShippedBehavioursTest {
         assertEquals(ResourceLocation.withDefaultNamespace("arrow"), shot.projectile());
         assertTrue(shot.fan().isEmpty());
         assertTrue(shot.effects().isEmpty());
+        assertFalse(shot.ignited());
         assertTrue(shot.telegraph().show());
         assertEquals(0.3, shot.begin(), 1.0e-9);
         assertEquals(1.0, shot.at(), 1.0e-9);
         assertTrue(shot.end() < aimedShot.duration());
+    }
+
+    @Test
+    void emberShotMatchesTheDungeonSkeletonWindupAndIgnitesItsArrow() throws Exception {
+        MobBehaviour behaviour = load("/data/unique_mobs/mob_behaviour/ember_skeleton.json");
+        assertEquals(List.of("arenas_ld_run_mob"), behaviour.host().onlyTagged());
+        MobBehaviour.Ability aimedShot = behaviour.abilities().get("aimed_shot");
+        ShootEvent shot = (ShootEvent) aimedShot.events().getFirst();
+        assertEquals(5.0, aimedShot.cooldown().min());
+        assertEquals(5.0, aimedShot.cooldown().max());
+        assertEquals(0.3, shot.begin());
+        assertEquals(1.0, shot.at());
+        assertTrue(shot.telegraph().show());
+        assertTrue(shot.ignited());
+    }
+
+    @Test
+    void magmaCubeLandingRadiusScalesWithItsHitboxAndTheSpiderRadiusStaysFixed() throws Exception {
+        MobBehaviour cube = load("/data/minecraft/mob_behaviour/magma_cube.json");
+        assertEquals(List.of("arenas_ld_run_mob"), cube.host().onlyTagged());
+        LeapEvent leap = (LeapEvent) cube.abilities().get("magma_pounce").events().getFirst();
+        assertTrue(leap.telegraph().show());
+        assertEquals(2.25, leap.impactRadius(3.0F));
+        assertEquals(1.0, leap.impactRadius(0.5F));
+        MobBehaviour spider = load("/data/mobs_ld/mob_behaviour/dungeon_spider.json");
+        LeapEvent pounce = (LeapEvent) spider.abilities().get("venom_pounce").events().getFirst();
+        assertEquals(1.4, pounce.impactRadius(3.0F));
     }
 
     @Test
