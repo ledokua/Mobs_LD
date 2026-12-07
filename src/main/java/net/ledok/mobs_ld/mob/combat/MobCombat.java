@@ -37,6 +37,8 @@ import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -51,9 +53,12 @@ import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -63,6 +68,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -175,6 +181,15 @@ public final class MobCombat {
 
     private int returnTicks;
     private ServerBossEvent bar;
+    /** {@code boss.shield}: its entities counted at the last check, and the most counted this fight. */
+    private int shieldCount;
+    private int shieldPeak;
+    /** The shield made it glow (so only that glow is taken back). */
+    private boolean shieldGlow;
+    /** {@code boss.adds_bar}, while it has a shield to count. */
+    private ServerBossEvent addsBar;
+    /** The host handed the mob to someone else's script (see {@link #setHandedOff}): the engine stands down. */
+    private boolean handedOff;
     /** Per-mob state the host adapter keeps (e.g. the Wither's skull timers); see {@link #hostState}. */
     private Object hostState;
     /** {@link MobBehaviours#generation()} the {@code host.only_tagged} filter was last decided at; see {@link #behaviour}. */
@@ -292,6 +307,9 @@ public final class MobCombat {
     // --- Ticking ---
 
     public void tick() {
+        if (handedOff) {
+            return; // see setHandedOff: nothing of the fight runs any more
+        }
         tickFight();
         syncBody();
         if (mob instanceof LdMob add) {
@@ -332,6 +350,7 @@ public final class MobCombat {
                 settleLoadedFight(behaviour);
             }
         }
+        tickShield(behaviour, level, now);
         updateBar(behaviour);
         if (returning) {
             tickReturn();
@@ -588,6 +607,8 @@ public final class MobCombat {
         idleTicks = 0;
         clearEnrage();
         removeBar();
+        shieldCount = 0;
+        dropShieldLook();
         unreachable.clear(); // nothing re-checks them now, and targeting would keep skipping those players
         unreachableSince.clear();
         hurtBy.clear();
@@ -792,7 +813,8 @@ public final class MobCombat {
             if ((active != null && !active.allows(name)) || !ability.allowsTags(mob.getTags())
                     || !prerequisiteMet(ability)
                     || !AbilityChoice.ready(name, ability, now, readyAt, groupReadyAt, readyInWins)
-                    || (ability.skipWhenFull() && summonsFull(ability)) || !behindHolds(name, ability, now)) {
+                    || (ability.skipWhenFull() && summonsFull(ability)) || !behindHolds(name, ability, now)
+                    || !adapter.mayStart(mob, name)) {
                 continue;
             }
             if (ability.countsPlayers()) {
@@ -838,6 +860,28 @@ public final class MobCombat {
             }
         }
         return false;
+    }
+
+    /**
+     * The host adapter starts ability {@code name} at {@code aim} on its own cue (the dragon's strafe shot, its breath):
+     * only if the behaviour has it, the current phase allows it, it is off cooldown (its own and its group's) and no
+     * ability or stagger runs. Global cooldown and recovery are not asked: the host's own cadence paces these. True =
+     * started.
+     */
+    public boolean startByHost(String name, LivingEntity aim) {
+        MobBehaviour behaviour = behaviour();
+        MobBehaviour.Ability ability = behaviour == null ? null : behaviour.abilities().get(name);
+        if (ability == null || busy()) {
+            return false;
+        }
+        MobBehaviour.Phase active = activePhase(behaviour);
+        long now = mob.level().getGameTime();
+        if ((active != null && !active.allows(name))
+                || !AbilityChoice.ready(name, ability, now, readyAt, groupReadyAt, readyInWins)) {
+            return false;
+        }
+        start(name, ability, aim);
+        return true;
     }
 
     /** Starts a named ability right away (also used by the debug command), cancelling whatever was running. */
@@ -1134,13 +1178,14 @@ public final class MobCombat {
     }
 
     /**
-     * Flying navigation, a flying body (ghast, phantom), a flying move control, no gravity at all (vex) or a wall
-     * climber (spider): such a mob gets up to a target its ground pathfinding would call unreachable. Climbers are
-     * also kept away from createPath, which would overwrite the spot their navigation is climbing toward.
+     * Flying navigation, a flying body (ghast, phantom), a flying move control, no gravity at all (vex), a wall
+     * climber (spider) or the Ender Dragon (it flies by its phases, with ground navigation it never uses): such a mob
+     * gets up to a target its ground pathfinding would call unreachable. Climbers are also kept away from createPath,
+     * which would overwrite the spot their navigation is climbing toward.
      */
     private boolean flies() {
         PathNavigation navigation = mob.getNavigation();
-        return navigation instanceof FlyingPathNavigation || navigation instanceof WallClimberNavigation
+        return mob instanceof EnderDragon || navigation instanceof FlyingPathNavigation || navigation instanceof WallClimberNavigation
                 || mob instanceof FlyingMob || mob.getMoveControl() instanceof FlyingMoveControl || mob.isNoGravity();
     }
 
@@ -1158,6 +1203,18 @@ public final class MobCombat {
      */
     public boolean refusesDamage(DamageSource source) {
         if (invulnerable()) {
+            return true;
+        }
+        if (shielded()) {
+            if (mob.level() instanceof ServerLevel level) {
+                long now = level.getGameTime();
+                if (now - lastShieldHintAt >= 15L) {
+                    lastShieldHintAt = now;
+                    String hint = behaviour().boss().flatMap(MobBehaviour.Boss::shield).map(MobBehaviour.Shield::hint)
+                            .orElse(MobBehaviour.Shield.DEFAULT_HINT);
+                    MinionLinks.announceShieldBlocked(mob, level, source, hint, MobBehaviour.Shield.fallback(hint));
+                }
+            }
             return true;
         }
         if (source.is(ModDamageTypes.MINION_LINK)) {
@@ -1291,7 +1348,10 @@ public final class MobCombat {
 
     // --- Reset / leash ---
 
-    /** Gives up the fight: full heal, phases and cooldowns reset, adds removed, walks home if it was pulled away. */
+    /**
+     * Gives up the fight: full heal, phases and cooldowns reset, adds removed, walks home if it was pulled away (no
+     * heal or walk where the host adapter says so: {@link HostAdapter#resetHeals}, {@link HostAdapter#walksHome}).
+     */
     public void reset() {
         trace("reset");
         if (current != null) {
@@ -1305,7 +1365,9 @@ public final class MobCombat {
         ((ThreatHolder) mob).getThreatTable().clear();
         mob.setTarget(null);
         slots.clear();
-        mob.setHealth(mob.getMaxHealth());
+        if (adapter.resetHeals()) {
+            mob.setHealth(mob.getMaxHealth());
+        }
         phase = 0;
         host.mobs_ld$setVariant("");
         readyAt.clear();
@@ -1321,9 +1383,10 @@ public final class MobCombat {
         // loops intro -> unreachable -> reset. They clear themselves when the player is reachable again.
         clearEnrage();
         discardSummons();
+        shieldPeak = shieldCount;
         engaged = false;
         idleTicks = 0;
-        if (home != null && mob.position().distanceTo(home) > 2.0) {
+        if (home != null && adapter.walksHome() && mob.position().distanceTo(home) > 2.0) {
             returning = true;
             returnTicks = 0;
         }
@@ -1708,6 +1771,14 @@ public final class MobCombat {
         MobBehaviour.BossBar style = behaviour.boss().flatMap(MobBehaviour.Boss::bar).orElse(null);
         MobBehaviour.Phase active = activePhase(behaviour);
         MobBehaviour.BarStyle phaseStyle = active == null ? null : active.bar().orElse(null);
+        MobBehaviour.BarStyle shieldStyle = shielded() ? behaviour.boss().flatMap(MobBehaviour.Boss::shield)
+                .flatMap(MobBehaviour.Shield::bar).orElse(null) : null;
+        if (shieldStyle != null) {
+            // While shielded its look goes over the phase's, part by part.
+            phaseStyle = new MobBehaviour.BarStyle(
+                    shieldStyle.color().or(() -> phaseStyle0(active).flatMap(MobBehaviour.BarStyle::color)),
+                    shieldStyle.overlay().or(() -> phaseStyle0(active).flatMap(MobBehaviour.BarStyle::overlay)));
+        }
         ServerBossEvent hostBar = adapter.bossBar(mob);
         // Parts nobody sets fall back to the host bar's own look (none for an engine bar: boss.bar sets both).
         MobBehaviour.BossBar fallback = style != null ? style : hostBar != null ? adapter.defaultBarStyle() : null;
@@ -1741,10 +1812,219 @@ public final class MobCombat {
         bar.setProgress(mob.getHealth() / mob.getMaxHealth());
     }
 
+    private static Optional<MobBehaviour.BarStyle> phaseStyle0(MobBehaviour.Phase active) {
+        return active == null ? Optional.empty() : active.bar();
+    }
+
     private void removeBar() {
         if (bar != null) {
             bar.removeAllPlayers();
             bar = null;
+        }
+        if (addsBar != null) {
+            addsBar.removeAllPlayers();
+            addsBar = null;
+        }
+    }
+
+    // --- Shield ---
+
+    /** Whether {@code boss.shield} holds now: at least one of its entities was counted at the last check. */
+    public boolean shielded() {
+        return shieldCount > 0 && !handedOff && behaviour() != null;
+    }
+
+    // --- Hand-off ---
+
+    /**
+     * The host adapter hands the mob to another script, or takes it back (the Ender Dragon's death sequence run by a
+     * datapack): while handed off the engine stands down entirely. The running ability is cancelled, the shield's glow
+     * and adds bar go and no shield refuses damage; the engine no longer ticks (no abilities, phases, targeting or
+     * bars), and no heal on kill happens. Its boss bar may stay as it was.
+     */
+    public void setHandedOff(boolean off) {
+        if (off == handedOff) {
+            return;
+        }
+        handedOff = off;
+        trace(off ? "handed off: the engine stands down" : "taken back from the hand-off");
+        if (off) {
+            if (current != null) {
+                current.cancel();
+                current = null;
+            }
+            staggerUntil = -1;
+            recoveryUntil = 0;
+            host.mobs_ld$stopAction();
+            shieldCount = 0;
+            dropShieldLook();
+            MobBehaviour behaviour = behaviour();
+            if (behaviour != null) {
+                updateBar(behaviour); // the bar's look without the shield's (white) override, as it then stays
+            }
+            syncBody();
+        }
+    }
+
+    public boolean handedOff() {
+        return handedOff;
+    }
+
+    // --- Heal on player kill ---
+
+    /**
+     * A player died to this mob ({@code boss.heal_on_player_kill}): it heals its share, unless it runs an invulnerable
+     * ability, dies, or is handed off. True = healed.
+     */
+    public boolean onKilledPlayer(Player victim) {
+        MobBehaviour behaviour = behaviour();
+        MobBehaviour.HealOnKill heal = behaviour == null ? null
+                : behaviour.boss().flatMap(MobBehaviour.Boss::healOnPlayerKill).orElse(null);
+        if (heal == null || heal.fraction() <= 0.0 || handedOff || invulnerable() || !mob.isAlive()
+                || mob.isDeadOrDying() || !(mob.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        float before = mob.getHealth();
+        mob.setHealth(heal.healed(before, mob.getMaxHealth()));
+        trace(String.format("killed %s: healed %.1f -> %.1f", victim.getName().getString(), before, mob.getHealth()));
+        heal.sound().ifPresent(id -> level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id)),
+                SoundSource.HOSTILE, 4.0F, 1.0F));
+        heal.message().ifPresent(key -> {
+            Component line = Component.translatable(key, mob.getDisplayName(), victim.getDisplayName());
+            for (ServerPlayer player : level.players()) {
+                if (player.distanceToSqr(mob) < 128.0 * 128.0) {
+                    player.displayClientMessage(line, true);
+                }
+            }
+        });
+        return true;
+    }
+
+    /**
+     * The mob a player's death is credited to for {@code heal_on_player_kill}: the killer (also through its projectiles
+     * and clouds, which name it as the cause) or, for a bound add that killed, its summoner while it still owns the add.
+     */
+    public static MobCombat creditedKiller(Entity killer) {
+        if (!(killer instanceof Mob mob)) {
+            return null;
+        }
+        MobCombat combat = CombatHost.of(mob);
+        if (combat != null && combat.behaviour() != null
+                && combat.behaviour().boss().flatMap(MobBehaviour.Boss::healOnPlayerKill).isPresent()) {
+            return combat;
+        }
+        Mob summoner = CombatTargets.summoner(mob);
+        return summoner == null ? null : CombatHost.of(summoner);
+    }
+
+    /** How many shield entities were counted at the last check (0 without a shield). */
+    public int shieldCount() {
+        return shieldCount;
+    }
+
+    /**
+     * Every half second: counts the shield's entities ({@link MobBehaviour.Shield#counts}), glows while shielded, and
+     * keeps the adds bar (title, fill, the boss bar's players, shown only while the shield stands).
+     */
+    private void tickShield(MobBehaviour behaviour, ServerLevel level, long now) {
+        MobBehaviour.Boss boss = behaviour.boss().orElse(null);
+        MobBehaviour.Shield shield = boss == null ? null : boss.shield().orElse(null);
+        if (shield == null) {
+            if (shieldCount != 0 || shieldGlow || addsBar != null) {
+                shieldCount = 0;
+                dropShieldLook();
+            }
+            return;
+        }
+        if (now % 10 == 0 || !started) {
+            int before = shieldCount;
+            shieldCount = countShield(shield, level);
+            shieldPeak = Math.max(shieldPeak, shieldCount);
+            if ((before > 0) != (shieldCount > 0)) {
+                trace(shieldCount > 0 ? "shield up (" + shieldCount + ")" : "shield down");
+            }
+        }
+        boolean up = shieldCount > 0;
+        if (shield.glowing() && up && !mob.hasGlowingTag()) {
+            mob.setGlowingTag(true);
+            shieldGlow = true;
+        } else if (shieldGlow && (!up || !shield.glowing())) {
+            mob.setGlowingTag(false);
+            shieldGlow = false;
+        }
+        MobBehaviour.AddsBar spec = boss.addsBar().orElse(null);
+        if (spec == null) {
+            if (addsBar != null) {
+                addsBar.removeAllPlayers();
+                addsBar = null;
+            }
+            return;
+        }
+        if (addsBar == null) {
+            addsBar = new ServerBossEvent(spec.name(shieldCount), spec.color(), spec.overlay());
+        }
+        addsBar.setName(spec.name(shieldCount));
+        addsBar.setColor(spec.color());
+        addsBar.setOverlay(spec.overlay());
+        addsBar.setProgress(shieldPeak <= 0 ? 0.0F : Math.min(1.0F, (float) shieldCount / shieldPeak));
+        addsBar.setVisible(up);
+        if (now % 20 == 0 || !started) {
+            ServerBossEvent main = adapter.bossBar(mob) != null ? adapter.bossBar(mob) : bar;
+            Set<ServerPlayer> wanted = new HashSet<>();
+            if (main != null) {
+                wanted.addAll(main.getPlayers());
+            } else {
+                for (ServerPlayer player : level.players()) {
+                    if (player.distanceToSqr(mob) < 64.0 * 64.0) {
+                        wanted.add(player);
+                    }
+                }
+            }
+            for (ServerPlayer player : List.copyOf(addsBar.getPlayers())) {
+                if (!wanted.contains(player)) {
+                    addsBar.removePlayer(player);
+                }
+            }
+            wanted.forEach(addsBar::addPlayer);
+        }
+    }
+
+    private int countShield(MobBehaviour.Shield shield, ServerLevel level) {
+        Vec3 at = mob.position();
+        int count = 0;
+        if (shield.summonedOnly()) {
+            for (UUID id : summons) {
+                Entity entity = level.getEntity(id);
+                if (entity != null && entity.isAlive() && counts(shield, entity, true, at)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        AABB box = new AABB(at, at).inflate(shield.within());
+        for (Entity entity : level.getEntities((Entity) null, box, Entity::isAlive)) {
+            if (counts(shield, entity, summons.contains(entity.getUUID()), at)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static boolean counts(MobBehaviour.Shield shield, Entity entity, boolean summon, Vec3 boss) {
+        Optional<Boolean> bottom = entity instanceof EndCrystal crystal ? Optional.of(crystal.showsBottom()) : Optional.empty();
+        return shield.counts(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()), summon, bottom, entity.position(), boss);
+    }
+
+    /** The shield is gone from the behaviour (or the behaviour went): its glow and adds bar go. */
+    private void dropShieldLook() {
+        if (shieldGlow) {
+            mob.setGlowingTag(false);
+            shieldGlow = false;
+        }
+        if (addsBar != null) {
+            addsBar.removeAllPlayers();
+            addsBar = null;
         }
     }
 

@@ -3,6 +3,7 @@ package net.ledok.mobs_ld.mob.host;
 import net.ledok.mobs_ld.mob.behaviour.SkullSpec;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -20,5 +21,10 @@ public interface HostOptions {
      */
     default Map<String, SkullSpec> skulls() {
         return Map.of();
+    }
+
+    /** Abilities these options start or restrict by name (checked against the behaviour's at load); none by default. */
+    default List<String> abilities() {
+        return List.of();
     }
 }

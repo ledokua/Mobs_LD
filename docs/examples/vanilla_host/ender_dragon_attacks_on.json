@@ -1,0 +1,325 @@
+{
+  "host": {
+    "type": "mobs_ld:ender_dragon",
+    "enabled": true,
+    "only_tagged": [
+      "fe.boss"
+    ],
+    "leash": 150,
+    "strafe_timeout": 20,
+    "strip_totem": true,
+    "follow_range": 150,
+    "adopt": true,
+    "exit_portal": false,
+    "fireball": [
+      {
+        "ability": "shulker_hell",
+        "every": 5
+      },
+      {
+        "ability": "fireballs_3"
+      },
+      {
+        "ability": "fireballs_2"
+      },
+      {
+        "ability": "fireballs_1"
+      }
+    ],
+    "breath": {
+      "radius": 3.5,
+      "grow": 0.0244,
+      "duration": 10,
+      "reapply": 0.6,
+      "damage": 6,
+      "effects": [
+        {
+          "id": "minecraft:weakness",
+          "duration": 12
+        }
+      ],
+      "particle": "minecraft:dragon_breath"
+    },
+    "flying_only": [
+      "blight"
+    ],
+    "hand_off": {
+      "tags": [
+        "stellarity.to_portal",
+        "stellarity.at_portal"
+      ],
+      "at_or_below_health": 1
+    }
+  },
+  "movement": {
+    "style": "vanilla",
+    "reach_height": 128,
+    "reach_depth": 128
+  },
+  "global_cooldown": 2.0,
+  "boss": {
+    "bar": {
+      "color": "pink",
+      "overlay": "progress"
+    },
+    "recovery": 0.5,
+    "engage_on": "players",
+    "reset_after": 60
+  },
+  "abilities": {
+    "roar": {
+      "duration": 1.0,
+      "cooldown": [
+        25,
+        35
+      ],
+      "initial_cooldown": 8,
+      "range": {
+        "max": 150
+      },
+      "events": [
+        {
+          "type": "fx",
+          "at": 0.0,
+          "sound": {
+            "id": "minecraft:entity.ender_dragon.growl",
+            "volume": 5,
+            "pitch": 0.8
+          },
+          "particles": {
+            "id": "minecraft:dragon_breath",
+            "at": "heads",
+            "count": 30,
+            "spread": 1.5
+          }
+        }
+      ]
+    },
+    "perch": {
+      "duration": 0.5,
+      "weight": 0,
+      "events": [
+        {
+          "type": "dragon_phase",
+          "at": 0.0,
+          "phase": "land"
+        }
+      ]
+    },
+    "strafe_aim": {
+      "duration": 0.5,
+      "weight": 0,
+      "events": [
+        {
+          "type": "dragon_phase",
+          "at": 0.0,
+          "phase": "strafe",
+          "target": "aim"
+        }
+      ]
+    },
+    "fireballs_1": {
+      "duration": 0.5,
+      "weight": 0,
+      "events": [
+        {
+          "type": "homing",
+          "at": 0.0,
+          "entity": "minecraft:dragon_fireball",
+          "target": "aim",
+          "aim_point": "feet",
+          "speed": {
+            "start": 0.2,
+            "step": 0.02,
+            "max": 0.8
+          },
+          "lifetime": 10,
+          "impact": {
+            "cloud": {
+              "radius": 1.0,
+              "grow": 0.009,
+              "duration": 15,
+              "reapply": 0.6,
+              "damage": 6,
+              "particle": "minecraft:dragon_breath"
+            }
+          },
+          "sound": "minecraft:entity.ender_dragon.shoot"
+        }
+      ]
+    },
+    "fireballs_2": {
+      "duration": 1.075,
+      "weight": 0,
+      "events": [
+        {
+          "type": "homing",
+          "at": 0.0,
+          "entity": "minecraft:dragon_fireball",
+          "target": "aim",
+          "aim_point": "feet",
+          "speed": {
+            "start": 0.2,
+            "step": 0.02,
+            "max": 0.8
+          },
+          "lifetime": 10,
+          "impact": {
+            "cloud": {
+              "radius": 1.0,
+              "grow": 0.009,
+              "duration": 15,
+              "reapply": 0.6,
+              "damage": 6,
+              "particle": "minecraft:dragon_breath"
+            }
+          },
+          "sound": "minecraft:entity.ender_dragon.shoot",
+          "count": 2,
+          "interval": 0.575
+        }
+      ]
+    },
+    "fireballs_3": {
+      "duration": 1.65,
+      "weight": 0,
+      "events": [
+        {
+          "type": "homing",
+          "at": 0.0,
+          "entity": "minecraft:dragon_fireball",
+          "target": "aim",
+          "aim_point": "feet",
+          "speed": {
+            "start": 0.2,
+            "step": 0.02,
+            "max": 0.8
+          },
+          "lifetime": 10,
+          "impact": {
+            "cloud": {
+              "radius": 1.0,
+              "grow": 0.009,
+              "duration": 15,
+              "reapply": 0.6,
+              "damage": 6,
+              "particle": "minecraft:dragon_breath"
+            }
+          },
+          "sound": "minecraft:entity.ender_dragon.shoot",
+          "count": 3,
+          "interval": 0.575
+        }
+      ]
+    },
+    "shulker_hell": {
+      "duration": 1.0,
+      "weight": 0,
+      "events": [
+        {
+          "type": "homing",
+          "at": 0.0,
+          "entity": "minecraft:shulker_bullet",
+          "target": "aim",
+          "count": 11,
+          "interval": 0.05,
+          "lifetime": 10,
+          "speed": 0.4,
+          "hit": {
+            "amount": 4,
+            "effects": [
+              {
+                "id": "minecraft:levitation",
+                "duration": 10
+              }
+            ]
+          },
+          "sound": "minecraft:entity.shulker.shoot"
+        }
+      ]
+    },
+    "blight": {
+      "duration": 1.0,
+      "weight": 1,
+      "cooldown": 50,
+      "initial_cooldown": 5,
+      "range": {
+        "max": 150
+      },
+      "events": [
+        {
+          "type": "homing",
+          "at": 0.0,
+          "entity": "orb",
+          "target": "aim",
+          "speed": 0.15,
+          "lifetime": 15,
+          "hit_radius": 1.5,
+          "hit": {
+            "amount": 10
+          },
+          "trail": "minecraft:dragon_breath",
+          "sound": "minecraft:block.beacon.power_select"
+        }
+      ]
+    }
+  },
+  "phases": [
+    {
+      "below_health": 1.0,
+      "abilities": [
+        "roar",
+        "perch",
+        "strafe_aim",
+        "shulker_hell",
+        "fireballs_1"
+      ]
+    },
+    {
+      "below_health": 0.66,
+      "abilities": [
+        "roar",
+        "perch",
+        "strafe_aim",
+        "shulker_hell",
+        "fireballs_2"
+      ]
+    },
+    {
+      "below_health": 0.5,
+      "abilities": [
+        "roar",
+        "perch",
+        "strafe_aim",
+        "shulker_hell",
+        "fireballs_2",
+        "blight"
+      ]
+    },
+    {
+      "below_health": 0.33,
+      "abilities": [
+        "roar",
+        "perch",
+        "strafe_aim",
+        "shulker_hell",
+        "fireballs_3",
+        "blight"
+      ]
+    },
+    {
+      "below_health": 0.15,
+      "abilities": [
+        "roar",
+        "perch",
+        "strafe_aim",
+        "shulker_hell",
+        "fireballs_3",
+        "blight"
+      ],
+      "cooldowns": {
+        "blight": 30
+      }
+    }
+  ]
+}

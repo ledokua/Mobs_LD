@@ -172,5 +172,8 @@
   "mobs_ld.stacks.storm_charge": "Storm Charge: %s",
   "mobs_ld.stacks.naughty_list": "Naughty List: %s",
   "mobs_ld.minion_link.exposed": "All minions are dead: %s takes %s%% damage!",
-  "mobs_ld.shield.blocked_by_adds": "%s is shielded — destroy its summoned pillars first!"
+  "mobs_ld.shield.blocked_by_adds": "%s is shielded — destroy its summoned pillars first!",
+  "mobs_ld.shield.blocked_by_crystals": "%s is shielded — destroy the End Crystals first!",
+  "mobs_ld.bar.crystals_left": "Crystals Left: %s",
+  "mobs_ld.boss.healed_on_kill": "%s feeds on %s's death and heals!"
 }

@@ -9,6 +9,7 @@ import net.ledok.mobs_ld.mob.behaviour.MobBehaviours;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.CombatTargets;
 import net.ledok.mobs_ld.mob.combat.EnvironmentInteractions;
+import net.ledok.mobs_ld.mob.host.HostAdapters;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -225,11 +226,18 @@ public record HitSpec(Optional<Double> damage, Optional<Double> amount, Optional
         return new DamageSource(type.get(), direct, causing);
     }
 
-    /** The mob's attack damage; 0 for mobs without the attribute (cow, ghast, bat), with one warning per type. */
+    /**
+     * The mob's attack damage; for mobs without the attribute their host adapter's fallback (the Ender Dragon's 1), else
+     * 0 (cow, ghast, bat), with one warning per type.
+     */
     private static double attackDamage(Mob mob) {
         AttributeInstance attribute = mob.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attribute != null) {
             return attribute.getValue();
+        }
+        double fallback = HostAdapters.get(mob.getType()).attackDamageFallback(mob);
+        if (fallback > 0.0) {
+            return fallback;
         }
         synchronized (NO_ATTACK_DAMAGE) {
             if (NO_ATTACK_DAMAGE.add(mob.getType())) {

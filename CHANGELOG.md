@@ -1,6 +1,42 @@
 # Changelog
 
 ## Unreleased
+- **Ender Dragon rework M4**: new optional `boss.heal_on_player_kill` (a share of max health when a player dies to the
+  boss or its projectiles, clouds and bound adds; message and sound; not while invulnerable, dying or handed off).
+  Dragon host option `hand_off` (tags and/or health at or below N): while a datapack's death sequence has the dragon
+  (Stellarity's `stellarity.to_portal` / `stellarity.at_portal`, or 1 HP) the engine stands down completely, keeping
+  only the chunk ticket and the End-fight tracking; the shipped file sets it. The live file
+  `docs/examples/vanilla_host/ender_dragon_live.json` (everything on, 5 % heal on kill) and an inactive per-hit cap
+  example `docs/examples/attack_profile/ender_dragon_cap.json`; the live damage table is in docs/behaviour.md.
+- **Ender Dragon rework M3 (shield adds)**: new optional `boss.shield` (no damage while entities of a kind stand
+  nearby, also ones it never summoned, e.g. pillar End Crystals with `with_base`; optional glow, bar look and hint
+  line) and `boss.adds_bar` ("Crystals Left: N", en_us + uk_ua). Summons gain `placement.around: points` (fixed spots,
+  distinct random picks), `show_bottom` for End Crystals and a per-add `spawn_fx` (burst, particle ring, sound); non-mob
+  summons are tracked as adds. Dragon host option `crystal_heal` (default false: crystals no longer heal a hosted
+  dragon); a shielded dragon never lands. The shipped dragon file keeps the shield and revive OFF;
+  `docs/examples/vanilla_host/ender_dragon_shield_on.json` and `ender_dragon_all_on.json` switch them on.
+- **Ender Dragon rework M2**: new `homing` event (any boss): vanilla projectile entities (dragon fireball, fireballs,
+  wither skulls, any projectile; shulker bullets home by their own rules) or a server-drawn `orb`, steered every tick
+  (speed ramp, turn rate, lifetime, count and interval, `hit_radius`, `hit` amount x R, impact cloud or burst), owned
+  by the mob and removed with it; vanilla impacts never happen. The `cloud` event gains optional `grow`, `reapply`,
+  `damage` (amount x R, credited to the mob), `damage_type` and `particle`; `effects` became optional (old files read
+  the same). Dragon host options `fireball` (vanilla / off / ability / list with `every`), `breath` (vanilla / off /
+  cloud / ability) and `flying_only`. New HostAdapter hooks `attackDamageFallback` (the dragon's R = 1) and `mayStart`,
+  off for every other host. The dragon file ships the five Stellarity attacks OFF (vanilla fireball and breath, blight
+  weight 0); `docs/examples/vanilla_host/ender_dragon_attacks_on.json` has them on.
+- **Fix (dragon M1): a hosted dragon teleported (or flown) into an unloaded chunk vanished.** Vanilla moves a
+  teleported mob there without loading the chunk; it is then neither ticked nor saved, and the adapter released its
+  ticket when the level stopped tracking it. Now a ticket goes on that chunk at once, a dragon beyond its leash is
+  teleported back above the arena centre, and tickets follow both its chunk and where it is heading.
+- **Ender Dragon host (rework M1)**: the vanilla Ender Dragon can run a behaviour
+  (`data/minecraft/mob_behaviour/ender_dragon.json`, `host.type: mobs_ld:ender_dragon`, only dragons tagged `fe.boss`;
+  untagged dragons stay vanilla). The engine ticks from the dragon's own AI step; strafe, roar and charge targets come
+  from threat; a leash (150) and a strafe watchdog (20 s) send it back to its holding pattern; a chunk ticket keeps it
+  loaded in the End; it is adopted as the End fight's dragon when the fight tracks no live one (its bar becomes the
+  boss bar; its death ends the fight without vanilla's exit portal unless `exit_portal`); its hands are emptied (no
+  totem); resets keep its health. New `dragon_phase` event (`holding`, `strafe`, `charge`, `land`, `takeoff`,
+  `breath`). `/mobs_ld brain` describes dragons. New optional HostAdapter hooks `drivesOwnTick`, `resetHeals`,
+  `walksHome` (off for every other host, which reset and tick as before). Placeholder file: a harmless roar.
 - **New custom boss: Krampus** (`mobs_ld:krampus`) and **4 themed destructible Present summons** (`krampus_present_red`, `krampus_present_green`, `krampus_present_blue`, `krampus_present_cursed`):
   - Extended `EffectEvent` (`"type": "effect"`) with optional `"on": "summoner"`, `"heal"`, `"heal_percent"`, `"stack_amplifier"`, and `"max_amplifier"` (all off/unchanged by default) so bound timed adds can heal and empower their summoner with visual tether particles when left unbroken.
   - Extended `SummonEvent` (`"type": "summon"`) with optional `"launch"` (`height`, `duration`, `from_up`, `from_forward`, `from_right`, off by default) so thrown `LdMob` summons visibly arc through the air from the boss onto their validated landing blocks.

@@ -40,7 +40,9 @@ public interface AbilityEvent {
             Map.entry("clip", ClipEvent.CODEC),
             Map.entry("vulnerable", VulnerableEvent.CODEC),
             Map.entry("summoner_ward", SummonerWardEvent.CODEC),
-            Map.entry("listen", ListenEvent.CODEC)
+            Map.entry("listen", ListenEvent.CODEC),
+            Map.entry("dragon_phase", DragonPhaseEvent.CODEC),
+            Map.entry("homing", HomingEvent.CODEC)
     ));
 
     /** An unknown {@code type} is a decoding error (the file is reported and skipped), never an exception. */

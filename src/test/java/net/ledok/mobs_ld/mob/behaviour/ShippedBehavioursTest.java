@@ -25,9 +25,7 @@ import net.ledok.mobs_ld.mob.behaviour.event.VulnerableEvent;
 import net.ledok.mobs_ld.mob.combat.SlotPicker;
 import net.ledok.mobs_ld.mob.combat.SummonStats;
 import net.ledok.mobs_ld.mob.host.HostOptions;
-import net.ledok.mobs_ld.mob.host.warden.WardenAdapter;
 import net.ledok.mobs_ld.mob.host.warden.WardenHostOptions;
-import net.ledok.mobs_ld.mob.host.wither.WitherAdapter;
 import net.ledok.mobs_ld.mob.host.wither.WitherHostOptions;
 import net.ledok.mobs_ld.network.SpellVfxKind;
 import net.minecraft.SharedConstants;
@@ -58,8 +56,7 @@ class ShippedBehavioursTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        WitherAdapter.register();
-        WardenAdapter.register();
+        TestHosts.register();
     }
 
     private static MobBehaviour load(String path) throws Exception {

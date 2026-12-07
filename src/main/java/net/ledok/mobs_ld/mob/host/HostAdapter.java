@@ -134,12 +134,57 @@ public interface HostAdapter {
         return Optional.empty();
     }
 
+    // --- Hosts whose AI never reaches the mob tick (the Ender Dragon); all off by default ---
+
+    /**
+     * Whether this adapter's own mixin ticks the engine from the host's AI step, because that AI never reaches
+     * {@code Mob.serverAiStep} where the engine normally ticks (the Ender Dragon flies by its phase manager inside its
+     * own {@code aiStep}). The Ender Dragon is refused by {@link net.ledok.mobs_ld.mob.behaviour.MobBehaviours} unless
+     * its adapter says true here.
+     */
+    default boolean drivesOwnTick() {
+        return false;
+    }
+
+    /**
+     * Whether a reset (a wipe, the boss leash, a boss loaded back mid-fight, {@code /mobs_ld reset}) refills the mob's
+     * health. False for a world boss whose health is the progress of a fight that spans sessions (the Ender Dragon with
+     * a million hit points): it then keeps its health, and only the fight state (threat, phase, cooldowns, adds) resets.
+     */
+    default boolean resetHeals() {
+        return true;
+    }
+
+    /**
+     * Whether a reset sends the mob walking home (invulnerable, ignoring everyone, teleported after 10 s). False for a
+     * host whose own AI brings it back by itself (the dragon's holding pattern circles the arena centre).
+     */
+    default boolean walksHome() {
+        return true;
+    }
+
+    /**
+     * The attack damage a host without the {@code attack_damage} attribute deals by (the Ender Dragon has none): the
+     * base of R, so its {@code amount} hits, homing shots and damage clouds deal their amount; 0 (default) = such a mob
+     * deals no hit damage, as before.
+     */
+    default double attackDamageFallback(Mob mob) {
+        return 0.0;
+    }
+
+    /**
+     * Whether the engine may pick ability {@code name} by chance right now (forced, chained and hook-started abilities
+     * are not asked): false keeps it waiting, e.g. the dragon's flying-only abilities while it sits. True by default.
+     */
+    default boolean mayStart(Mob mob, String name) {
+        return true;
+    }
+
     // --- Brain hosts (the Warden): all no-ops by default ---
 
     /**
      * Whether this adapter drives a mob whose AI is a Brain rather than goals (the Warden). Such entity types are
-     * refused by {@link net.ledok.mobs_ld.mob.behaviour.MobBehaviours} unless their adapter says true here; the Ender
-     * Dragon (whose AI never reaches the mob tick) stays refused regardless.
+     * refused by {@link net.ledok.mobs_ld.mob.behaviour.MobBehaviours} unless their adapter says true here.
      */
     default boolean acceptsBrain() {
         return false;

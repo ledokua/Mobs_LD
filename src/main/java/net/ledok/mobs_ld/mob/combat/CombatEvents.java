@@ -3,6 +3,7 @@ package net.ledok.mobs_ld.mob.combat;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,17 @@ public final class CombatEvents {
             return InteractionResultHolder.pass(ItemStack.EMPTY);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ListenWindows.clear());
+        // Homing shots and damage clouds are engine-side: steered, hit and dealt after each world tick (once every
+        // entity moved), forgotten when the server stops; a homing projectile back from disk without its shot goes.
+        ServerTickEvents.END_WORLD_TICK.register(level -> {
+            HomingShots.tick(level);
+            Clouds.tick(level);
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> HomingShots.onLoad(entity));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            HomingShots.clear();
+            Clouds.clear();
+        });
         // A damage audit still recording is written out rather than lost.
         ServerLifecycleEvents.SERVER_STOPPING.register(DamageAudit::onServerStopping);
         // Fired once per real death (from LivingEntity.die), before the body starts falling. A killed minion_link add
@@ -50,6 +62,10 @@ public final class CombatEvents {
                 combat.onDeath();
             }
             MinionLinks.onDeath(entity, source);
+            // boss.heal_on_player_kill: the boss a player died to heals (its projectiles and clouds name it).
+            if (entity instanceof Player victim && MobCombat.creditedKiller(source.getEntity()) instanceof MobCombat killer) {
+                killer.onKilledPlayer(victim);
+            }
         });
         // Every way out of the level. Destroyed (killed, discarded): clean up at once. Otherwise (chunk unload, which
         // fires this while the level streams over the chunk's entities, before any removal; dimension change) touch

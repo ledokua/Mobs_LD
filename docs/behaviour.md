@@ -403,6 +403,15 @@ With no fighters, neither bonus adds to the base count or limit.
 | `min_gap` | 1.5 | least distance between two runes of a wave |
 | `clearance` | 2 | open blocks needed above the floor (a wither skeleton is 2.4 tall: 3) |
 | `ground` | true | spots on the floor; false: at the centre's height in open air (flyers) |
+| `points` | none | with `around: "points"`: fixed spots `[[x, y, z], ...]` (absolute coordinates in the mob's dimension); `count` different ones are picked at random (at most all of them) and used exactly as written: no floor scan, gap or clearance check, no fallback |
+
+Summons of any entity work, also ones that are not mobs (an `minecraft:end_crystal`): those get no finalizeSpawn and no
+target, but are tracked as the summoner's adds (removed when it dies or resets, counted by `max_alive`). Two optional
+fields set each add up as it appears:
+- `show_bottom` (End Crystals only): true = it shows its bedrock base (a pillar crystal), false = none; unset = the
+  entity's default;
+- `spawn_fx`: `{ "burst": true, "ring": "minecraft:end_rod", "ring_radius": 3, "sound": "<id>" }`: a large explosion
+  puff and bang (nothing broken, nobody pushed), a flat ring of particles around the spot, a sound there.
 
 A spot is valid with a solid floor, `clearance` blocks above it free of collision and fluid, no fluid on the way down
 or in the floor (lakes, lava seas, waterlogged blocks), at least `min_gap` from the wave's other runes, in a loaded
@@ -457,7 +466,61 @@ chunk unload that kept only the add, the summoner gone through a portal or disca
   the exposure.
 
 ### `cloud`
-`at`, `origin`, `radius`, `duration`, `effects` - a lingering area-effect cloud. Custom `BossStatusEffect` entries (`mobs_ld:frenzied_burn`, `mobs_ld:amber_mire`, `mobs_ld:charred_roots`, `mobs_ld:storm_static`) automatically emit their themed ground particle instead of generic potion swirls.
+`at`, `origin`, `radius`, `duration`, `effects` - a lingering area-effect cloud on the floor under the mob (`origin:
+self`) or where its aim stood (`target`). Custom `BossStatusEffect` entries (`mobs_ld:frenzied_burn`, `mobs_ld:amber_mire`, `mobs_ld:charred_roots`, `mobs_ld:storm_static`) automatically emit their themed ground particle instead of generic potion swirls.
+It only touches players and their summons. The same cloud fields are used by a `homing` shot's impact cloud and the
+Ender Dragon's `breath` hook:
+
+| field | default | meaning |
+|---|---|---|
+| `radius` | required | starting radius, blocks |
+| `duration` | required | seconds |
+| `effects` | none | effects put on whoever stands in it (`[{ "id", "duration", "amplifier" }]`) |
+| `grow` | 0 | blocks the radius changes per tick (Stellarity's fireball cloud 0.009, its roar breath 0.0244; negative shrinks) |
+| `reapply` | 1 (vanilla) | seconds between two applications to the same victim (effects and `damage`) |
+| `damage` | 0 | raw damage per application at level 0 / Normal, times R (as `hit.amount`), credited to the mob (kill credit, threat, the damage audit, `loot_stage:damage_dealt`) |
+| `damage_type` | `minecraft:indirect_magic` | type of that damage |
+| `particle` | the effects' colour | a simple particle type it shows, e.g. `minecraft:dragon_breath` |
+
+Damage is dealt by the engine every tick to enemies inside the radius whose last application is `reapply` ago; it stops
+when the mob dies or is unloaded (the cloud itself runs out on its own).
+
+### `homing` - steered projectiles
+```json
+{ "type": "homing", "at": 0.0, "entity": "minecraft:dragon_fireball", "target": "aim", "aim_point": "feet",
+  "speed": { "start": 0.2, "step": 0.02, "max": 0.8 }, "lifetime": 10, "count": 3, "interval": 0.575,
+  "impact": { "cloud": { "radius": 1, "grow": 0.009, "duration": 15, "reapply": 0.6, "damage": 6,
+                         "particle": "minecraft:dragon_breath" } },
+  "sound": "minecraft:entity.ender_dragon.shoot" }
+```
+Fires `count` projectiles from the mob's muzzle (a hosted Ender Dragon's head) that the engine steers every tick toward
+their target. Vanilla projectile entities keep their look and client code: any projectile id works (dragon fireball,
+small and large fireball, wither skull, ...). A `minecraft:shulker_bullet` homes by its own vanilla rules (its path
+and turns), only its hit and lifetime are the event's. `entity: "orb"` fires no entity at all: a point the server moves
+and draws with its `trail` particles (give it one, or nobody sees it).
+
+| field | default | meaning |
+|---|---|---|
+| `entity` | required | projectile entity id, or `orb` |
+| `target` | `aim` | `aim` (the ability's aim) or `nearest` (the enemy nearest the mob); a shot whose target dies or leaves turns to the enemy nearest the mob, or flies on straight |
+| `aim_point` | `body` | `body` (the middle) or `feet` |
+| `speed` | required | blocks per tick: a number, or a ramp `{ "start", "step", "max" }` (`step` per tick) |
+| `turn` | full homing | degrees per tick it may turn |
+| `lifetime` | 10 | seconds before it expires |
+| `count` | 1 | shots, as a summon's count (`3` or `{ "min", "max", "per_player", "per_extra_player", "cap" }`) |
+| `interval` | 0 | seconds between two shots (the rest fire after the ability ends too, unless the mob dies or unloads) |
+| `hit_radius` | 0 | an enemy this close to the shot is hit; 0 = only on contact |
+| `hit` | none | what it deals on the enemy it hits ([hit](#hit---area-attack) fields; `amount` x R; vanilla's hurt push only) |
+| `impact` | none | `{ "cloud": { ...cloud fields }, "burst": false }`: a cloud on the floor under where it ended, and/or an explosion puff and bang (nothing broken, nobody pushed) |
+| `expire` | `pop` | at the end of its life: `pop` (a puff) or `impact` (its impact there) |
+| `trail` | none | a simple particle drawn on its path every tick |
+| `sound` | none | played at the muzzle for each shot |
+
+A shot hits enemies only (players, their summons, the mob's target) and flies through its owner, the owner's adds and
+everything else; it ends on the first enemy or block it touches. Vanilla's own impact never happens (no dragon
+fireball breath cloud, no fire, no blast, no levitation). Projectiles are owned by the mob (kill credit, threat, the
+damage audit, `loot_stage:damage_dealt`), carry the tag `mobs_ld_homing`, and are removed with their owner (death,
+unload); one that comes back from disk is removed on load.
 
 ### `effect`
 `at`, `radius` (0 = the mob itself), `effects` (optional list of mob effects), optional `heal` (flat HP, default 0), optional `heal_percent` (0.0–1.0 fraction of target's max health, default 0), optional `stack_amplifier` (default false: when true, increments an already-present effect's amplifier up to `max_amplifier`, default 4, and keeps the longer duration), and `on`:
@@ -635,6 +698,26 @@ small fireball still sets targets on fire. Skeletons and Bogged holding a bow in
 of the warning and release it when the shot fires. A vanilla Skeleton or Bogged without a weapon receives a bow
 when it starts a scripted arrow attack, including mobs created by dungeon spawners.
 
+### `dragon_phase` - set the Ender Dragon's phase
+```json
+{ "type": "dragon_phase", "at": 0.4, "phase": "strafe", "target": "aim" }
+```
+Only on a hosted Ender Dragon (see [The Ender Dragon](#the-ender-dragon-dataminecraftmob_behaviourender_dragonjson));
+on any other mob it does nothing (one log warning per entity type). It switches the dragon's vanilla phase, so it
+flies, aims and breathes exactly like the vanilla dragon doing that, and it keeps flying that phase after the ability
+ends (an ability that wants it back on its circle sets `holding` itself).
+
+| field | default | meaning |
+|---|---|---|
+| `at` | required | when it fires |
+| `phase` | required | `holding` (circle the arena), `strafe` (strafe `target` and spit one fireball at it once lined up), `charge` (dive straight through where `target` stands now), `land` (approach the exit portal and land; vanilla's sitting phases follow: scan, roar, breathe, take off), `takeoff` (leave the portal), `breath` (while it sits on the portal: a breath cloud in front of it) |
+| `target` | `aim` | whom a `strafe` or `charge` goes after: `aim`, `current` or `slot:<name>` (as `look`) |
+
+A move the dragon cannot make right now is skipped (the trace says so): any move while it dies, a `strafe` or
+`charge` without a target or beyond the host's `leash`, `land` while it already lands or sits, `takeoff` while it
+flies, `breath` unless it sits on the portal. A `strafe` it starts keeps the event's target (threat does not swap
+it) and counts towards the host's `strafe_timeout` like any other.
+
 ## Target slots
 
 Secondary targets the mob keeps besides its main one (the threat top or taunt lock). The host adapter decides how a
@@ -736,10 +819,42 @@ disengage). Results for the Wither's heads (middle head = the main target):
   everyone meanwhile).
 - `reset_after`: seconds without any target before it resets (a wipe).
 - `soft_enrage`: after `after` seconds in combat its damage is multiplied.
+- `shield` (none by default): while at least one entity of a kind stands nearby, the boss takes no damage at all (the
+  blocked hit shows the `hint` line in the attacker's action bar, a chime and sparkles), may glow, and its bar takes
+  the shield's look. Unlike `damage_taken` with `while_adds` (its own summons only), it can count entities it never
+  summoned, like the End Crystals already on the island's pillars. Counted every half second.
+
+  ```json
+  "shield": { "entity": "minecraft:end_crystal", "within": 256, "with_base": true, "glowing": true,
+              "bar": { "color": "white" }, "hint": "mobs_ld.shield.blocked_by_crystals" }
+  ```
+
+  | field | default | meaning |
+  |---|---|---|
+  | `entity` | required | entity type id that shields it |
+  | `within` | 64 | blocks from the boss within which they count |
+  | `summoned_only` | false | true = only its own live summons count |
+  | `with_base` | false | End Crystals only: only those showing their bedrock base (pillar crystals; the ones players place on the exit portal have none) |
+  | `near_points` | none | `[[x, y, z], ...]`: only entities within `point_radius` of one of these count |
+  | `point_radius` | 4 | see `near_points` |
+  | `glowing` | false | it glows while shielded (and stops when the shield falls, if the shield lit it) |
+  | `bar` | none | `{ "color", "overlay" }`: its bar's look while shielded, over the phase's and `boss.bar` (also a host's own bar, e.g. the dragon's) |
+  | `hint` | `mobs_ld.shield.blocked_by_adds` | translation key of the blocked-hit line (the boss's name as argument); `mobs_ld.shield.blocked_by_crystals` ships too |
+- `heal_on_player_kill` (none by default): `0.05`, or `{ "fraction": 0.05, "message": "<key>", "sound": "<id>" }`:
+  when a player dies to the boss (its own hits, or its projectiles, clouds and bound summons, all credited to it) it
+  heals that share of its max health (at most to full). `message` is a translation key shown in the action bar of
+  players within 128 blocks (the boss's and the player's names as arguments; `mobs_ld.boss.healed_on_kill` ships),
+  `sound` plays at the boss. Not while an `invulnerable` ability runs, while it dies, or while its host has handed it
+  off (the dragon's death sequence).
+- `adds_bar` (needs `shield`): `{ "title": "mobs_ld.bar.crystals_left", "color": "purple", "overlay": "progress" }`: a
+  second bar, titled with the translation key and the count ("Crystals Left: 4"), filled by the count against the most
+  counted this fight, shown to the boss bar's players while the shield stands and hidden at 0.
 - **Inside an Arenas_LD run** (the mob carries Arenas' run tag `arenas_ld_run_mob`) `leash` and `reset_after` are off:
   Arenas owns the wipe there. `/mobs_ld reset` still works.
 - Reset = full heal, phase 1, cooldowns and enrage cleared, adds removed. Bosses never despawn while their behaviour
-  has a `boss` block (decided by entity type; the mob's own `PersistenceRequired` is not touched).
+  has a `boss` block (decided by entity type; the mob's own `PersistenceRequired` is not touched). A host adapter may
+  keep the health and the place on a reset: the Ender Dragon's does (no heal, no walk home; only the fight state
+  resets), since its health is the progress of a fight that spans sessions.
 
 A mob **without** a `boss` block never resets: after 10 s with no target it just stops fighting, as it is (no heal,
 phase kept), and goes back to wandering; it engages again (intro, initial cooldowns) when it next has a target.
@@ -762,7 +877,8 @@ vanilla AI. Everything above works the same, except:
   a target. With `movement.style: vanilla` the vanilla goals keep running in the fight too, between abilities (a
   ranged host keeps shooting). Vanilla target goals skip players the engine gave up on. `hit.damage` multiplies the
   mob's own `attack_damage` (a zombie's is 3), `hit.amount` is scaled by R; a mob without that attribute (cow, ghast)
-  deals no hit damage (one log warning).
+  deals no hit damage (one log warning), unless its host adapter names a base for it (the Ender Dragon: R = 1, its
+  `loot_stage:damage_dealt` scales what it deals).
 - **Clips and textures.** Vanilla models have no action layer: an ability's `clip`, the stagger and enrage clips and
   a phase `texture` become cues for the entity type's host adapter. Without one (the default) nothing shows; the
   timeline, telegraphs and hits run regardless.
@@ -771,11 +887,13 @@ vanilla AI. Everything above works the same, except:
 - **Boss bar.** `boss.bar` gets an engine bar, unless the host adapter supplies the mob's own bar (then only its
   colour and overlay are applied, and a phase's `bar` recolours it even without `boss.bar`). A behaviour with a
   `boss` block keeps the mob from despawning.
-- **Not supported**, logged and ignored at reload: the Ender Dragon (its AI bypasses the mob tick) and Brain-driven
-  mobs (piglins, hoglin, zoglin, breeze, villager, allay, axolotl, frog, tadpole, goat, camel, sniffer, armadillo),
-  which ignore goals. The Warden is a Brain mob too, but its host adapter drives its Brain (see
-  [The Warden](#the-warden-dataminecraftmob_behaviourwardenjson)); other mods' Warden subclasses stay refused.
-  Players and armor stands are not mobs.
+- **Not supported**, logged and ignored at reload: Brain-driven mobs (piglins, hoglin, zoglin, breeze, villager,
+  allay, axolotl, frog, tadpole, goat, camel, sniffer, armadillo), which ignore goals. The Warden is a Brain mob too,
+  but its host adapter drives its Brain (see [The Warden](#the-warden-dataminecraftmob_behaviourwardenjson)); other
+  mods' Warden subclasses stay refused. The Ender Dragon's AI bypasses the mob tick, but its host adapter ticks the
+  engine from the dragon's own AI step (see
+  [The Ender Dragon](#the-ender-dragon-dataminecraftmob_behaviourender_dragonjson)); other mods' dragon subclasses stay
+  refused. Players and armor stands are not mobs.
 - **Creepers never fuse.** A creeper running a behaviour (vanilla's or another mod's, e.g. Creeper Overhaul's) never
   swells or explodes, and lighting it does nothing: its explosion would kill it, so give it an ability instead (a
   telegraphed `hit` it survives). Creepers outside a file's `host.only_tagged` stay vanilla.
@@ -800,8 +918,8 @@ vanilla AI. Everything above works the same, except:
   stats come from its spawner.
 - **The `host` block.** `{ "type": "<adapter type>", "enabled": true, ...options }`. `"enabled": false` switches the
   file off: the type is not hosted at all, exactly as if the file were absent (a server datapack can override a file
-  shipped in a jar this way). `type` names the options its host adapter reads (only the Wither has one so far:
-  `mobs_ld:wither`, `mobs_ld:warden`); every Wither option defaults to vanilla. A `type` for another adapter, and keys
+  shipped in a jar this way). `type` names the options its host adapter reads (`mobs_ld:wither`, `mobs_ld:warden`,
+  `mobs_ld:ender_dragon`); every Wither option defaults to vanilla. A `type` for another adapter, and keys
   nobody defines, are reported at reload and ignored. Phases may override options (see Phases), but not
   `only_tagged` or `enabled`.
 - **Only some mobs of the type: `host.only_tagged`.** `["arenas_ld_run_mob"]` (any list of entity tags) makes the
@@ -1041,6 +1159,163 @@ Not yet (later milestones of the design; the file names none of it, so nothing r
 - M5: the Sculk Resonators: their raise in Roar of the Deep and 45 s into P2 (`resonance`, `min_players` 2,
   `placement.around: home`), and the x0.5 damage taken while any stands (`damage_taken.while_adds`).
 
+### The Ender Dragon (`data/minecraft/mob_behaviour/ender_dragon.json`)
+
+Mobs_LD ships a behaviour for the vanilla Ender Dragon with `host.only_tagged: ["fe.boss"]`: only dragons carrying
+that tag (the server datapack's own summon tags its dragons `fe.mob`, `fe.boss`, `fe.ender_dragon`) are hosted.
+Every other dragon (the vanilla fight's, `/summon` without the tag) is fully vanilla. Mobs_LD never spawns, kills,
+discards or untags a dragon. The file declares no `base_attributes` (the summon and Dungeon Difficulty set the stats).
+
+A hosted dragon keeps its entity, model, phases, flight, fireballs, breath, wing and head hits, crystal healing and its
+vanilla death (animation, experience). Milestone M1 adds no attack of its own; the engine works with it:
+- **Tick.** Its AI is its phase manager inside its own `aiStep`, which never reaches the mob tick, so the engine, its
+  threat targeting and its sensing tick from there, once per server tick (not while it dies or has NoAI). A dragon is
+  looked at for hosting on its first tick, after each `/reload` and once a second, so one tagged after it spawned is
+  hosted within a second.
+- **Between and during abilities** its own phases fly it (`movement.style: vanilla`); nothing holds its body. A
+  [`dragon_phase`](#dragon_phase---set-the-ender-dragons-phase) event sets a phase from an ability.
+- **Targets.** Threat decides, as for every host. Whom it strafes (from its holding pattern, or when a crystal breaks),
+  roars at while sitting (within 20 blocks) and charges when it takes off (within 150) is its threat target when that
+  is a player within those limits, else the nearest player the engine allows; a strafe goes after its threat target
+  even when that is a summon holding aggro. Creative and spectating players, stealthed players and players the engine
+  refuses never become targets. Before anyone has threat it takes the nearest player within its follow range as its
+  first target (that starts the fight, as vanilla's circling does). Players hitting each other (PvP in the End) build
+  no threat on it: threat only comes from damage dealt to the dragon itself, heals and buffs on players it fights, and
+  taunts.
+- **Damage.** A hit on any part goes through vanilla's part rules first (a hit off the head is quartered, sitting
+  phases refuse arrows and wind charges, only player and explosion damage counts), then through the engine like any
+  host's: phases, `damage_taken`, invulnerable abilities, threat and the damage ledger. With `/mobs_ld debug` on, the
+  trace names the part and the health before and after.
+- **Leash and watchdog.** Beyond `leash` blocks (horizontally) from the arena centre it is sent back to its holding
+  pattern, whose path nodes circle the centre, and no strafe or charge may start out there. A strafe or charge that
+  lasts longer than `strafe_timeout` seconds (vanilla's strafe can circle forever without a line of sight) also ends in
+  its holding pattern.
+- **Kept loaded.** While it lives in the End, chunk tickets keep the chunks around it and around where it will be in 2 s
+  (its velocity) loaded (3 chunks around each tick entities), moved with it every tick and released when it is removed
+  or no longer hosted. If it still ends up in an unloaded chunk (a `/tp` far out: vanilla moves a teleported mob there
+  without loading it, and such a mob is neither ticked nor saved, so it would be lost at the next restart), a ticket goes
+  on that chunk at once and, beyond its `leash`, it is teleported back above the arena centre on the next tick, into its
+  holding pattern (logged as a warning).
+- **The End's fight.** In the End, a hosted dragon becomes the fight's tracked dragon when the fight tracks no live,
+  loaded dragon (`adopt`; logged: `hosted Ender Dragon ... is now the End's fight dragon`): vanilla then keeps its bar
+  on it and never takes it for a stray. A fight that tracks another dragon that is alive and loaded is left alone (two
+  tagged dragons can exist). When an adopted dragon dies, the fight is only marked over (bar hidden): no vanilla exit
+  portal, gateway or egg, since the datapack's End builds its own (`exit_portal: true` = vanilla's). A hosted dragon
+  that is removed without dying (discarded) also leaves the fight marked over, or vanilla would spawn a fresh, untagged
+  dragon a minute later.
+- **Bar.** While it is the fight's dragon, the fight's own bar (vanilla's pink bar, the real max health) is its boss bar:
+  `boss.bar` and a phase's `bar` only restyle it. Otherwise the engine shows its own bar. Never both.
+- **Resets** (a wipe after `boss.reset_after`, `/mobs_ld reset`, or the dragon loaded back from disk mid-fight) keep
+  its health and never walk it home: only threat, phase, cooldowns and adds reset.
+- **No totem.** With `strip_totem` whatever it holds in either hand (a summon may give it a Totem of Undying) is
+  removed when it is hosted and checked again once a second.
+- **Persistent**, its follow range raised to `follow_range`.
+
+Host options (`"type": "mobs_ld:ender_dragon"`; these defaults are the world boss's, not vanilla's; every option may be
+overridden per phase):
+
+| option | default | meaning |
+|---|---|---|
+| `leash` | 150 | horizontal distance from the arena centre (its fight origin, 0 0) beyond which it is sent home; 0 = none |
+| `strafe_timeout` | 20 | seconds one strafe or charge may last before it returns to its holding pattern; 0 = no limit |
+| `strip_totem` | true | empty both hands |
+| `follow_range` | 150 | its base `generic.follow_range` once hosted (vanilla 16: threat targeting, its first target and abilities only reach players within it) |
+| `adopt` | true | become the End fight's tracked dragon when the fight tracks no live, loaded one |
+| `exit_portal` | false | when an adopted dragon dies: false = the fight is only marked over; true = vanilla's exit portal, gateway and egg |
+| `fireball` | `vanilla` | its strafe's fireball: `vanilla`, `off` (none, no shoot sound), an ability name, or a list `[{ "ability": "shulker_hell", "every": 5 }, { "ability": "fireballs_1" }]` (below) |
+| `breath` | `vanilla` | its sitting breath cloud: `vanilla`, `off`, a cloud (`{ "radius": 3.5, "grow": 0.0244, ... }`, the [cloud](#cloud) fields: laid where vanilla's would be, owned by the dragon) or an ability name (started at its target instead) |
+| `flying_only` | none | abilities it only picks by chance while it circles or strafes (not while landing, sitting or taking off) |
+| `hand_off` | none | `{ "tags": ["stellarity.to_portal", "stellarity.at_portal"], "at_or_below_health": 1 }`: while it carries any of the tags, or its health is at or below that, a datapack's death sequence has it and the engine stands down (below) |
+| `crystal_heal` | false | true = vanilla's End Crystal healing (1 HP every half second from the nearest crystal within 32 blocks); false = crystals never heal a hosted dragon (their beam still shows) |
+
+**Death hand-off.** Stellarity runs the dragon's death: a lethal hit in flight leaves it at 1 HP (vanilla), Stellarity
+sees its health at 0-1, tags it `stellarity.to_portal`, makes it invulnerable and flies it to the portal (DragonPhase 3),
+then tags it `stellarity.at_portal`, teleports it onto the portal every tick, drops its armour for the final hit, and
+after the real death its exit-portal animation runs the loot, egg, gateway and Altar. With `hand_off` the engine never
+fights that: from the tick the dragon is at 1 HP (before Stellarity tags it) or carries either tag, the running ability
+is cancelled and nothing of the fight runs any more: no abilities, hooks or `dragon_phase` (its fireball and breath are
+vanilla's again), no leash, recall teleport, strafe watchdog or landing refusal, no shield (it never refuses the final
+hit), glow, white bar or adds bar, no heal on kill. Only the chunk ticket and the End-fight tracking stay; the bar
+keeps its plain look. Every engine damage path goes through the dragon's own `hurt`, so vanilla's hold at 1 HP always
+applies (no `damage_taken` or rounding can skip it), and the engine never sets the dragon's health except a heal on kill,
+which the hand-off blocks. The shipped file sets this hand-off even with everything else off.
+
+**While a `boss.shield` stands** a hosted dragon also cannot land: a landing approach, a landing or a sitting phase is
+sent back to its holding pattern, and a `dragon_phase` `land` is refused.
+
+**Fireball hook.** When its strafe lines up and would spit vanilla's fireball (once per strafe, then it returns to its
+holding pattern as vanilla's does), a list hook starts an ability at the strafe's target instead: the first entry that
+applies to this shot (`every: N` = only every Nth shot of the fight, counted per dragon from 1 whatever fired; a reset
+starts the count over) and can start (it exists, the phase allows it, it is off cooldown, no ability runs). None can =
+the shot is skipped. Hook abilities usually have `weight` 0, so only the hook starts them; they are normal ability runs
+(trace, cooldowns). With hooks set, vanilla's fireball and breath cloud never appear, so nothing doubles them.
+
+**The shipped file** (every number is a placeholder the owner tunes): the options above at their defaults (attacks
+OFF: `fireball` and `breath` `vanilla`), `flying_only: ["blight"]`; reach band 128 up and down (it fights from the
+air); `global_cooldown` 2; boss bar pink / progress, `recovery` 0.5, `engage_on: players`, `reset_after` 60, no `leash`
+(the host's own leash applies). Phases at 100 / 66 / 50 / 33 / 15 %. Abilities:
+- `roar`: every 25-35 s (first 8 s into the fight), within 150 blocks: its growl (volume 5, pitch 0.8) and dragon
+  breath particles at its head. Harmless.
+- `perch` and `strafe_aim` (`weight` 0: only by chaining or `/mobs_ld ability`): `dragon_phase` `land`, and
+  `dragon_phase` `strafe` at the aim.
+- `fireballs_1` / `_2` / `_3` (`weight` 0: only the fireball hook starts them; one per HP band: above 66 %, 66-34 %,
+  33 % and below): 1 / 2 / 3 homing dragon fireballs 0.575 s apart at the target's feet, 0.2 blocks per tick + 0.02 per
+  tick up to 0.8, 10 s; where one ends, a breath cloud r 1 growing 0.009 per tick for 15 s, 6 damage every 0.6 s.
+- `shulker_hell` (`weight` 0; the hook makes every 5th shot this): 11 homing shulker bullets, 4 damage and
+  Levitation 10 s each.
+- `blight` (phases at 50 % and below; cooldown 50 s, 30 s from 15 %; flying only; `weight` 0 in the shipped file =
+  off): an orb at 0.15 blocks per tick for 15 s that hits a player within 1.5 blocks for 10.
+
+**Switching the attacks on** (together with the Stellarity override that drops its own fireball, breath, blight and
+bullet lines): `docs/examples/vanilla_host/ender_dragon_attacks_on.json` is the shipped file with its three switches
+flipped; place it as `data/minecraft/mob_behaviour/ender_dragon.json` in a server datapack. The switches:
+- `host.fireball`: `[{ "ability": "shulker_hell", "every": 5 }, { "ability": "fireballs_3" }, { "ability":
+  "fireballs_2" }, { "ability": "fireballs_1" }]`;
+- `host.breath` (roar breath): `{ "radius": 3.5, "grow": 0.0244, "duration": 10, "reapply": 0.6, "damage": 6,
+  "effects": [{ "id": "minecraft:weakness", "duration": 12 }], "particle": "minecraft:dragon_breath" }`;
+- `abilities.blight.weight`: 1.
+
+**The crystal shield and revive** (M3, also OFF in the shipped file: Stellarity's own crystal logic still runs until
+its override drops it). `docs/examples/vanilla_host/ender_dragon_shield_on.json` is the shipped file with them on
+(attacks still off); `ender_dragon_all_on.json` has the attacks and the shield on. The switches:
+- `boss.shield`: `{ "entity": "minecraft:end_crystal", "within": 256, "with_base": true, "glowing": true, "bar": {
+  "color": "white" }, "hint": "mobs_ld.shield.blocked_by_crystals" }`: the pillar crystals (those with a base, as
+  Stellarity counts them) make it invulnerable, glowing and white-barred, and keep it from landing, from the start of
+  the fight;
+- `boss.adds_bar`: `{ "color": "purple", "overlay": "progress" }`: "Crystals Left: N";
+- a phase at 0.25 (same abilities as the 33 % phase) whose `transition` (1 s) plays the zombie villager cure sound and
+  at 0.3 s summons 6 `minecraft:end_crystal` at 6 of the 10 pillar tops (`placement.around: points`: 63 101 0,
+  50 106 36, 18 95 59, -19 107 59, -51 106 36, -63 94 0, -51 101 -39, -19 97 -60, 18 88 -60, 50 96 -39, block
+  centres), `show_bottom: true` (so they shield it), each with a burst, an end-rod ring (r 3) and an explosion sound.
+  Once per fight: a reset (a wipe, or a reload mid-fight) starts the phases over, so it can come again after one.
+  Revived crystals are its summons: they go when it dies or resets. Stellarity's count is 3 + difficulty (6 on Hard);
+  here a fixed 6.
+
+**The live file** (M4): `docs/examples/vanilla_host/ender_dragon_live.json`, deployed as
+`data/minecraft/mob_behaviour/ender_dragon.json` in the server datapack that trims Stellarity's `mobs/dragon/main`. It
+is the all-on file (M2 attacks, M3 shield, adds bar and revive) plus `heal_on_player_kill` 5 % (message
+`mobs_ld.boss.healed_on_kill`, the growl) and a red bar from 25 % (white while shielded); phases 100 / 66 / 50 / 33 / 25 /
+15 %, the hand-off as above.
+
+Live damage, placeholders for the owner (measure on TEST with `/mobs_ld damage audit start` / `dump`). Every amount is
+credited to the dragon, so its `loot_stage:damage_dealt` (level 50: base 1 + 110.58, about x111) scales it at hurt
+time, as it scales Stellarity's versions today; the raw numbers therefore stay Stellarity's, before armour and
+Protection:
+
+| hit | `amount` / `damage` | about live (x111) | Stellarity today |
+|---|---|---|---|
+| fireball impact cloud (`fireballs_N`), per 0.6 s, indirect magic | 6 | 666 | instant damage I cloud |
+| roar breath cloud (`host.breath`), per 0.6 s, + Weakness 12 s | 6 | 666 | instant damage I + Weakness |
+| Ball of Blight (`blight`) | 10 | 1110 | 10 |
+| shulker hell bullet, + Levitation 10 s | 4 | 444 | vanilla bullet, 4 |
+| vanilla wing / head hits (unchanged) | 5 / 10 | 555 / 1110 | same |
+
+A per-hit cap is available but not active: `docs/examples/attack_profile/ender_dragon_cap.json` (every dragon hit at
+most 50 % of the player's max health), placed as `data/<namespace>/mobs_ld/attack_profiles/ender_dragon.json`.
+
+Not ported (can come later from M2's pieces: `homing`, `summon` with points, phase `fx`): Stellarity's take-off
+shulkers (and its perch cooldown) and the low-health heartbeat; they keep running from Stellarity's own lines.
+
 ## Attack profiles (`data/<ns>/mobs_ld/attack_profiles/*.json`)
 
 Size any mob's hits on players (modded or vanilla, hosted or not) before anything scales them. With no files and caps
@@ -1098,7 +1373,8 @@ All take any mob running a behaviour, Mobs_LD's own or a vanilla host (e.g. `@e[
   long the holder has been out of sight.
 - `/mobs_ld brain <targets>` - a Warden's Brain: hosted or not, held by the engine or running, its activity, its
   attack target and its anger at it, its dig cooldown (and when it expires), its pose (and the clip cue holding it)
-  and whether it is burrowed.
+  and whether it is burrowed. For an Ender Dragon: hosted or not, its phase and distance from the arena centre, its
+  target, whether it is engaged and its ability, which dragon the End's fight tracks, its chunk ticket and its hands.
 - `/mobs_ld debug` - toggle the ability trace in chat for operators within 64 blocks and in the server log (`Mobs_LD trace ...`) (abilities, hits, slot picks,
   skull hits and splashes with their amounts).
 - `/mobs_ld debug preview` - toggle the attack overlay for yourself. In a nearby area hit's windup it shows the

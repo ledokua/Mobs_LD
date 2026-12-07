@@ -20,9 +20,14 @@ import net.ledok.mobs_ld.mob.combat.SummonBond;
 import net.ledok.mobs_ld.mob.combat.SummonStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +35,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -68,7 +74,8 @@ import java.util.function.IntUnaryOperator;
 public record SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
                           double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
                           Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
-                          boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch, Optional<ArenaPads> arenaPads)
+                          boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch,
+                          Optional<ArenaPads> arenaPads, Setup setup)
         implements AbilityEvent {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Runes without a {@code from} appear this long before the adds rise. */
@@ -120,18 +127,22 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         }
     }
 
-    public static final MapCodec<SummonEvent> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+    public static final MapCodec<SummonEvent> CODEC = RecordCodecBuilder.<SummonEvent>mapCodec(i -> i.group(
             Core.CODEC.forGetter(Core::of),
-            Rules.CODEC.forGetter(Rules::of)
-    ).apply(i, (c, r) -> new SummonEvent(c.at, c.pool, c.count, c.forward, c.up, c.right, c.spread, c.maxAlive,
-            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink, r.launch, r.arenaPads)));
+            Rules.CODEC.forGetter(Rules::of),
+            Setup.CODEC.forGetter(SummonEvent::setup)
+    ).apply(i, (c, r, setup) -> new SummonEvent(c.at, c.pool, c.count, c.forward, c.up, c.right, c.spread, c.maxAlive,
+            c.perType, r.telegraph, r.placement, r.scale, r.loot, r.xp, r.bound, r.target, r.minionLink, r.launch,
+            r.arenaPads, setup))).validate(event -> event.placement.filter(p -> p.around() == Placement.Around.POINTS && p.points().isEmpty())
+            .isPresent() ? DataResult.error(() -> "A summon placed around 'points' needs a 'points' list")
+            : DataResult.success(event));
 
     public SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
                        double spread, MaxAlive maxAlive, boolean perType, Optional<Runes> telegraph,
                        Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
                        boolean bound, AddTarget target, Optional<MinionLink> minionLink) {
         this(at, pool, count, forward, up, right, spread, maxAlive, perType, telegraph, placement, scale, loot, xp,
-                bound, target, minionLink, Optional.empty(), Optional.empty());
+                bound, target, minionLink, Optional.empty(), Optional.empty(), Setup.NONE);
     }
 
     public SummonEvent(double at, ResourceLocation entity, Count count, double forward, double up, double right,
@@ -139,7 +150,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                        Optional<Scale> scale, boolean loot, boolean xp, boolean bound, AddTarget target,
                        Optional<MinionLink> minionLink) {
         this(at, new EntityPool(entity, List.of()), count, forward, up, right, spread, maxAlive, false, telegraph,
-                placement, scale, loot, xp, bound, target, minionLink, Optional.empty(), Optional.empty());
+                placement, scale, loot, xp, bound, target, minionLink, Optional.empty(), Optional.empty(), Setup.NONE);
     }
 
     public SummonEvent(double at, EntityPool pool, Count count, double forward, double up, double right,
@@ -147,7 +158,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                        Optional<Placement> placement, Optional<Scale> scale, boolean loot, boolean xp,
                        boolean bound, AddTarget target, Optional<MinionLink> minionLink, Optional<Launch> launch) {
         this(at, pool, count, forward, up, right, spread, maxAlive, perType, telegraph, placement, scale, loot, xp,
-                bound, target, minionLink, launch, Optional.empty());
+                bound, target, minionLink, launch, Optional.empty(), Setup.NONE);
     }
 
     public ResourceLocation entity() {
@@ -288,6 +299,13 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             run.combat().trace("summon: no room (" + currentAlive(run.combat()) + " alive)");
             return new Wave(spots, cap);
         }
+        if (placement.isPresent() && placement.get().around() == Placement.Around.POINTS) {
+            for (Vec3 point : pickPoints(placement.get().points(), size, random)) {
+                spots.add(new Spot(point, run.aim()));
+            }
+            run.combat().trace(String.format("summon %d of %d at fixed points (room %d)", spots.size(), rolled, room));
+            return new Wave(spots, cap);
+        }
         List<LivingEntity> owners = owners(run, size, fighters, random);
         List<Vec3> taken = new ArrayList<>();
         for (LivingEntity owner : owners) {
@@ -378,6 +396,20 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
     }
 
     /**
+     * {@code n} different points of {@code points}, picked at random (all of them, shuffled, when there are no more);
+     * {@code random}: bound -> [0, bound).
+     */
+    public static List<Vec3> pickPoints(List<Vec3> points, int n, IntUnaryOperator random) {
+        List<Vec3> pool = new ArrayList<>(points);
+        int take = Math.min(Math.max(0, n), pool.size());
+        for (int i = 0; i < take; i++) {
+            int j = i + random.applyAsInt(pool.size() - i);
+            pool.set(i, pool.set(j, pool.get(i)));
+        }
+        return List.copyOf(pool.subList(0, take));
+    }
+
+    /**
      * The point a placement's spots are rolled around, before a {@code self} or {@code home} centre is laid on the
      * floor: the anchor ({@code self}), the rune's player where it stands ({@code aim}, {@code fighters}; the aim's
      * locked position without one), or the mob's home point (its spawn or arena centre; the anchor until it has one).
@@ -387,6 +419,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             case SELF -> anchor;
             case AIM, FIGHTERS -> owner != null ? owner : aimPosition;
             case HOME -> home != null ? home : anchor;
+            case POINTS -> anchor; // fixed points are not rolled around a centre
         };
     }
 
@@ -511,10 +544,16 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         if (minionLink.isPresent()) {
             MinionLinks.mark(spawned, mob);
         }
+        if (spawned instanceof EndCrystal crystal) {
+            setup.showBottom().ifPresent(crystal::setShowBottom);
+        }
         LivingEntity living = spawned instanceof LivingEntity entity ? entity : null;
         SummonStats.Targets stats = scale.isPresent() && living != null ? SummonStats.plan(scale.get(), mob, living) : null;
         boolean added = level.addFreshEntity(spawned);
         run.combat().trackSummon(spawned);
+        if (added) {
+            setup.spawnFx().ifPresent(fx -> fx.play(level, spawned.position()));
+        }
         if (added && minionLink.isPresent()) {
             run.combat().trackLinkedSummon(spawned, minionLink.get());
         }
@@ -693,21 +732,38 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
      * @param minGap    least distance between two runes of the wave
      * @param clearance open blocks needed above the floor
      * @param ground    on the floor (scanned down from the centre); false: at the centre's height in open air
+     * @param points    with {@code around: points}: the fixed spots ({@code [[x, y, z], ...]}, absolute coordinates in
+     *                  the mob's dimension), {@code count} different ones picked at random, used exactly as written
+     *                  (no floor scan, gap or clearance check)
      */
-    public record Placement(Around around, Radius radius, double minGap, int clearance, boolean ground) {
+    public record Placement(Around around, Radius radius, double minGap, int clearance, boolean ground, List<Vec3> points) {
+        private static final Codec<Vec3> POINT = Codec.DOUBLE.listOf().comapFlatMap(
+                list -> list.size() == 3 ? DataResult.success(new Vec3(list.get(0), list.get(1), list.get(2)))
+                        : DataResult.error(() -> "A point is [x, y, z], got " + list),
+                point -> List.of(point.x, point.y, point.z));
         public static final Codec<Placement> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Around.CODEC.optionalFieldOf("around", Around.SELF).forGetter(Placement::around),
                 Radius.CODEC.optionalFieldOf("radius", new Radius(2.0, 4.0)).forGetter(Placement::radius),
                 Codec.doubleRange(0.0, 16.0).optionalFieldOf("min_gap", 1.5).forGetter(Placement::minGap),
                 Codec.intRange(1, 16).optionalFieldOf("clearance", 2).forGetter(Placement::clearance),
-                Codec.BOOL.optionalFieldOf("ground", true).forGetter(Placement::ground)
+                Codec.BOOL.optionalFieldOf("ground", true).forGetter(Placement::ground),
+                POINT.listOf().optionalFieldOf("points", List.of()).forGetter(Placement::points)
         ).apply(i, Placement::new));
+
+        public Placement {
+            points = List.copyOf(points);
+        }
+
+        public Placement(Around around, Radius radius, double minGap, int clearance, boolean ground) {
+            this(around, radius, minGap, clearance, ground, List.of());
+        }
 
         public enum Around implements StringRepresentable {
             SELF("self"),
             AIM("aim"),
             FIGHTERS("fighters"),
-            HOME("home");
+            HOME("home"),
+            POINTS("points");
 
             public static final Codec<Around> CODEC = StringRepresentable.fromEnum(Around::values);
             private final String name;
@@ -917,5 +973,55 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                 Codec.doubleRange(-6.0, 6.0).optionalFieldOf("from_forward", -0.35).forGetter(Launch::fromForward),
                 Codec.doubleRange(-6.0, 6.0).optionalFieldOf("from_right", 0.0).forGetter(Launch::fromRight)
         ).apply(i, Launch::new));
+    }
+
+    /**
+     * How each add is set up as it appears; everything optional.
+     *
+     * @param showBottom an End Crystal shows its bedrock base (true: a pillar crystal, as the dragon's shield counts
+     *                   them) or not; empty = the entity's default
+     * @param spawnFx    a cue at each add's spot as it appears
+     */
+    public record Setup(Optional<Boolean> showBottom, Optional<SpawnFx> spawnFx) {
+        public static final Setup NONE = new Setup(Optional.empty(), Optional.empty());
+        public static final MapCodec<Setup> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.BOOL.optionalFieldOf("show_bottom").forGetter(Setup::showBottom),
+                SpawnFx.CODEC.optionalFieldOf("spawn_fx").forGetter(Setup::spawnFx)
+        ).apply(i, Setup::new));
+    }
+
+    /**
+     * A cue at an add's spot as it appears, sent from the server (nothing breaks, nobody is pushed).
+     *
+     * @param burst      a large explosion puff (vanilla's explosion emitter) and its bang
+     * @param ring       a flat ring of this simple particle around the spot
+     * @param ringRadius the ring's radius, blocks
+     * @param sound      a sound played at the spot
+     */
+    public record SpawnFx(boolean burst, Optional<SimpleParticleType> ring, double ringRadius,
+                          Optional<ResourceLocation> sound) {
+        public static final Codec<SpawnFx> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.BOOL.optionalFieldOf("burst", false).forGetter(SpawnFx::burst),
+                FxEvent.Particles.TYPE.optionalFieldOf("ring").forGetter(SpawnFx::ring),
+                Codec.doubleRange(0.5, 32.0).optionalFieldOf("ring_radius", 3.0).forGetter(SpawnFx::ringRadius),
+                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(SpawnFx::sound)
+        ).apply(i, SpawnFx::new));
+        private static final int RING_POINTS = 72;
+
+        public void play(ServerLevel level, Vec3 at) {
+            if (burst) {
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4.0F, 0.8F);
+            }
+            ring.ifPresent(particle -> {
+                for (int n = 0; n < RING_POINTS; n++) {
+                    double angle = Math.PI * 2.0 * n / RING_POINTS;
+                    level.sendParticles(particle, at.x + Math.cos(angle) * ringRadius, at.y,
+                            at.z + Math.sin(angle) * ringRadius, 1, 0.0, 0.0, 0.0, 0.0);
+                }
+            });
+            sound.ifPresent(id -> level.playSound(null, at.x, at.y, at.z, BuiltInRegistries.SOUND_EVENT.getOptional(id)
+                    .orElseGet(() -> SoundEvent.createVariableRangeEvent(id)), SoundSource.HOSTILE, 4.0F, 1.0F));
+        }
     }
 }

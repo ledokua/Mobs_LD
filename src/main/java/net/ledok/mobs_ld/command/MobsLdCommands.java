@@ -13,6 +13,7 @@ import net.ledok.mobs_ld.mob.combat.CombatHost;
 import net.ledok.mobs_ld.mob.combat.CombatTargets;
 import net.ledok.mobs_ld.mob.combat.DamageAudit;
 import net.ledok.mobs_ld.mob.combat.MobCombat;
+import net.ledok.mobs_ld.mob.host.dragon.DragonAdapter;
 import net.ledok.mobs_ld.mob.host.warden.WardenAdapter;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.warden.Warden;
 
 import java.io.IOException;
@@ -227,10 +229,15 @@ public final class MobsLdCommands {
                     source.sendSuccess(() -> Component.literal(line), false);
                 }
                 shown++;
+            } else if (entity instanceof EnderDragon dragon) {
+                for (String line : DragonAdapter.describe(dragon)) {
+                    source.sendSuccess(() -> Component.literal(line), false);
+                }
+                shown++;
             }
         }
         if (shown == 0) {
-            source.sendFailure(Component.literal("No Warden among the targets"));
+            source.sendFailure(Component.literal("No Warden or Ender Dragon among the targets"));
         }
         return shown;
     }

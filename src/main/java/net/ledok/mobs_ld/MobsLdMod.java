@@ -11,6 +11,7 @@ import net.ledok.mobs_ld.mob.damage.AttackProfiles;
 import net.ledok.mobs_ld.config.DamageConfig;
 import net.ledok.mobs_ld.mob.combat.AttackPreview;
 import net.ledok.mobs_ld.mob.combat.CombatEvents;
+import net.ledok.mobs_ld.mob.host.dragon.DragonAdapter;
 import net.ledok.mobs_ld.mob.host.warden.WardenAdapter;
 import net.ledok.mobs_ld.mob.host.wither.WitherAdapter;
 import net.ledok.mobs_ld.network.ModNetworking;
@@ -34,6 +35,7 @@ public class MobsLdMod implements ModInitializer {
         MobDeclarations.register();
         WitherAdapter.register(); // host adapters and their host types, before any datapack is read
         WardenAdapter.register();
+        DragonAdapter.register();
         MobBehaviours.register();
         HitTracks.register();
         AttackProfiles.register();

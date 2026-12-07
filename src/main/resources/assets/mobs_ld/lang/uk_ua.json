@@ -168,5 +168,8 @@
   "mobs_ld.stacks.storm_charge": "Заряд бурі: %s",
   "mobs_ld.stacks.naughty_list": "Чорний список: %s",
   "mobs_ld.minion_link.exposed": "Усі слуги мертві — %s отримує %s%% шкоди!",
-  "mobs_ld.shield.blocked_by_adds": "%s під щитом — спершу знищте покликані стовпи!"
+  "mobs_ld.shield.blocked_by_adds": "%s під щитом — спершу знищте покликані стовпи!",
+  "mobs_ld.shield.blocked_by_crystals": "%s під щитом — спершу знищте кристали Енду!",
+  "mobs_ld.bar.crystals_left": "Кристалів лишилося: %s",
+  "mobs_ld.boss.healed_on_kill": "%s живиться смертю %s і зцілюється!"
 }

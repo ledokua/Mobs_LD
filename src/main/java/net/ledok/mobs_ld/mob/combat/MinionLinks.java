@@ -113,6 +113,11 @@ public final class MinionLinks {
 
     /** A hit bounced off an add-driven invulnerability barrier: chime, deflect sparks, and a hint to the attacker. */
     static void announceShieldBlocked(Mob boss, ServerLevel level, DamageSource source) {
+        announceShieldBlocked(boss, level, source, SHIELD_BLOCKED_KEY, SHIELD_BLOCKED_FALLBACK);
+    }
+
+    /** As above, with the action-bar line {@code key} ({@code fallback} where no language has it). */
+    static void announceShieldBlocked(Mob boss, ServerLevel level, DamageSource source, String key, String fallback) {
         level.playSound(null, boss.getX(), boss.getY() + boss.getBbHeight() * 0.5, boss.getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.8F, 0.72F);
         double width = boss.getBbWidth() * 0.65;
@@ -120,7 +125,7 @@ public final class MinionLinks {
         level.sendParticles(ParticleTypes.END_ROD, boss.getX(), boss.getY() + height * 0.5, boss.getZ(),
                 12, width, height * 0.35, width, 0.08);
         if (source.getEntity() instanceof Player player) {
-            Component text = Component.translatableWithFallback(SHIELD_BLOCKED_KEY, SHIELD_BLOCKED_FALLBACK,
+            Component text = Component.translatableWithFallback(key, fallback,
                     boss.getDisplayName());
             player.displayClientMessage(text, true);
         }

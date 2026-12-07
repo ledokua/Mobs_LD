@@ -27,6 +27,7 @@ class ExamplesTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        TestHosts.register(); // a sample may name a host type (the dragon)
     }
 
     private static JsonElement read(Path file) throws IOException {

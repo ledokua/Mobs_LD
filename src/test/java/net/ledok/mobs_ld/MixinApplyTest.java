@@ -29,6 +29,12 @@ class MixinApplyTest {
             "net.minecraft.world.entity.monster.warden.Warden",
             "net.minecraft.world.entity.ai.behavior.warden.Digging",
             "net.minecraft.world.entity.ai.behavior.warden.SonicBoom",
+            "net.minecraft.world.entity.boss.enderdragon.EnderDragon",
+            "net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase",
+            "net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingScanningPhase",
+            "net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase",
+            "net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase",
+            "net.minecraft.world.level.dimension.end.EndDragonFight",
             "net.minecraft.client.Camera"
     };
 

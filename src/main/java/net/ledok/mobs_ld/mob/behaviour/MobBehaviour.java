@@ -1,5 +1,6 @@
 package net.ledok.mobs_ld.mob.behaviour;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
@@ -14,6 +15,7 @@ import net.ledok.mobs_ld.mob.host.HostOptions;
 import net.ledok.mobs_ld.mob.host.HostSpec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.BossEvent;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -176,7 +179,20 @@ public record MobBehaviour(
                 }
             }
         }
-        return resolvePhaseHosts(behaviour);
+        return resolvePhaseHosts(behaviour).flatMap(MobBehaviour::checkHostAbilities);
+    }
+
+    /** The abilities the host options (the file's and each phase's) name must exist (the dragon's fireball hook). */
+    private static DataResult<MobBehaviour> checkHostAbilities(MobBehaviour behaviour) {
+        for (int index = -1; index < behaviour.phases().size(); index++) {
+            Optional<HostOptions> options = index < 0 ? behaviour.host().options() : behaviour.hostOptions(index);
+            for (String name : options.map(HostOptions::abilities).orElse(List.of())) {
+                if (!behaviour.abilities().containsKey(name)) {
+                    return DataResult.error(() -> "The host options name unknown ability '" + name + "'");
+                }
+            }
+        }
+        return DataResult.success(behaviour);
     }
 
     /**
@@ -845,6 +861,9 @@ public record MobBehaviour(
      * @param engageOn    who may be its target and so start the fight
      * @param wardDamage  outgoing damage bonus while enough linked adds are actively warding it
      * @param recovery    seconds the boss holds position after a named ability or chain ends
+     * @param shield      it takes no damage while entities of a kind stand nearby (see {@link Shield}); none by default
+     * @param addsBar     a second bar counting the shield's entities (see {@link AddsBar}); needs {@code shield}
+     * @param healOnPlayerKill it heals when it kills a player (see {@link HealOnKill}); none by default
      */
     public record Boss(
             Optional<BossBar> bar,
@@ -853,17 +872,148 @@ public record MobBehaviour(
             Optional<SoftEnrage> softEnrage,
             EngageOn engageOn,
             Optional<WardDamage> wardDamage,
-            double recovery
+            double recovery,
+            Optional<Shield> shield,
+            Optional<AddsBar> addsBar,
+            Optional<HealOnKill> healOnPlayerKill
     ) {
-        public static final Codec<Boss> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final Codec<Boss> CODEC = RecordCodecBuilder.<Boss>create(i -> i.group(
                 BossBar.CODEC.optionalFieldOf("bar").forGetter(Boss::bar),
                 Codec.DOUBLE.optionalFieldOf("leash", 0.0).forGetter(Boss::leash),
                 Codec.DOUBLE.optionalFieldOf("reset_after", 15.0).forGetter(Boss::resetAfter),
                 SoftEnrage.CODEC.optionalFieldOf("soft_enrage").forGetter(Boss::softEnrage),
                 EngageOn.CODEC.optionalFieldOf("engage_on", EngageOn.ANY).forGetter(Boss::engageOn),
                 WardDamage.CODEC.optionalFieldOf("ward_damage").forGetter(Boss::wardDamage),
-                Codec.doubleRange(0.0, 60.0).optionalFieldOf("recovery", 0.0).forGetter(Boss::recovery)
-        ).apply(i, Boss::new));
+                Codec.doubleRange(0.0, 60.0).optionalFieldOf("recovery", 0.0).forGetter(Boss::recovery),
+                Shield.CODEC.optionalFieldOf("shield").forGetter(Boss::shield),
+                AddsBar.CODEC.optionalFieldOf("adds_bar").forGetter(Boss::addsBar),
+                HealOnKill.CODEC.optionalFieldOf("heal_on_player_kill").forGetter(Boss::healOnPlayerKill)
+        ).apply(i, Boss::new)).validate(boss -> boss.addsBar.isPresent() && boss.shield.isEmpty()
+                ? DataResult.error(() -> "boss.adds_bar counts the shield's entities: it needs boss.shield")
+                : DataResult.success(boss));
+    }
+
+    /**
+     * {@code boss.shield}: while at least one entity of {@code entity} that passes the rules below exists, the boss
+     * takes no damage (with the "shielded" hint), may glow, and its bar takes {@code bar}'s look. Unlike a
+     * {@code damage_taken} rule with {@code while_adds} (its own summons only), it can count entities it never
+     * summoned: the End Crystals already standing on the island's pillars. Counted every half second.
+     *
+     * @param entity       entity type id that shields it (any entity, e.g. {@code minecraft:end_crystal})
+     * @param within       blocks from the boss within which they count
+     * @param summonedOnly true = only its own live summons count; false (default) = any matching entity nearby
+     * @param withBase     End Crystals only: true = only crystals showing their bedrock base (pillar crystals; the
+     *                     crystals players place on the exit portal to respawn the dragon have none)
+     * @param nearPoints   if set, only entities within {@code point_radius} of one of these points count
+     * @param pointRadius  see {@code near_points}
+     * @param glowing      it glows while shielded
+     * @param bar          its bar's colour / overlay while shielded (over the phase's and {@code boss.bar})
+     * @param hint         translation key of the action-bar line a blocked hit shows (the boss's name as argument)
+     */
+    public record Shield(ResourceLocation entity, double within, boolean summonedOnly, boolean withBase,
+                         List<Vec3> nearPoints, double pointRadius, boolean glowing,
+                         Optional<BarStyle> bar, String hint) {
+        public static final String DEFAULT_HINT = "mobs_ld.shield.blocked_by_adds";
+        public static final String CRYSTALS_HINT = "mobs_ld.shield.blocked_by_crystals";
+
+        /** The English line for a hint key no language file has. */
+        public static String fallback(String hint) {
+            return switch (hint) {
+                case DEFAULT_HINT -> "%s is shielded — destroy its summoned pillars first!";
+                case CRYSTALS_HINT -> "%s is shielded — destroy the End Crystals first!";
+                default -> "%s is shielded!";
+            };
+        }
+
+        private static final Codec<Vec3> POINT = Codec.DOUBLE.listOf().comapFlatMap(
+                list -> list.size() == 3 ? DataResult.success(new Vec3(list.get(0), list.get(1), list.get(2)))
+                        : DataResult.error(() -> "A point is [x, y, z], got " + list),
+                point -> List.of(point.x, point.y, point.z));
+        public static final Codec<Shield> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("entity").forGetter(Shield::entity),
+                Codec.doubleRange(1.0, 512.0).optionalFieldOf("within", 64.0).forGetter(Shield::within),
+                Codec.BOOL.optionalFieldOf("summoned_only", false).forGetter(Shield::summonedOnly),
+                Codec.BOOL.optionalFieldOf("with_base", false).forGetter(Shield::withBase),
+                POINT.listOf().optionalFieldOf("near_points", List.of()).forGetter(Shield::nearPoints),
+                Codec.doubleRange(0.0, 64.0).optionalFieldOf("point_radius", 4.0).forGetter(Shield::pointRadius),
+                Codec.BOOL.optionalFieldOf("glowing", false).forGetter(Shield::glowing),
+                BarStyle.CODEC.optionalFieldOf("bar").forGetter(Shield::bar),
+                Codec.STRING.optionalFieldOf("hint", DEFAULT_HINT).forGetter(Shield::hint)
+        ).apply(i, Shield::new));
+
+        public Shield {
+            nearPoints = List.copyOf(nearPoints);
+        }
+
+        /**
+         * Whether one candidate counts: its type is {@code entity}, it is the boss's own summon if
+         * {@code summoned_only}, it shows its base if {@code with_base} ({@code showsBottom}: empty = not a crystal,
+         * which never passes that rule), it is within {@code within} of the boss and near one of the points if any.
+         */
+        public boolean counts(ResourceLocation type, boolean summon, Optional<Boolean> showsBottom,
+                              Vec3 position, Vec3 boss) {
+            if (!type.equals(entity) || (summonedOnly && !summon) || (withBase && !showsBottom.orElse(false))
+                    || position.distanceToSqr(boss) > within * within) {
+                return false;
+            }
+            if (nearPoints.isEmpty()) {
+                return true;
+            }
+            for (Vec3 point : nearPoints) {
+                if (position.distanceToSqr(point) <= pointRadius * pointRadius) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
+     * {@code boss.heal_on_player_kill}: when a player dies to the boss (its own hits, or its projectiles, clouds and
+     * summons, all credited to it), it heals {@code fraction} of its max health; not while an {@code invulnerable}
+     * ability runs, while it dies, or while its host has handed it off (the Ender Dragon's death sequence).
+     *
+     * @param fraction share of its max health
+     * @param message  translation key shown in the action bar of players within 128 blocks (the boss's and the
+     *                 player's names as arguments); none by default
+     * @param sound    played at the boss; none by default
+     */
+    public record HealOnKill(double fraction, Optional<String> message, Optional<ResourceLocation> sound) {
+        public static final Codec<HealOnKill> CODEC = Codec.either(Codec.doubleRange(0.0, 1.0),
+                RecordCodecBuilder.<HealOnKill>create(i -> i.group(
+                        Codec.doubleRange(0.0, 1.0).fieldOf("fraction").forGetter(HealOnKill::fraction),
+                        Codec.STRING.optionalFieldOf("message").forGetter(HealOnKill::message),
+                        ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(HealOnKill::sound)
+                ).apply(i, HealOnKill::new))).xmap(
+                either -> either.map(fraction -> new HealOnKill(fraction, Optional.empty(), Optional.empty()), heal -> heal),
+                heal -> heal.message.isEmpty() && heal.sound.isEmpty()
+                        ? Either.left(heal.fraction) : Either.right(heal));
+
+        /** Health after the heal: {@code health} plus the fraction of {@code maxHealth}, at most {@code maxHealth}. */
+        public float healed(float health, float maxHealth) {
+            return (float) Math.min(maxHealth, health + fraction * maxHealth);
+        }
+    }
+
+    /**
+     * {@code boss.adds_bar}: a second bar shown to the boss bar's players while the shield stands, titled
+     * {@code title} (a translation key with the count as its argument; the default reads "Crystals Left: N") and
+     * filling with the count against the most counted this fight; hidden at 0.
+     */
+    public record AddsBar(String title, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay) {
+        public static final String DEFAULT_TITLE = "mobs_ld.bar.crystals_left";
+        public static final String FALLBACK = "Crystals Left: %s";
+        public static final Codec<AddsBar> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.optionalFieldOf("title", DEFAULT_TITLE).forGetter(AddsBar::title),
+                BossColorCodec.COLOR.optionalFieldOf("color", BossEvent.BossBarColor.PURPLE).forGetter(AddsBar::color),
+                BossColorCodec.OVERLAY.optionalFieldOf("overlay", BossEvent.BossBarOverlay.PROGRESS).forGetter(AddsBar::overlay)
+        ).apply(i, AddsBar::new));
+
+        /** The bar's title for {@code count} shield entities. */
+        public Component name(int count) {
+            return Component.translatableWithFallback(title,
+                    title.equals(DEFAULT_TITLE) ? FALLBACK : title + " %s", count);
+        }
     }
 
     public record WardDamage(int minWards, double multiplier) {

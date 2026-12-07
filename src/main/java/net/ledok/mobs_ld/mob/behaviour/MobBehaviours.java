@@ -170,11 +170,12 @@ public final class MobBehaviours extends SimpleJsonResourceReloadListener implem
 
     /**
      * Whether the engine may attach to {@code mob}; false (with one warning per entity type) for the Ender Dragon and
-     * for mob classes whose AI is a Brain, unless the entity type's host adapter drives that Brain
-     * ({@link HostAdapter#acceptsBrain()}).
+     * for mob classes whose AI is a Brain, unless the entity type's host adapter ticks the engine itself
+     * ({@link HostAdapter#drivesOwnTick()}: the vanilla dragon's; other mods' dragon subclasses stay refused) or drives
+     * that Brain ({@link HostAdapter#acceptsBrain()}).
      */
     public static boolean canHost(Mob mob) {
-        if (mob instanceof EnderDragon) {
+        if (mob instanceof EnderDragon && !HostAdapters.get(mob.getType()).drivesOwnTick()) {
             if (WARNED.add(mob.getType())) {
                 LOGGER.warn("Mob behaviour for {} is ignored: its AI never reaches the mob tick, so the ability engine "
                         + "cannot run it", BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()));
@@ -220,7 +221,7 @@ public final class MobBehaviours extends SimpleJsonResourceReloadListener implem
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
             if (type == null) {
                 LOGGER.warn("Mob behaviour {} names no registered entity type; it will never be used", id);
-            } else if (type == EntityType.ENDER_DRAGON
+            } else if ((type == EntityType.ENDER_DRAGON && !HostAdapters.get(type).drivesOwnTick())
                     || (BRAIN_TYPES.contains(type) && !HostAdapters.get(type).acceptsBrain())) {
                 LOGGER.warn("Mob behaviour {} is ignored: that mob is not driven by goals, so the ability engine "
                         + "cannot run it", id);
