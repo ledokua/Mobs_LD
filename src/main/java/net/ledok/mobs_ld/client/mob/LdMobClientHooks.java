@@ -5,6 +5,7 @@ import net.ledok.mobs_ld.client.ScreenShake;
 import net.ledok.mobs_ld.client.renderer.BladeTrailRenderer;
 import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.MobClientHooks;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleType;
@@ -158,6 +159,12 @@ public final class LdMobClientHooks implements MobClientHooks {
                 warnOnce("instruction " + args[0], "Unknown animation instruction '{}' on {}", line.trim(), mob.getType());
             }
         }
+    }
+
+    @Override
+    public boolean isJumpPressed() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.options != null && mc.options.keyJump.isDown();
     }
 
     private static ResourceLocation animationFile(ResourceLocation id) {

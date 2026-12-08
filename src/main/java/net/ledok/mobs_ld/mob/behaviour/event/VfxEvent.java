@@ -468,6 +468,17 @@ public record VfxEvent(
             case SNOWMAN_ICE_SPIKES -> 4.6;
             case SNOWMAN_BRANCH_ERUPT -> 3.4;
             case SNOWMAN_SNOWBALL_LOB -> 2.1;
+            case DRAGON_MAGMA_CRUNCH -> 10.5;
+            case DRAGON_TAIL_SWEEP -> 15.0;
+            case DRAGON_BREATH_STREAM -> 22.0;
+            case DRAGON_TECTONIC_RIFT -> 20.0;
+            case DRAGON_WING_TEMPEST -> 18.0;
+            case DRAGON_CALDERA_ERUPT -> 7.5;
+            case DRAGON_SKY_NAPALM -> 8.0;
+            case DRAGON_VOLCANIC_METEOR -> 5.8;
+            case DRAGON_CLAW_SLASH -> 11.5;
+            case DRAGON_WING_CRUSH -> 13.0;
+            case DRAGON_BACK_SPIKES -> 2.3;
             default -> 4.8;
         };
     }
@@ -488,6 +499,16 @@ public record VfxEvent(
             case SNOWMAN_ICE_SPIKES -> 11.0;
             case SNOWMAN_BRANCH_ERUPT -> 9.0;
             case SNOWMAN_SNOWBALL_LOB -> 3.0;
+            case DRAGON_MAGMA_CRUNCH -> 11.5;
+            case DRAGON_TAIL_SWEEP -> 15.5;
+            case DRAGON_BREATH_STREAM -> 22.0;
+            case DRAGON_TECTONIC_RIFT -> 34.0;
+            case DRAGON_WING_TEMPEST -> 18.0;
+            case DRAGON_CALDERA_ERUPT -> 12.0;
+            case DRAGON_SKY_NAPALM -> 42.0;
+            case DRAGON_VOLCANIC_METEOR -> 6.0;
+            case DRAGON_CLAW_SLASH -> 11.5;
+            case DRAGON_WING_CRUSH -> 13.5;
             default -> 6.0;
         };
     }
@@ -506,6 +527,17 @@ public record VfxEvent(
             case KRAMPUS_GIFT_POP -> 2.4;
             case SNOWMAN_SHOVEL_SLAM, SNOWMAN_ICE_SPIKES, SNOWMAN_BRANCH_ERUPT -> 1.9;
             case SNOWMAN_SNOWBALL_LOB -> 1.6;
+            case DRAGON_MAGMA_CRUNCH -> 0.0;
+            case DRAGON_TAIL_SWEEP -> 0.0;
+            case DRAGON_BREATH_STREAM -> 4.0;
+            case DRAGON_TECTONIC_RIFT -> 4.8;
+            case DRAGON_WING_TEMPEST -> 3.4;
+            case DRAGON_CALDERA_ERUPT -> 0.0;
+            case DRAGON_SKY_NAPALM -> 8.5;
+            case DRAGON_VOLCANIC_METEOR -> 0.0;
+            case DRAGON_CLAW_SLASH -> 0.0;
+            case DRAGON_WING_CRUSH -> 8.5;
+            case DRAGON_BACK_SPIKES -> 0.0;
             default -> 2.0;
         };
     }
@@ -550,6 +582,17 @@ public record VfxEvent(
             case SNOWMAN_ICE_SPIKES -> 2.3;
             case SNOWMAN_BRANCH_ERUPT -> 2.1;
             case SNOWMAN_SNOWBALL_LOB -> 3.8;
+            case DRAGON_MAGMA_CRUNCH -> 3.2;
+            case DRAGON_TAIL_SWEEP -> 2.6;
+            case DRAGON_BREATH_STREAM -> 3.8;
+            case DRAGON_TECTONIC_RIFT -> 4.0;
+            case DRAGON_WING_TEMPEST -> 3.6;
+            case DRAGON_CALDERA_ERUPT -> 6.5;
+            case DRAGON_SKY_NAPALM -> 12.0;
+            case DRAGON_VOLCANIC_METEOR -> 24.0;
+            case DRAGON_CLAW_SLASH -> 2.4;
+            case DRAGON_WING_CRUSH -> 4.8;
+            case DRAGON_BACK_SPIKES -> 3.4;
             default -> 2.5;
         };
     }
@@ -563,6 +606,12 @@ public record VfxEvent(
             case MADNESS_GRASP -> 80.0;
             case SPEAR_ARC -> 120.0;
             case STORM_GALE -> 95.0;
+            case DRAGON_MAGMA_CRUNCH -> 75.0;
+            case DRAGON_TAIL_SWEEP -> 170.0;
+            case DRAGON_BREATH_STREAM -> 48.0;
+            case DRAGON_WING_TEMPEST -> 130.0;
+            case DRAGON_CLAW_SLASH -> 105.0;
+            case DRAGON_WING_CRUSH -> 115.0;
             default -> 125.0;
         };
     }
@@ -586,6 +635,8 @@ public record VfxEvent(
             case TEMPEST_CYCLONE -> 6;
             case THUNDER_SPEAR_DIVE -> 4;
             case STORM_NOVA -> 8;
+            case DRAGON_TECTONIC_RIFT -> 1;
+            case DRAGON_CALDERA_ERUPT -> 12;
             default -> 4;
         };
     }

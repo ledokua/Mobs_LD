@@ -4,6 +4,11 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.ledok.mobs_ld.MobsLdMod;
 import net.ledok.mobs_ld.entity.attack.AttackZoneVisualEntity;
+import net.ledok.mobs_ld.mob.BossPartEntity;
+import net.ledok.mobs_ld.mob.CinderBatEntity;
+import net.ledok.mobs_ld.mob.DragonArmorNodeEntity;
+import net.ledok.mobs_ld.mob.EmberPyromancerEntity;
+import net.ledok.mobs_ld.mob.WorldBreakerShrineEntity;
 import net.ledok.mobs_ld.mob.DungeonBogged;
 import net.ledok.mobs_ld.mob.DungeonCreeper;
 import net.ledok.mobs_ld.mob.DungeonHusk;
@@ -30,6 +35,65 @@ public final class ModEntities {
                     .build()
     );
 
+    public static final EntityType<BossPartEntity> BOSS_PART = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "boss_part"),
+            EntityType.Builder.of(BossPartEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(64)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
+    public static final EntityType<DragonArmorNodeEntity> DRAGON_ARMOR_NODE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "dragon_armor_node"),
+            EntityType.Builder.of(DragonArmorNodeEntity::new, MobCategory.MISC)
+                    .sized(3.2F, 2.8F)
+                    .clientTrackingRange(96)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
+    public static final EntityType<WorldBreakerShrineEntity> WORLD_BREAKER_SHRINE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "world_breaker_shrine"),
+            EntityType.Builder.of(WorldBreakerShrineEntity::new, MobCategory.MISC)
+                    .sized(2.6F, 4.2F)
+                    .clientTrackingRange(96)
+                    .updateInterval(1)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
+    public static final EntityType<CinderBatEntity> CINDER_BAT = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "cinder_bat"),
+            EntityType.Builder.of(CinderBatEntity::new, MobCategory.MONSTER)
+                    .sized(0.75F, 1.15F)
+                    .clientTrackingRange(64)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
+    public static final EntityType<EmberPyromancerEntity> EMBER_PYROMANCER = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "ember_pyromancer"),
+            EntityType.Builder.of(EmberPyromancerEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.99F)
+                    .eyeHeight(1.74F)
+                    .clientTrackingRange(64)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
     public static final EntityType<DungeonSkeleton> DUNGEON_SKELETON =
             registerDungeonMob("dungeon_skeleton", DungeonSkeleton::new, 0.6F, 1.99F, 1.74F);
     public static final EntityType<DungeonBogged> DUNGEON_BOGGED =
@@ -47,6 +111,10 @@ public final class ModEntities {
     }
 
     public static void register() {
+        FabricDefaultAttributeRegistry.register(DRAGON_ARMOR_NODE, DragonArmorNodeEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(WORLD_BREAKER_SHRINE, WorldBreakerShrineEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(CINDER_BAT, CinderBatEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(EMBER_PYROMANCER, EmberPyromancerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_SKELETON, DungeonSkeleton.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_BOGGED, DungeonBogged.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_ZOMBIE, DungeonZombie.createAttributes());

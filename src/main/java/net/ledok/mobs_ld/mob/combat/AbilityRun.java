@@ -3,6 +3,7 @@ package net.ledok.mobs_ld.mob.combat;
 import net.ledok.mobs_ld.entity.attack.AttackDisplayConfig;
 import net.ledok.mobs_ld.entity.attack.AttackZone;
 import net.ledok.mobs_ld.entity.attack.AttackZoneDisplay;
+import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.behaviour.MobBehaviour;
 import net.ledok.mobs_ld.mob.behaviour.Shape;
 import net.ledok.mobs_ld.mob.behaviour.event.AbilityEvent;
@@ -103,7 +104,8 @@ public final class AbilityRun {
         this.aim = aim;
         this.speed = speed;
         this.clock = new AbilityClock(speed);
-        this.yaw = mob.getYRot();
+        boolean colossal = mob instanceof LdMob ld && !ld.declaration().parts().isEmpty();
+        this.yaw = colossal ? mob.yBodyRot : mob.getYRot();
         this.aimPosition = aim != null ? aim.position() : mob.position();
         double firstBegin = ability.duration();
         for (AbilityEvent event : ability.events()) {
@@ -111,10 +113,21 @@ public final class AbilityRun {
             firstBegin = Math.min(firstBegin, event.begin());
         }
         this.trackUntil = ability.trackUntil().orElse(ability.events().isEmpty() ? 0.0 : firstBegin);
-        if (aim != null) {
+        if (aim != null && !colossal && !locksRotation()) {
             yaw = aimedYaw(aim.position(), ability.aimSide());
         }
         lockedYaw = yaw;
+    }
+
+    private boolean locksRotation() {
+        return mob instanceof LdMob ld && ld.locksBodyRotation();
+    }
+
+    private float trackTurnRate() {
+        if (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) {
+            return combat.flightControlActive() ? 2.4F : 0.75F;
+        }
+        return TRACK_TURN_RATE;
     }
 
     /** Advances one server tick; returns false once the ability is over. */
@@ -128,17 +141,20 @@ public final class AbilityRun {
             ((CombatHost) mob).mobs_ld$playAction(clip, speed);
         }
         double seconds = seconds();
-        if (seconds < trackUntil && aim != null && aim.isAlive()) {
-            aimPosition = aim.position();
-            yaw = Mth.approachDegrees(yaw, aimedYaw(aimPosition, ability.aimSide()), TRACK_TURN_RATE);
-            lockedYaw = yaw;
-        } else if (steerYaw != null) {
-            yaw = Mth.approachDegrees(yaw, steerYaw, steerRate);
-        } else if (allActionSlotsDone() && aim != null && aim.isAlive()
-                && combat.movement().style() != MobBehaviour.Movement.Style.STATIONARY) {
-            // Every active combat event (hits, telegraphs, dashes, leaps, shoots, grabs) has finished:
-            // smoothly turn back toward the target during follow-through (and passive vulnerable windows) instead of freezing stiffly.
-            yaw = Mth.approachDegrees(yaw, yawTo(aim.position()), TRACK_TURN_RATE);
+        if (!locksRotation()) {
+            float rate = trackTurnRate();
+            if (steerYaw != null) {
+                yaw = Mth.approachDegrees(yaw, steerYaw, steerRate);
+            } else if (seconds < trackUntil && aim != null && aim.isAlive()) {
+                aimPosition = aim.position();
+                yaw = Mth.approachDegrees(yaw, aimedYaw(aimPosition, ability.aimSide()), rate);
+                lockedYaw = yaw;
+            } else if (allActionSlotsDone() && aim != null && aim.isAlive()
+                    && combat.movement().style() != MobBehaviour.Movement.Style.STATIONARY) {
+                // Every active combat event (hits, telegraphs, dashes, leaps, shoots, grabs) has finished:
+                // smoothly turn back toward the target during follow-through (and passive vulnerable windows) instead of freezing stiffly.
+                yaw = Mth.approachDegrees(yaw, yawTo(aim.position()), rate);
+            }
         }
         face(yaw);
         if (!mob.isDeadOrDying()) {
@@ -353,11 +369,11 @@ public final class AbilityRun {
      * where it stands now; returns the facing it is turning to, for telegraphs that must be drawn where it will hit.
      */
     public float reaim(double side) {
-        if (aim == null || !aim.isAlive()) {
+        if (aim == null || !aim.isAlive() || locksRotation()) {
             return yaw;
         }
         steerYaw = aimFor(side);
-        steerRate = TRACK_TURN_RATE;
+        steerRate = trackTurnRate();
         return steerYaw;
     }
 
@@ -375,8 +391,11 @@ public final class AbilityRun {
 
     /** Turns toward {@code degrees} at the tracking rate (not a snap), e.g. into a telegraph drawn earlier. */
     public void steer(float degrees) {
+        if (locksRotation()) {
+            return;
+        }
         steerYaw = degrees;
-        steerRate = TRACK_TURN_RATE;
+        steerRate = trackTurnRate();
     }
 
     /**
@@ -384,13 +403,20 @@ public final class AbilityRun {
      * the Warden turning 22.5 degrees to its second wave). No turn left = nothing to do.
      */
     public void turnBody(float degrees, double seconds) {
+        if (locksRotation()) {
+            return;
+        }
         float left = Math.abs(Mth.wrapDegrees(degrees - yaw));
         if (left < 1.0e-3F) {
             return;
         }
         double ticks = Math.max(1.0, seconds * 20.0 / speed);
         steerYaw = degrees;
-        steerRate = (float) (left / ticks);
+        float computed = (float) (left / ticks);
+        if (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) {
+            computed = Math.min(computed, combat.flightControlActive() ? 2.4F : 0.75F);
+        }
+        steerRate = computed;
     }
 
     /**
@@ -509,8 +535,14 @@ public final class AbilityRun {
         return 1.0;
     }
 
-    /** Lets an event steer the mob (e.g. a homing chase); the run keeps facing this way. */
+    /** Lets an event steer the mob (e.g. a homing chase); colossal bosses NEVER instant-snap without turn animation. */
     public void setYaw(float degrees) {
+        if (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) {
+            if (!locksRotation()) {
+                steer(degrees);
+            }
+            return;
+        }
         yaw = degrees;
     }
 
@@ -748,6 +780,22 @@ public final class AbilityRun {
     }
 
     private void face(float degrees) {
+        if (mob instanceof LdMob ld && !ld.declaration().parts().isEmpty()) {
+            if (locksRotation()) {
+                float locked = mob.yBodyRot;
+                mob.setYRot(locked);
+                mob.yHeadRot = locked;
+                this.yaw = locked;
+                return;
+            }
+            float maxStep = combat.flightControlActive() ? 2.4F : 0.75F;
+            float smooth = Mth.approachDegrees(mob.yBodyRot, degrees, maxStep);
+            mob.setYRot(smooth);
+            mob.yBodyRot = smooth;
+            mob.yHeadRot = smooth;
+            this.yaw = smooth;
+            return;
+        }
         mob.setYRot(degrees);
         mob.yBodyRot = degrees;
         mob.yHeadRot = degrees;

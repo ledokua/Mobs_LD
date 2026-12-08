@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.ledok.mobs_ld.config.DamageConfig;
 import net.ledok.mobs_ld.entity.threat.ThreatHolder;
 import net.ledok.mobs_ld.entity.threat.ThreatTable;
+import net.ledok.mobs_ld.mob.LdMob;
 import net.ledok.mobs_ld.mob.behaviour.MobBehaviour;
 import net.ledok.mobs_ld.mob.behaviour.MobBehaviours;
 import net.ledok.mobs_ld.mob.combat.AttackPreview;
@@ -100,7 +101,53 @@ public final class MobsLdCommands {
                                 .then(Commands.literal("dump").executes(ctx -> auditDump(ctx.getSource())))
                                 .then(Commands.literal("status").executes(ctx -> auditStatus(ctx.getSource())))
                                 .then(Commands.literal("attributes").executes(ctx -> auditAttributes(ctx.getSource()))))
-                        .then(Commands.literal("config").executes(ctx -> reloadDamageConfig(ctx.getSource())))));
+                        .then(Commands.literal("config").executes(ctx -> reloadDamageConfig(ctx.getSource()))))
+                .then(Commands.literal("wb")
+                        .then(Commands.literal("status")
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> wbStatus(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
+                        .then(Commands.literal("stage")
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .then(Commands.argument("stage", StringArgumentType.word())
+                                                .executes(ctx -> wbStage(ctx.getSource(),
+                                                        EntityArgument.getEntities(ctx, "targets"),
+                                                        StringArgumentType.getString(ctx, "stage"))))))));
+    }
+
+    private static int wbStatus(CommandSourceStack source, Collection<? extends Entity> targets) {
+        int matched = 0;
+        for (Entity entity : targets) {
+            if (entity instanceof LdMob ld && ld.worldBreakerEncounter() != null) {
+                String info = ld.worldBreakerEncounter().debugStatusSummary();
+                source.sendSuccess(() -> Component.literal(info), false);
+                matched++;
+            }
+        }
+        if (matched == 0) {
+            source.sendFailure(Component.literal("No Molten World-Breaker matched"));
+        }
+        return matched;
+    }
+
+    private static int wbStage(CommandSourceStack source, Collection<? extends Entity> targets, String stageName) {
+        int matched = 0;
+        for (Entity entity : targets) {
+            if (entity instanceof LdMob ld && ld.worldBreakerEncounter() != null
+                    && ld.level() instanceof ServerLevel level) {
+                if (ld.worldBreakerEncounter().forceDebugStage(level, stageName)) {
+                    String info = ld.worldBreakerEncounter().debugStatusSummary();
+                    source.sendSuccess(() -> Component.literal("Set stage '" + stageName + "' -> " + info), true);
+                    matched++;
+                } else {
+                    source.sendFailure(Component.literal("Unknown stage '" + stageName
+                            + "' (use: shackles, spine, sky_ride, phase2, phase3, phase4, phase5, upright_back, tail_descent, unlock)"));
+                }
+            }
+        }
+        if (matched == 0) {
+            source.sendFailure(Component.literal("No Molten World-Breaker updated"));
+        }
+        return matched;
     }
 
     private static int togglePreview(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

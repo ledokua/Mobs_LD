@@ -71,6 +71,14 @@ public final class ModDamageTypes {
      * ({@code #spell_engine:evadable}); scales normally with {@code damage_dealt}.
      */
     public static final ResourceKey<DamageType> KRAMPUS_FROST = key("krampus_frost");
+    /**
+     * The Molten World-Breaker's volcanic cataclysm, dragonfire breath, tectonic magma trenches, and aerial
+     * carpet-bombing eruptions (his physical jaw crunches and tail-blade sweeps stay {@code minecraft:mob_attack}).
+     * Armour and Protection reduce it; shields do not block it ({@code #minecraft:bypasses_shield}); Spell Engine
+     * evasion can dodge it ({@code #spell_engine:evadable}); deliberately outside {@code #minecraft:is_fire} so Fire
+     * Resistance potions cannot trivialize the raid dragon while {@code "effects": "burning"} keeps fiery feedback.
+     */
+    public static final ResourceKey<DamageType> CATACLYSM_MAGMA = key("cataclysm_magma");
 
     private ModDamageTypes() {
     }

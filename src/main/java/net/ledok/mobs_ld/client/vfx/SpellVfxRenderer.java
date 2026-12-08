@@ -104,6 +104,9 @@ public final class SpellVfxRenderer {
         if (consumers instanceof MultiBufferSource.BufferSource bufferSource) {
             bufferSource.endBatch(SPELL_ADDITIVE);
         }
+
+        // Crisp pixel-art RPG-Series textured volcanic spell decals for The Molten World-Breaker!
+        DragonBlockVfxRenderer.renderRpgDecals(active, world, poseStack, consumers, cam, partialTick);
     }
 
     private static boolean inRange(SpellVfxInstance e, Vec3 cam) {
@@ -225,6 +228,17 @@ public final class SpellVfxRenderer {
             case SNOWMAN_SHOVEL_SLAM, SNOWMAN_ICE_SPIKES, SNOWMAN_BRANCH_ERUPT, SNOWMAN_SNOWBALL_LOB -> {
                 if (!additive) {
                     VanillaBlockAccentsRenderer.renderSnowmanGroundGrid(e, world, m, out, inWindup, wp, ap, cancelMult);
+                }
+            }
+            case DRAGON_MAGMA_CRUNCH, DRAGON_TAIL_SWEEP, DRAGON_BREATH_STREAM,
+                 DRAGON_TECTONIC_RIFT, DRAGON_WING_TEMPEST, DRAGON_CALDERA_ERUPT,
+                 DRAGON_SKY_NAPALM, DRAGON_VOLCANIC_METEOR, DRAGON_CLAW_SLASH,
+                 DRAGON_WING_CRUSH, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
+                 DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE,
+                 DRAGON_CROSS_FISSURE, DRAGON_OBSIDIAN_BLADE, DRAGON_TAIL_CYCLONE,
+                 DRAGON_BACK_SPIKES -> {
+                if (!additive) {
+                    DragonBlockVfxRenderer.renderGroundGrid(e, world, m, out, inWindup, wp, ap, cancelMult);
                 }
             }
         }

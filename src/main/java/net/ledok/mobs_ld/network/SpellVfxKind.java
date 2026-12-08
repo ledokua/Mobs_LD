@@ -95,7 +95,45 @@ public enum SpellVfxKind implements StringRepresentable {
     /** Cursed Antler Snowman: snapping spruce logs, leaves, holly berries & underfoot earth clods across cones, lanes, or roots. */
     SNOWMAN_BRANCH_ERUPT("snowman_branch_erupt"),
     /** Beanie Thrower Snowman: tumbling voxel snow-block snowballs arcing from hand onto a terrain-draped snow splash. */
-    SNOWMAN_SNOWBALL_LOB("snowman_snowball_lob");
+    SNOWMAN_SNOWBALL_LOB("snowman_snowball_lob"),
+    /** Molten World-Breaker: clamping twin rows of sculpted obsidian & netherite voxel dragon fangs tearing real ground blocks. */
+    DRAGON_MAGMA_CRUNCH("dragon_magma_crunch"),
+    /** Molten World-Breaker: sweeping stepped netherite-blackstone pixel reaver blade whipping across the tail arc with torn turf. */
+    DRAGON_TAIL_SWEEP("dragon_tail_sweep"),
+    /** Molten World-Breaker: layered Minecraft voxel fire-cube torrent roaring out of live fx_mouth over scorched magma tiles. */
+    DRAGON_BREATH_STREAM("dragon_breath_stream"),
+    /** Molten World-Breaker: hinged split-earth terrain & basalt plates heaving outward over a stepped magma chasm. */
+    DRAGON_TECTONIC_RIFT("dragon_tectonic_rift"),
+    /** Molten World-Breaker: twin swirling vortex walls of ripped-up real ground blocks and basalt boulders from wingbeats. */
+    DRAGON_WING_TEMPEST("dragon_wing_tempest"),
+    /** Molten World-Breaker: sculpted stepped obsidian-blackstone volcano crater erupting a towering voxel lava geyser. */
+    DRAGON_CALDERA_ERUPT("dragon_caldera_erupt"),
+    /** Molten World-Breaker: live aerial fly-by fire stream pouring straight down from flying fx_mouth onto a rolling magma carpet. */
+    DRAGON_SKY_NAPALM("dragon_sky_napalm"),
+    /** Molten World-Breaker: multi-block composite obsidian-magma Minecraft meteor plunging from the sky and shattering on impact. */
+    DRAGON_VOLCANIC_METEOR("dragon_volcanic_meteor"),
+    /** Molten World-Breaker: three parallel glowing magma claw-gouge furrows flanked by heaved real ground-block ridges. */
+    DRAGON_CLAW_SLASH("dragon_claw_slash"),
+    /** Molten World-Breaker: twin closing stepped obsidian-and-magma wing-blade walls clapping together at center. */
+    DRAGON_WING_CRUSH("dragon_wing_crush"),
+    /** Molten World-Breaker: anti-belly-camping molten caldera press erupting outward beneath his chest and ribs. */
+    DRAGON_BELLY_NOVA("dragon_belly_nova"),
+    /** Molten World-Breaker: anti-archer RPG target crosshair rune + plunging obsidian-magma lance spears. */
+    DRAGON_CINDER_BARRAGE("dragon_cinder_barrage"),
+    /** Molten World-Breaker: raid-wide rotating crimson-gold storm octagram calling descending red lightning. */
+    DRAGON_STORM_SIGIL("dragon_storm_sigil"),
+    /** Molten World-Breaker: Phase 5 Exposed World-Heart apocalyptic golden-crimson cataclysm mandala. */
+    DRAGON_HEART_NOVA("dragon_heart_nova"),
+    /** Molten World-Breaker: concentric fractured basalt-gold tectonic magma ripple rings. */
+    DRAGON_SEISMIC_RIPPLE("dragon_seismic_ripple"),
+    /** Molten World-Breaker: alternating cardinal '+' and diagonal 'X' obsidian-magma fissure lanes. */
+    DRAGON_CROSS_FISSURE("dragon_cross_fissure"),
+    /** Molten World-Breaker: 5-blade feathered fan of razor glowing obsidian wing-scythes with clean safe gaps. */
+    DRAGON_OBSIDIAN_BLADE("dragon_obsidian_blade"),
+    /** Molten World-Breaker: 360-degree serrated elementium tail-spin cyclone ring with safe inner pocket. */
+    DRAGON_TAIL_CYCLONE("dragon_tail_cyclone"),
+    /** Molten World-Breaker: 3D jagged obsidian-magma dorsal spikes erupting straight out of his back scales. */
+    DRAGON_BACK_SPIKES("dragon_back_spikes");
 
     public static final Codec<SpellVfxKind> CODEC = StringRepresentable.fromEnum(SpellVfxKind::values);
     private static final SpellVfxKind[] VALUES = values();
@@ -124,9 +162,23 @@ public enum SpellVfxKind implements StringRepresentable {
         };
     }
 
-    /** True for purely block-based Minecraft VFX (Krampus + Snowmen) that bypass smooth neon ribbons completely. */
+    /** True for the Molten World-Breaker dragon raid boss's volcanic RPG-Series spell VFX. */
+    public boolean isDragonBlocky() {
+        return switch (this) {
+            case DRAGON_MAGMA_CRUNCH, DRAGON_TAIL_SWEEP, DRAGON_BREATH_STREAM,
+                 DRAGON_TECTONIC_RIFT, DRAGON_WING_TEMPEST, DRAGON_CALDERA_ERUPT,
+                 DRAGON_SKY_NAPALM, DRAGON_VOLCANIC_METEOR, DRAGON_CLAW_SLASH,
+                 DRAGON_WING_CRUSH, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
+                 DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE,
+                 DRAGON_CROSS_FISSURE, DRAGON_OBSIDIAN_BLADE, DRAGON_TAIL_CYCLONE,
+                 DRAGON_BACK_SPIKES -> true;
+            default -> false;
+        };
+    }
+
+    /** True for purely block-based Minecraft VFX (Krampus + Snowmen + Dragon) that bypass smooth neon ribbons completely. */
     public boolean isPureBlocky() {
-        return isKrampusBlocky() || isSnowmanBlocky();
+        return isKrampusBlocky() || isSnowmanBlocky() || isDragonBlocky();
     }
 
     /**

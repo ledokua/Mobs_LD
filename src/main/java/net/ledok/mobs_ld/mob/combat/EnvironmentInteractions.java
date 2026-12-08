@@ -30,6 +30,7 @@ public final class EnvironmentInteractions {
     private static final ResourceLocation STORM_LIGHTNING = ResourceLocation.fromNamespaceAndPath("mobs_ld", "storm_lightning");
     private static final ResourceLocation FRENZIED_FLAME = ResourceLocation.fromNamespaceAndPath("mobs_ld", "frenzied_flame");
     private static final ResourceLocation EMBER_BLIGHT = ResourceLocation.fromNamespaceAndPath("mobs_ld", "ember_blight");
+    private static final ResourceLocation CATACLYSM_MAGMA = ResourceLocation.fromNamespaceAndPath("mobs_ld", "cataclysm_magma");
 
     private EnvironmentInteractions() {
     }
@@ -52,7 +53,8 @@ public final class EnvironmentInteractions {
 
         boolean isFrost = KRAMPUS_FROST.equals(damageType);
         boolean isStorm = STORM_LIGHTNING.equals(damageType);
-        boolean isFire = igniteSeconds > 0.0 || FRENZIED_FLAME.equals(damageType) || EMBER_BLIGHT.equals(damageType);
+        boolean isFire = igniteSeconds > 0.0 || FRENZIED_FLAME.equals(damageType) || EMBER_BLIGHT.equals(damageType)
+                || CATACLYSM_MAGMA.equals(damageType);
         double spread = Mth.clamp(radius * 0.45, 0.3, 2.4);
         int count = Mth.clamp((int) Math.round(6 + radius * 3.0), 6, 22);
 
@@ -188,7 +190,8 @@ public final class EnvironmentInteractions {
                     14, 0.5, 0.5, 0.5, 0.16);
             level.sendParticles(ParticleTypes.SPLASH, victim.getX(), victim.getY() + 0.5, victim.getZ(),
                     10, 0.4, 0.3, 0.4, 0.1);
-        } else if ((igniteSeconds > 0.0 || FRENZIED_FLAME.equals(damageType) || EMBER_BLIGHT.equals(damageType)) && wet) {
+        } else if ((igniteSeconds > 0.0 || FRENZIED_FLAME.equals(damageType) || EMBER_BLIGHT.equals(damageType)
+                || CATACLYSM_MAGMA.equals(damageType)) && wet) {
             level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, victim.getX(), victim.getY() + 0.9, victim.getZ(),
                     8, 0.35, 0.35, 0.35, 0.04);
             level.playSound(null, victim.getX(), victim.getY(), victim.getZ(),

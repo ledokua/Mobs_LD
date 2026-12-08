@@ -36,6 +36,11 @@ public interface MobClientHooks {
     default void onInstruction(CustomInstructionKeyframeEvent<LdMob> event) {
     }
 
+    /** True on the client when the local player is holding the Jump key (used for smooth colossal ladder climbing). */
+    default boolean isJumpPressed() {
+        return false;
+    }
+
     final class Holder {
         static MobClientHooks hooks = NONE;
 

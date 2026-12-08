@@ -14,6 +14,7 @@ import net.ledok.mobs_ld.mob.behaviour.SkullSpec;
 import net.ledok.mobs_ld.mob.behaviour.event.AbilityEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.HitEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.HitSpec;
+import net.ledok.mobs_ld.mob.behaviour.event.HoverEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.SummonEvent;
 import net.ledok.mobs_ld.mob.behaviour.event.SummonerWardEvent;
 import net.ledok.mobs_ld.mob.host.HostAdapter;
@@ -135,6 +136,8 @@ public final class MobCombat {
     private long bodyMovedAt = Long.MIN_VALUE;
     /** Game time a dash last moved the body (see {@link #markDashing}). */
     private long dashedAt = Long.MIN_VALUE;
+    /** Game time an aerial hover or height-locked dash last controlled altitude (see {@link #markFlightControl}). */
+    private long flightControlAt = Long.MIN_VALUE;
     /** Damage dealt to it over the last 10 s, per attacker ({@code top_damage}). */
     private final DamageLedger damageLedger = new DamageLedger();
     /** Stacks its hits put on players ({@code hit.stacks}). */
@@ -679,6 +682,18 @@ public final class MobCombat {
         return recoveryUntil > mob.level().getGameTime();
     }
 
+    /** True once the global cooldown between abilities has elapsed so scripted triggers never stack on top of a cast. */
+    public boolean globalReady() {
+        return mob.level().getGameTime() >= globalReadyAt;
+    }
+
+    /** Pushes the next ability start back by at least {@code ticks} so spotlight raid events stay readable. */
+    public void delayGlobalCooldown(int ticks) {
+        if (ticks > 0 && mob.level() != null) {
+            globalReadyAt = Math.max(globalReadyAt, mob.level().getGameTime() + ticks);
+        }
+    }
+
     /**
      * Tells the host adapter when the engine takes the body (ability, stagger, recovery or walk home) and when
      * it gives it back: {@link HostAdapter#onClaimBody} / {@link HostAdapter#onReleaseBody}, once per edge.
@@ -737,6 +752,20 @@ public final class MobCombat {
         return dashedAt != Long.MIN_VALUE && dashedAt == mob.level().getGameTime();
     }
 
+    /**
+     * Marks that a hover or height-locked aerial dash is actively steering this mob's altitude on the current tick,
+     * letting ground-body winged bosses (such as giant raid dragons) lift off, strafe, and touch down cleanly without
+     * fighting gravity or taking fall damage.
+     */
+    public void markFlightControl() {
+        flightControlAt = mob.level().getGameTime();
+    }
+
+    /** Whether an ability event is actively controlling this mob's flight altitude on the current tick. */
+    public boolean flightControlActive() {
+        return flightControlAt != Long.MIN_VALUE && mob.level().getGameTime() - flightControlAt <= 1L;
+    }
+
     public boolean engaged() {
         return engaged;
     }
@@ -785,6 +814,11 @@ public final class MobCombat {
     }
 
     public MobBehaviour.Movement movement() {
+        if (mob instanceof LdMob ld && ld.isSpineDowned()) {
+            return new MobBehaviour.Movement(MobBehaviour.Movement.Style.STATIONARY, 34.0, 0.0,
+                    MobBehaviour.TargetRule.CURRENT, java.util.Optional.of(16.0), java.util.Optional.of(24.0),
+                    MobBehaviour.Movement.ReachRule.PATH, java.util.Optional.empty(), 40, java.util.Optional.empty());
+        }
         MobBehaviour behaviour = behaviour();
         if (behaviour == null) {
             return MobBehaviour.Movement.DEFAULT;
@@ -793,12 +827,27 @@ public final class MobCombat {
         return active != null && active.movement().isPresent() ? active.movement().get() : behaviour.movement();
     }
 
+    /** Immediately cancels any running ability so scripted encounter collapses/rises play without fighting AI. */
+    public void cancelRunningAbility() {
+        if (current != null) {
+            current.cancel();
+            current = null;
+        }
+        host.mobs_ld$stopAction();
+    }
+
     /** Picks and starts an ability if one is usable right now. */
     public boolean tryStartAbility() {
         MobBehaviour behaviour = behaviour();
         if (behaviour == null || busy() || recovering() || !engaged) {
             return false;
         }
+        if (mob instanceof LdMob ld && ld.worldBreakerEncounter() != null
+                && ld.worldBreakerEncounter().blocksAbilityStart()) {
+            return false;
+        }
+        boolean spineDowned = mob instanceof LdMob ld && ld.isSpineDowned();
+        boolean holdGroundForBackRiders = mob instanceof LdMob ld && ld.isUprightBackWalkable();
         long now = mob.level().getGameTime();
         if (now < globalReadyAt) {
             return false;
@@ -810,6 +859,14 @@ public final class MobCombat {
         for (Map.Entry<String, MobBehaviour.Ability> entry : behaviour.abilities().entrySet()) {
             String name = entry.getKey();
             MobBehaviour.Ability ability = entry.getValue();
+            boolean isSpineClip = "downed_spine".equals(ability.clip());
+            if (spineDowned != isSpineClip) {
+                continue;
+            }
+            // Keep the dragon planted (full ground melee/breath/beam/ultimate suite!) while players ride his standing back or descend his tail!
+            if (holdGroundForBackRiders && ability.events().stream().anyMatch(HoverEvent.class::isInstance)) {
+                continue;
+            }
             if ((active != null && !active.allows(name)) || !ability.allowsTags(mob.getTags())
                     || !prerequisiteMet(ability)
                     || !AbilityChoice.ready(name, ability, now, readyAt, groupReadyAt, readyInWins)
@@ -1384,6 +1441,9 @@ public final class MobCombat {
         clearEnrage();
         discardSummons();
         shieldPeak = shieldCount;
+        if (mob instanceof LdMob ld && ld.worldBreakerEncounter() != null) {
+            ld.worldBreakerEncounter().reset();
+        }
         engaged = false;
         idleTicks = 0;
         if (home != null && adapter.walksHome() && mob.position().distanceTo(home) > 2.0) {
@@ -1544,7 +1604,8 @@ public final class MobCombat {
         int count = stacks.add(victim.getUUID(), spec.id(), spec.perStack(), spec.max(),
                 Math.round(spec.duration() * 20.0), mob.level().getGameTime());
         trace(String.format("%s x%d on %s", spec.id(), count, victim.getName().getString()));
-        if (victim instanceof ServerPlayer player) {
+        if (victim instanceof ServerPlayer player
+                && !(mob instanceof LdMob ld && ld.declaration().render().deathwingEncounter())) {
             player.displayClientMessage(Component.translatable(spec.messageKey(), count), true);
         }
     }

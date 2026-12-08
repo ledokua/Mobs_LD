@@ -1,0 +1,176 @@
+{
+  "width": 2.6,
+  "height": 2.6,
+  "eye_height": 13.8,
+  "tracking_range": 128,
+  "fire_immune": true,
+  "pushable": false,
+  "death_ticks": 200,
+  "attributes": {
+    "minecraft:generic.max_health": 3400.0,
+    "minecraft:generic.movement_speed": 0.16,
+    "minecraft:generic.attack_damage": 22.0,
+    "minecraft:generic.armor": 18.0,
+    "minecraft:generic.armor_toughness": 10.0,
+    "minecraft:generic.knockback_resistance": 1.0,
+    "minecraft:generic.step_height": 4.0,
+    "minecraft:generic.follow_range": 128.0
+  },
+  "spawn_egg": {
+    "primary": 1776416,
+    "secondary": 16734720
+  },
+  "render": {
+    "walk_blocks_per_cycle": 19.2,
+    "scale": 6.2,
+    "shadow_radius": 14.0,
+    "death_dissolve": true,
+    "deathwing_encounter": true
+  },
+  "parts": [
+    {
+      "name": "head_jaw",
+      "forward": 18.8,
+      "up": 3.5,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 8.6,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "neck_mane",
+      "forward": 12.4,
+      "up": 3.0,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 9.2,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "chest_heart",
+      "forward": 8.6,
+      "up": 0.6,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 8.4,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "dorsal_spine",
+      "forward": 0.4,
+      "up": 7.4,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 6.6,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "front_leg_r",
+      "forward": 8.14,
+      "up": 0.0,
+      "right": 5.04,
+      "width": 3.4,
+      "height": 9.8,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "front_leg_l",
+      "forward": 8.14,
+      "up": 0.0,
+      "right": -5.04,
+      "width": 3.4,
+      "height": 9.8,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "flank_r",
+      "forward": -0.6,
+      "up": 6.8,
+      "right": 4.6,
+      "width": 3.8,
+      "height": 6.8,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "flank_l",
+      "forward": -0.6,
+      "up": 6.8,
+      "right": -4.6,
+      "width": 3.8,
+      "height": 6.8,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "hind_leg_r",
+      "forward": -7.60,
+      "up": 0.0,
+      "right": 4.57,
+      "width": 3.2,
+      "height": 9.2,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "hind_leg_l",
+      "forward": -7.60,
+      "up": 0.0,
+      "right": -4.57,
+      "width": 3.2,
+      "height": 9.2,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "pelvis_tail_base",
+      "forward": -13.2,
+      "up": 3.2,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 7.0,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "tail_mid_a",
+      "forward": -20.6,
+      "up": 2.4,
+      "right": 0.0,
+      "width": 3.6,
+      "height": 6.2,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "tail_mid_b",
+      "forward": -27.8,
+      "up": 2.4,
+      "right": 0.0,
+      "width": 3.6,
+      "height": 5.6,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "tail_spear",
+      "forward": -35.0,
+      "up": 2.4,
+      "right": 0.0,
+      "width": 3.8,
+      "height": 5.8,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "wing_shoulder_r",
+      "forward": 4.2,
+      "up": 8.4,
+      "right": 13.2,
+      "width": 3.8,
+      "height": 7.2,
+      "damage_multiplier": 1.0
+    },
+    {
+      "name": "wing_shoulder_l",
+      "forward": 4.2,
+      "up": 8.4,
+      "right": -13.2,
+      "width": 3.8,
+      "height": 7.2,
+      "damage_multiplier": 1.0
+    }
+  ]
+}
