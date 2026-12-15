@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.ledok.mobs_ld.mob.LdMob;
+import net.ledok.mobs_ld.mob.WorldBreakerEncounter;
 import net.ledok.mobs_ld.mob.behaviour.Shape;
 import net.ledok.mobs_ld.mob.combat.AbilityRun;
 import net.ledok.mobs_ld.mob.combat.AttackPreview;
@@ -211,7 +213,11 @@ public record HitEvent(double at, Shape shape, Origin origin, double offset, dou
             case EACH_FIGHTER -> {
                 List<Vec3> bases = new ArrayList<>();
                 double seconds = lead.orElse(0.0);
+                WorldBreakerEncounter encounter = run.mob() instanceof LdMob ld ? ld.worldBreakerEncounter() : null;
                 for (Player fighter : Fighters.of(run.mob())) {
+                    if (encounter != null) {
+                        encounter.recordPlayerOverheadAttack(run.level(), fighter.getUUID());
+                    }
                     bases.add(run.combat().predictedPosition(fighter, seconds));
                 }
                 if (bases.isEmpty()) {

@@ -479,6 +479,7 @@ public record VfxEvent(
             case DRAGON_CLAW_SLASH -> 11.5;
             case DRAGON_WING_CRUSH -> 13.0;
             case DRAGON_BACK_SPIKES -> 2.3;
+            case DRAGON_MAGMA_POUR -> 4.5;
             default -> 4.8;
         };
     }

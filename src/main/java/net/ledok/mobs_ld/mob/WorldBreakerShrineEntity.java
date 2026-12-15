@@ -11,8 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -34,12 +32,16 @@ import org.jetbrains.annotations.Nullable;
  * encounter: channels a blazing magma barrier tether into the colossal dragon while periodically summoning fiery
  * Shrine Guardian zombies and dropping dodgeable lava rings.
  *
- * <p>Raid players disrupt each Shrine by standing inside its glowing 5.5-block ritual capture ring (faster with more
- * players!) and/or striking its crystal core directly — disrupting it detonates the pillar and blasts golden backlash
- * energy straight back into the dragon!
+ * <p>A Shrine only falls to damage: its health is a share of the World-Breaker's own
+ * ({@link WorldBreakerEncounter#SHRINE_HP_FRAC}, more with more players), so raising the boss's health on a server
+ * raises the Shrines' with it, and no single hit takes more than {@link WorldBreakerEncounter#maxPlayerHit}. The ring on
+ * the ground fills as it loses health and flares while it is being hit. Breaking it detonates the pillar and blasts
+ * backlash energy into the dragon.
  */
 public class WorldBreakerShrineEntity extends Mob {
     public static final double CAPTURE_RADIUS = 5.5;
+    /** Ticks the ring keeps flaring after the Shrine was last hit. */
+    private static final int UNDER_ATTACK_TICKS = 20;
 
     private static final EntityDataAccessor<Integer> DATA_PARENT_ID =
             SynchedEntityData.defineId(WorldBreakerShrineEntity.class, EntityDataSerializers.INT);
@@ -52,7 +54,7 @@ public class WorldBreakerShrineEntity extends Mob {
     private LdMob parent;
     private float disruptProgress;
     private int summonCooldown = 120;
-    private int interactCooldown;
+    private int lastHitTick = -1000;
     private boolean disrupted;
 
     public WorldBreakerShrineEntity(EntityType<? extends WorldBreakerShrineEntity> type, Level level) {
@@ -136,9 +138,6 @@ public class WorldBreakerShrineEntity extends Mob {
         if (disrupted) {
             return;
         }
-        if (interactCooldown > 0) {
-            interactCooldown--;
-        }
         // Restrained emerald regeneration pulse along the rendered tether beam (zero particle cloud spam!)
         if (parent.worldBreakerEncounter() != null && parent.worldBreakerEncounter().isRegenActive()
                 && (tickCount % 16) == 0) {
@@ -149,38 +148,10 @@ public class WorldBreakerShrineEntity extends Mob {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.x, p.y, p.z, 1, 0.14, 0.14, 0.14, 0.01);
             }
         }
-        // Count raid players actively standing inside the Shrine's glowing ritual capture ring!
-        int capturers = 0;
-        for (ServerPlayer player : server.players()) {
-            if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
-                continue;
-            }
-            double horiz = Math.hypot(player.getX() - getX(), player.getZ() - getZ());
-            double dy = Math.abs(player.getY() - getY());
-            if (horiz <= CAPTURE_RADIUS && dy <= 4.0) {
-                capturers++;
-            }
-        }
-        entityData.set(DATA_BEING_CAPTURED, capturers > 0);
-        if (capturers > 0) {
-            // ~4.6s solo, ~2.3s with 3 players!
-            float gain = (0.0108F + 0.0055F * Math.min(3, capturers - 1));
-            disruptProgress = Mth.clamp(disruptProgress + gain, 0.0F, 1.0F);
-            entityData.set(DATA_DISRUPT, disruptProgress);
-            if (tickCount % 8 == 0) {
-                playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2F, 0.75F + disruptProgress * 0.95F);
-                server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 2.8, getZ(),
-                        8, 1.2, 0.8, 1.2, 0.06);
-            }
-            if (disruptProgress >= 1.0F) {
-                completeDisruption(server);
-                return;
-            }
-        } else if (disruptProgress > 0.0F) {
-            // Very slow decay if nobody holds the circle
-            disruptProgress = Math.max(0.0F, disruptProgress - 0.0012F);
-            entityData.set(DATA_DISRUPT, disruptProgress);
-        }
+        // The ring shows how much of its health is gone, and flares while the raid is hitting it.
+        disruptProgress = Mth.clamp(1.0F - getHealth() / Math.max(1.0F, getMaxHealth()), 0.0F, 1.0F);
+        entityData.set(DATA_DISRUPT, disruptProgress);
+        entityData.set(DATA_BEING_CAPTURED, tickCount - lastHitTick <= UNDER_ATTACK_TICKS);
 
         // Shrine defense: spawns player-count-scaled Guardian Zombies periodically!
         if (--summonCooldown <= 0) {
@@ -204,28 +175,6 @@ public class WorldBreakerShrineEntity extends Mob {
     }
 
     @Override
-    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (disrupted || parent == null || parent.isRemoved() || parent.isDeadOrDying()) {
-            return InteractionResult.PASS;
-        }
-        if (!level().isClientSide() && level() instanceof ServerLevel server && interactCooldown <= 0) {
-            interactCooldown = 18;
-            if (parent.getTarget() == null && !player.isCreative() && !player.isSpectator()) {
-                parent.setTarget(player);
-            }
-            disruptProgress = Mth.clamp(disruptProgress + 0.22F, 0.0F, 1.0F);
-            entityData.set(DATA_DISRUPT, disruptProgress);
-            playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 1.0F + disruptProgress * 0.7F);
-            server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 3.0, getZ(), 18, 1.0, 0.9, 1.0, 0.09);
-            server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 3.2, getZ(), 10, 0.8, 0.8, 0.8, 0.08);
-            if (disruptProgress >= 1.0F) {
-                completeDisruption(server);
-            }
-        }
-        return InteractionResult.sidedSuccess(level().isClientSide());
-    }
-
-    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide() || disrupted || parent == null || parent.isRemoved() || parent.isDeadOrDying()) {
             return false;
@@ -241,19 +190,23 @@ public class WorldBreakerShrineEntity extends Mob {
                 return false;
             }
         }
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // Same per-hit cap as his armour parts: a huge hit still takes several to break a Shrine.
+            amount = Math.min(amount, WorldBreakerEncounter.maxPlayerHit(parent.getMaxHealth()));
+        }
         boolean landed = super.hurt(source, amount);
         if (landed && level() instanceof ServerLevel server) {
             if (source.getEntity() instanceof Player player && parent.getTarget() == null
                     && !player.isCreative() && !player.isSpectator()) {
                 parent.setTarget(player);
             }
-            // Damaging the Shrine crystal also accelerates ritual disruption cleanly!
-            float frac = amount / Math.max(1.0F, getMaxHealth());
-            disruptProgress = Mth.clamp(disruptProgress + frac, 0.0F, 1.0F);
+            lastHitTick = tickCount;
+            disruptProgress = Mth.clamp(1.0F - getHealth() / Math.max(1.0F, getMaxHealth()), 0.0F, 1.0F);
             entityData.set(DATA_DISRUPT, disruptProgress);
+            entityData.set(DATA_BEING_CAPTURED, true);
             playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.9F + disruptProgress * 0.6F);
             server.sendParticles(ParticleTypes.FLAME, getX(), getY() + 3.2, getZ(), 10, 0.8, 0.8, 0.8, 0.08);
-            if (disruptProgress >= 1.0F || getHealth() <= 0.0F) {
+            if (getHealth() <= 0.0F) {
                 completeDisruption(server);
             }
         }
@@ -273,8 +226,8 @@ public class WorldBreakerShrineEntity extends Mob {
         for (ServerPlayer player : server.players()) {
             if (player.isAlive() && !player.isSpectator()
                     && Math.hypot(player.getX() - getX(), player.getZ() - getZ()) <= 12.5) {
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1, false, false, true));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0, false, false, true));
             }
         }
         // Visible backlash energy stream from Shrine -> Boss!

@@ -236,7 +236,7 @@ public final class SpellVfxRenderer {
                  DRAGON_WING_CRUSH, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
                  DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE,
                  DRAGON_CROSS_FISSURE, DRAGON_OBSIDIAN_BLADE, DRAGON_TAIL_CYCLONE,
-                 DRAGON_BACK_SPIKES -> {
+                 DRAGON_BACK_SPIKES, DRAGON_MAGMA_POUR -> {
                 if (!additive) {
                     DragonBlockVfxRenderer.renderGroundGrid(e, world, m, out, inWindup, wp, ap, cancelMult);
                 }

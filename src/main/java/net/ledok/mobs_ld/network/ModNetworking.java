@@ -20,6 +20,8 @@ public final class ModNetworking {
     public static void register() {
         PayloadTypeRegistry.playS2C().register(SpellVfxPayload.TYPE, SpellVfxPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpellVfxCancelPayload.TYPE, SpellVfxCancelPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RaidHudStatePayload.TYPE, RaidHudStatePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(RaidHudAlertPayload.TYPE, RaidHudAlertPayload.CODEC);
     }
 
     /** Sends a one-shot spell VFX spawn packet to nearby players whose client understands it. */

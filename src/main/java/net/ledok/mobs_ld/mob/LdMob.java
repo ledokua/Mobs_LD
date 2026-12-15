@@ -580,17 +580,28 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
         }
         float effective = amount * part.damageMultiplier();
         if (worldBreakerEncounter != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            effective = Math.min(effective, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
+            effective = Math.min(effective, WorldBreakerEncounter.maxPlayerHit(getMaxHealth()));
         }
         return super.hurt(source, effective * stageMult);
     }
 
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
-        if (worldBreakerEncounter != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            amount = Math.min(amount, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
+        if (worldBreakerEncounter == null || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            super.actuallyHurt(source, amount);
+            return;
         }
-        super.actuallyHurt(source, amount);
+        float before = getHealth();
+        super.actuallyHurt(source, Math.min(amount, WorldBreakerEncounter.maxPlayerHit(getMaxHealth())));
+        // Phase floor: damage never takes him past the current phase's mechanic (never heals him either).
+        float limit = Math.min(before, getMaxHealth() * worldBreakerEncounter.playerDamageFloor());
+        if (limit > 0.0F && getHealth() < limit) {
+            setHealth(limit);
+        }
+        float dealt = before - getHealth();
+        if (dealt > 0.0F && source.getEntity() instanceof Player && level() instanceof ServerLevel server) {
+            worldBreakerEncounter.onPlayerBossDamage(server, dealt);
+        }
     }
 
     @Override
@@ -605,7 +616,7 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
                     return false;
                 }
                 if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-                    amount = Math.min(amount, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
+                    amount = Math.min(amount, WorldBreakerEncounter.maxPlayerHit(getMaxHealth()));
                 }
                 amount *= mult;
             }

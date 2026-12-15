@@ -22,6 +22,7 @@
     "MobGoalsAccessor",
     "MobNavigationAccessor",
     "MobThreatMixin",
+    "PlayerFallGraceMixin",
     "PlayerHitCapMixin",
     "ProjectileHomingMixin",
     "PlayerThreatAttributeMixin",
@@ -52,7 +53,8 @@
   ],
   "client": [
     "client.CameraMixin",
-    "client.FogRendererMixin"
+    "client.FogRendererMixin",
+    "client.ScreenEffectRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,6 +1,78 @@
 # Changelog
 
 ## Unreleased
+
+- **The World-Breaker scales with his health, paces his phases cleanly, and keeps the screen clear:**
+  - Nothing goes to chat and nothing is written across the middle of the screen any more: phase changes and raid-wide
+    mechanics only ring a bell. The raid panel at the left is smaller (about a quarter of the screen, at most three
+    goal lines and the three most urgent timers; a long stage name is cut at the frame), the alert for the player a
+    mechanic targets is one short headline and at most two lines above the crosshair, and hints are one line.
+    Timer labels are short enough to sit beside their seconds ("Get off his back" instead of "Back closing — get
+    down"), and text the panel still has to cut ends in "..." instead of half a phrase.
+  - Raising his health on a server makes the whole raid tougher with it: one player hit takes at most 2% of his max
+    health (never less than 1000), on him, on his armour parts and on his Shrines. Parts, Shrines and adds already take
+    their health from his.
+  - No hit, however big, skips a phase mechanic: until a mechanic is done his health stops just under the line that
+    triggers it (87% in the shackles, above 78% on the spine and in the sky ride, just under each Shrine wave and
+    phase 3, above 16% until the chest conduits break).
+  - Shrines only fall to damage. Their health is 3.5% of his (12% more per extra player), so it grows with his;
+    standing in the ring or clicking them no longer breaks them on a fixed timer. The ring fills as the Shrine loses
+    health and flares while it is hit.
+  - **Enough attacks for the whole raid:** an **Ember Brand** (a meteor circle, 1.6 s to step or roll out, the same
+    damage as his meteor on the back) lands under every fighter he has aimed nothing at for a while: 8 s in phase 1,
+    down to 5.5 s in phase 5. Up to three brands a second ripple through a big raid, two circles never land close
+    enough to stack, and players under his claws, his current target and riders on his back are left to his other
+    attacks. On his back, every rider now gets a meteor (it was three or four at most), each still at most once per
+    5.5 s.
+  - Everything that heals him is a share of his max health, so it scales with whatever health the server sets:
+    Shrines 0.35% per second each, conduits 0.6% of theirs per Shrine, armour parts 4% of theirs.
+  - **No attack you cannot get out of:** every zone is now small enough, or warned early enough, to sprint and roll
+    out of from its deepest point (about 5 blocks a second plus one roll), and a test checks every attack against that.
+    - **Leg Pour** replaces his under-belly flame arcs: he lowers his head under his body and pours magma on the ground
+      under each leg in turn (front right, front left, hind left, hind right). Each circle shows 1.4 s ahead, a thin
+      strand of magma runs from his mouth to the next one just before it lands, and the middle under his belly stays
+      clear.
+    - Under-belly Meltdown and Underbelly Inferno burn only the belly (7-7.5 blocks instead of 15-16), Earthbreaker
+      slams the two front feet instead of a disc in front of him, the Heart Cataclysm and Magma Ripple centres are a
+      little smaller, Judgment, Sun Burst and Crimson Nova warn from their first frame with a slightly smaller centre,
+      and the Nova no longer drags players into it.
+    - The widest sweeps reach a little less (tail whip, wing gale, triple tail thrash, first claw swipe, first spiral
+      breath, first wing breath) or warn earlier (later spiral breaths and wing breaths, second tail thrash).
+      Damage is unchanged everywhere.
+  - **Escalating Shrine waves, reliable collapse windows, and posture knockdown:** Shrine waves are cleanly spaced and
+    strictly grow as the dragon's HP falls (78%: 2 Shrines → 67%: 3 → 56%: 4 → 45%: 5 → 36% Core: 6 Obelisks → 16%
+    Finale: 7 Final Seals). Breaking all Shrines in Phases 2, 3, and 5 immediately drops his 1/30 armour and slams him
+    flat onto his belly for 18 s so players can climb his tail or wings onto his spine (Phase 4 Obelisks unshield and
+    blast both Chest Conduits for 15% HP). During open upright combat in Phases 2, 3, and 5, dealing 5.5% of his max HP
+    fills his knockdown meter on the raid panel and buckles him flat for another 18 s spine burn; upright dorsal vents
+    remain an optional bonus for riders who choose to stay on his rising back.
+  - **Per-player 5.5 s overhead attack limiter:** all player-targeted overhead/ground-spawned drops across adds,
+    encounter hazards, and boss `each_fighter` abilities share a hard 5.5 s per-player cooldown; Cinder Bats no longer
+    drop belly-nova slag circles, every boss ability fires at most one `each_fighter` drop per cast, and `ready_in` no
+    longer bypasses the 16–22 s `sky_barrage` cooldown group.
+- World-Breaker playtest fixes: the neck and head are now walkable when he is downed and in the sky ride (riders no longer drop through the model); leaving the dragon gives 5 s without fall damage; burning from his hits lasts 1.5-3 s instead of up to 8 s, and the fire overlay sits lower while the raid panel is up; raid buffs no longer spray potion particles; spine-plate and wing-node blasts never shove riders off; Cinder Bats mark a ring for 0.8 s before diving at it; at most two pyromancer telegraphs aim at one raider at a time; the frozen "next mechanic" timer is gone and the HUD keeps centred texts clear of the panel.
+- Falling off the World-Breaker no longer hurts, also during the sky ride: the grace is kept per side (client and server no longer overwrite each other's timer), riders are marked as standing on him every tick of the ride, and the landing itself is covered too.
+- The vanilla green zombies among his adds are replaced by **Ashen Guardians** (`mobs_ld:ashen_guardian`): charred thralls in a blackened helm with a burning visor. They never hit on contact; in reach they stop, raise the axe and mark a 100° cone for 0.8 s, and only players still inside it are hit. They spread over the raid (at most two cleaves on one player at a time) and never shove players. HP, damage and armour match the old placeholder. Cinder Bats likewise mark at most two dive rings on one player at a time; the rest keep circling.
+- **The Molten World-Breaker plays as a readable 6-15 player raid:**
+  - Its own raid HUD, drawn by the mod instead of vanilla titles and the action bar:
+    - a raid panel on the left with the phase and stage, the current goal with a progress bar (clamps 2/4, spine
+      window, vents, Heart), and boss-mod countdown bars for running and upcoming mechanics (Storm Eye, meteor soak,
+      tether, cooling valve and its charge, next raid mechanic, back open, closing, and reopening);
+    - a framed, pulsing alert above the crosshair for the player a mechanic targets (meteor soak, tether, ground rune,
+      crouch, spine-roll rune, anti-flee lightning);
+    - hints above the hotbar, for example why the armour shrugged a hit off.
+    Players without the mod on their client get the same words through a vanilla boss bar and the action bar.
+  - Cinder Bats and Ember Pyromancers have their own look. The bats have obsidian hide, molten wing veins and burning
+    eyes. The Pyromancers have a charred skull under a crimson hood, a robe over a magma heart, and burning hands;
+    their protection is unchanged. The glowing parts stand out in the storm.
+  - Every attack can be read and rolled: each hit warns at least 0.9 s at its fastest phase (phase speeds
+    0.94 → 1.15, the fast melee combos and the charge keep their own speed), and the anti-flee lightning, Storm Eye and
+    soak blast hit only inside the circle they draw. Storm Eye gives 5 s to reach it.
+  - Riders are never thrown off his back: once the back closes their hits do nothing and they are told to walk down
+    the tail. His turn steps nudge players aside instead of crushing them, and a failed ground rune no longer deals
+    damage.
+  - On the back: Pyromancers and Cinder Bats do not push riders, Pyromancers do not spawn on a player, bats spread
+    over the raid, and the spine-roll safe rune is larger (4.5).
 - **Ender Dragon rework M4**: new optional `boss.heal_on_player_kill` (a share of max health when a player dies to the
   boss or its projectiles, clouds and bound adds; message and sound; not while invulnerable, dying or handed off).
   Dragon host option `hand_off` (tags and/or health at or below N): while a datapack's death sequence has the dragon

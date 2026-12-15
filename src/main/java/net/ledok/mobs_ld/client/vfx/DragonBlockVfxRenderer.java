@@ -272,6 +272,9 @@ final class DragonBlockVfxRenderer {
             if (e.kind == SpellVfxKind.DRAGON_BREATH_STREAM && e.width > 0.25F) {
                 renderMouthRuinBeamWorld(world, pose, consumers, cam, e, age, inWindup, wp, ap, cm);
             }
+            if (e.kind == SpellVfxKind.DRAGON_MAGMA_POUR) {
+                renderMagmaPourStreamWorld(world, pose, consumers, cam, e, age, inWindup, wp, ap, cm);
+            }
 
             pose.pushPose();
             pose.translate(e.x - cam.x, e.y - cam.y + 0.06, e.z - cam.z);
@@ -309,6 +312,8 @@ final class DragonBlockVfxRenderer {
                         renderTailCycloneRpg(pose, consumers, e, age, inWindup, ap, fill, cm, rCol, gCol, bCol, aCol);
                 case DRAGON_BACK_SPIKES ->
                         renderBackSpikesRpg(pose, consumers, e, age, inWindup, wp, ap, fill, cm, rCol, gCol, bCol, aCol);
+                case DRAGON_MAGMA_POUR ->
+                        renderMagmaPoolRpg(pose, consumers, e, age, inWindup, ap, fill, cm, rCol, gCol, bCol, aCol);
                 default -> {
                 }
             }
@@ -601,14 +606,18 @@ final class DragonBlockVfxRenderer {
         if (inWindup) {
             drawGroundCircle(pose, consumers, TEX_SHOCKWAVE_RING, e.radius * fill, -age * 34.0F,
                     255, 206, 118, Mth.clamp((int) (aCol * 0.85F), 1, 255));
-            int da = Mth.clamp((int) ((0.55F + 0.45F * wp) * cm * 255.0F), 1, 255);
-            for (int i = 0; i < 6; i++) {
-                float phase = (wp * 1.9F + i * 0.17F) % 1.0F;
-                float dropY = 7.4F * (1.0F - phase * phase);
-                float a = TAU * i / 6.0F + age * 0.35F;
-                float r = e.radius * 0.52F;
-                drawCrossedVertical(pose, consumers, TEX_SLAG_GLOB,
-                        -Mth.sin(a) * r, dropY, Mth.cos(a) * r, 0.58F, 1.75F, 255, 214, 118, da);
+            // Only draw falling underbelly slag teardrops for the colossal dragon's actual belly nova (radius >= 8),
+            // never on small ground circles where overhead drips look like attacks spawning out of thin air!
+            if (e.radius >= 8.0F) {
+                int da = Mth.clamp((int) ((0.55F + 0.45F * wp) * cm * 255.0F), 1, 255);
+                for (int i = 0; i < 6; i++) {
+                    float phase = (wp * 1.9F + i * 0.17F) % 1.0F;
+                    float dropY = 7.4F * (1.0F - phase * phase);
+                    float a = TAU * i / 6.0F + age * 0.35F;
+                    float r = e.radius * 0.52F;
+                    drawCrossedVertical(pose, consumers, TEX_SLAG_GLOB,
+                            -Mth.sin(a) * r, dropY, Mth.cos(a) * r, 0.58F, 1.75F, 255, 214, 118, da);
+                }
             }
             return;
         }
@@ -917,6 +926,90 @@ final class DragonBlockVfxRenderer {
                 0.0F, vScroll * 0.72F, 1.0F, vScroll * 0.72F + (float) (len / 9.0), 255, 112, 42, aOut);
     }
 
+    /** Points along the poured stream: out of the mouth, then falling onto the circle like a heavy liquid. */
+    private static Vec3 pourPoint(Vec3 mouth, Vec3 target, double t) {
+        Vec3 bend = new Vec3(Mth.lerp(0.45, mouth.x, target.x), mouth.y + 0.4, Mth.lerp(0.45, mouth.z, target.z));
+        double u = 1.0 - t;
+        return mouth.scale(u * u).add(bend.scale(2.0 * u * t)).add(target.scale(t * t));
+    }
+
+    /**
+     * The Leg Pour's stream, in world space from his live {@code fx_mouth}: in the last part of the countdown a thin
+     * strand of magma reaches down to the circle (the warning that it is this circle next), then at the impact a
+     * thick glowing stream that thins out as it ends.
+     */
+    private static void renderMagmaPourStreamWorld(ClientLevel world, PoseStack pose, MultiBufferSource consumers,
+                                                   Vec3 cam, SpellVfxInstance e, float age,
+                                                   boolean inWindup, float wp, float ap, float cm) {
+        Vec3 mouth = resolveMouthWorld(world, e);
+        if (mouth == null) return;
+        float reach;
+        float halfW;
+        float fade;
+        if (inWindup) {
+            if (wp < 0.55F) return;
+            float s = clamp01((wp - 0.55F) / 0.45F);
+            reach = clamp01(s * 1.25F);
+            halfW = 0.10F + 0.22F * s;
+            fade = (0.45F + 0.45F * s) * cm;
+        } else {
+            if (ap > 0.80F) return;
+            reach = 1.0F;
+            halfW = 0.95F * (1.0F - 0.55F * clamp01(ap / 0.80F));
+            fade = (1.0F - clamp01((ap - 0.35F) / 0.45F)) * cm;
+        }
+        if (fade <= 0.02F || reach <= 0.02F) return;
+        Vec3 target = new Vec3(e.x, e.y + 0.25, e.z);
+        VertexConsumer vc = consumers.getBuffer(RenderType.entityTranslucentEmissive(TEX_BEAM_CORE));
+        Matrix4f m = pose.last().pose();
+        int a = Mth.clamp((int) (fade * 250.0F), 1, 255);
+        int aOut = Mth.clamp((int) (fade * 170.0F), 1, 255);
+        int steps = 12;
+        float vScroll = -age * 4.2F;
+        Vec3 prev = pourPoint(mouth, target, 0.0).subtract(cam);
+        for (int i = 1; i <= steps; i++) {
+            double t = reach * i / (double) steps;
+            Vec3 next = pourPoint(mouth, target, t).subtract(cam);
+            Vec3 seg = next.subtract(prev);
+            if (seg.lengthSqr() < 1.0E-4) continue;
+            // A ribbon turned to the camera, so the stream has body from every side.
+            Vec3 mid = prev.add(next).scale(0.5);
+            Vec3 side = seg.cross(mid).normalize();
+            Vec3 inner = side.scale(halfW);
+            Vec3 outer = side.scale(halfW * 1.7F);
+            float v0 = vScroll + (float) (i - 1) / steps * 2.0F;
+            float v1 = vScroll + (float) i / steps * 2.0F;
+            emitDoubleQuad(vc, m, prev.subtract(outer), prev.add(outer), next.add(outer), next.subtract(outer),
+                    0.0F, v0, 1.0F, v1, 255, 96, 24, aOut);
+            emitDoubleQuad(vc, m, prev.subtract(inner), prev.add(inner), next.add(inner), next.subtract(inner),
+                    0.0F, v0, 1.0F, v1, 255, 236, 150, a);
+            prev = next;
+        }
+    }
+
+    /** The circle under the leg: dark crust with a filling countdown, then a bright molten pool with a splash ring. */
+    private static void renderMagmaPoolRpg(PoseStack pose, MultiBufferSource consumers, SpellVfxInstance e,
+                                           float age, boolean inWindup, float ap, float fill, float cm,
+                                           int rCol, int gCol, int bCol, int aCol) {
+        if (inWindup) {
+            drawGroundCircle(pose, consumers, TEX_BELLY_NOVA, e.radius, age * 10.0F, rCol, gCol, bCol,
+                    Mth.clamp((int) (aCol * 0.55F), 1, 255));
+            drawGroundCircle(pose, consumers, TEX_SHOCKWAVE_RING, e.radius * fill, -age * 40.0F,
+                    255, 150, 60, Mth.clamp((int) (aCol * 0.85F), 1, 255));
+            return;
+        }
+        if (ap >= 0.85F) return;
+        float fade = (1.0F - clamp01(ap / 0.85F)) * cm;
+        int pa = Mth.clamp((int) (fade * 245.0F), 1, 255);
+        drawGroundCircle(pose, consumers, TEX_BELLY_NOVA, e.radius * (0.75F + 0.25F * easeOutQuad(clamp01(ap * 3.0F))),
+                age * 22.0F, 255, 214, 120, pa);
+        pose.pushPose();
+        pose.translate(0.0F, 0.35F, 0.0F);
+        drawGroundCircle(pose, consumers, TEX_SHOCKWAVE_RING, e.radius * (0.55F + 0.6F * easeOutQuad(clamp01(ap / 0.6F))),
+                age * 70.0F, 255, 244, 180, Mth.clamp((int) (pa * 0.8F), 1, 255));
+        pose.popPose();
+    }
+
     private static void renderBackSpikesRpg(PoseStack pose, MultiBufferSource consumers, SpellVfxInstance e,
                                             float age, boolean inWindup, float wp, float ap, float fill, float cm,
                                             int rCol, int gCol, int bCol, int aCol) {
@@ -1000,7 +1093,7 @@ final class DragonBlockVfxRenderer {
             }
             case DRAGON_CALDERA_ERUPT, DRAGON_VOLCANIC_METEOR, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
                  DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE, DRAGON_TAIL_CYCLONE,
-                 DRAGON_BACK_SPIKES -> {
+                 DRAGON_BACK_SPIKES, DRAGON_MAGMA_POUR -> {
                 float innerR = (e.width > 0.4F && e.width < e.radius) ? e.width : 0.0F;
                 drawRingTelegraphOutline(pose, consumers, innerR, e.radius, wp, cm, isFriendlyCyan);
             }

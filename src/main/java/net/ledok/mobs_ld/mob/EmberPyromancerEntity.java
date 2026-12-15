@@ -55,7 +55,11 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
                 .add(Attributes.MAX_HEALTH, 36.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.24)
                 .add(Attributes.ATTACK_DAMAGE, 8.0)
-                .add(Attributes.FOLLOW_RANGE, 44.0);
+                .add(Attributes.FOLLOW_RANGE, 44.0)
+                // Golden helmet (2) + netherite chestplate (8 armour, 3 toughness, 0.1 knockback resistance) it used to wear.
+                .add(Attributes.ARMOR, 10.0)
+                .add(Attributes.ARMOR_TOUGHNESS, 3.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.1);
     }
 
     @Override
@@ -95,17 +99,30 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
             atk.setBaseValue(Math.max(5.0, atkDamage));
         }
         setHealth((float) Math.max(22.0, maxHp));
-        setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
-        setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        // Its own hooded robe replaces the old golden helmet and netherite chestplate; their protection is now in the
+        // base armour attributes, so it is exactly as tough as before.
+        setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BLAZE_ROD));
-        setDropChance(EquipmentSlot.HEAD, 0.0F);
-        setDropChance(EquipmentSlot.CHEST, 0.0F);
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
     }
 
     @Override
     public boolean fireImmune() {
         return true;
+    }
+
+    /**
+     * Never shoved and never shoving: on the narrow dragon deck a pyromancer that pushes (or is pushed by) raiders
+     * crowds them toward the edge and stacks into piles with the other adds. Players simply walk through it.
+     */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {
     }
 
     @Override
@@ -171,24 +188,37 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
             castCooldown = 20;
             return;
         }
+        if (castsAimedAt(server, target) >= MAX_CASTS_PER_TARGET) {
+            // No stacking: two telegraphs on one raider at a time is the most anyone can read and roll out of.
+            castCooldown = 8 + random.nextInt(12);
+            return;
+        }
         setTarget(target);
         getLookControl().setLookAt(target, 30.0F, 30.0F);
+        castTargetId = target.getUUID();
 
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
         castYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        castWindup = 29; // Clear 1.45s RPG zone telegraph!
-        castCooldown = 86 + random.nextInt(24);
-        if (nextIsLine) {
-            // Tight, unmistakable Scorching Fissure Lane firing straight from the Pyromancer (strictly matches hitbox!)
+        castWindup = 30; // Clear 1.50s dodge-roll telegraph!
+        castCooldown = 120 + random.nextInt(30); // Calm 6.0-7.5s cadence per pyromancer
+        boolean canSpawnTargetCircle = !nextIsLine;
+        if (canSpawnTargetCircle && ownerBossId != null
+                && server.getEntity(ownerBossId) instanceof LdMob boss
+                && boss.worldBreakerEncounter() != null) {
+            // Hard global >= 5.5s per-player rate limit across ALL adds & encounter hazards so circles never spam!
+            canSpawnTargetCircle = boss.worldBreakerEncounter().tryClaimPlayerOverheadAttack(server, target.getUUID());
+        }
+        if (!canSpawnTargetCircle) {
+            // Visible directional fissure lane shot directly FROM the Pyromancer (never spawns out of nowhere!)
+            nextIsLine = true;
             castOrigin = position();
             broadcastVfx(server, SpellVfxKind.DRAGON_OBSIDIAN_BLADE, castOrigin, castYaw,
-                    1.45F, 2.05F, 0.0F, 10.5F, 1.80F, 2.4F, 0xFF5500, 0xFFE066);
+                    1.50F, 2.10F, 0.0F, 10.5F, 1.80F, 2.4F, 0xFF5500, 0xFFE066);
         } else {
-            // Tight, crisp Magma Ripple Circle locked beneath the target's feet (radius 2.05 -> hitbox 1.90!)
             castOrigin = target.position();
             broadcastVfx(server, SpellVfxKind.DRAGON_SEISMIC_RIPPLE, castOrigin, castYaw,
-                    1.45F, 2.05F, 2.05F, 0.0F, 0.0F, 3.0F, 0xFF4400, 0xFFE066);
+                    1.50F, 2.10F, 2.05F, 0.0F, 0.0F, 3.0F, 0xFF4400, 0xFFE066);
         }
         playSound(SoundEvents.BLAZE_SHOOT, 1.5F, 0.75F);
     }
@@ -282,7 +312,7 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
                 // Strictly inside the 1.80-wide glowing visual line (half-width <= 0.85) — ZERO phantom edge hits!
                 if (along >= 0.0 && along <= 10.5 && side <= 0.85) {
                     sp.hurt(server.damageSources().mobAttack(this), spellDamage);
-                    sp.igniteForSeconds(4.0F);
+                    sp.igniteForSeconds(2.0F);
                 }
             }
         } else {
@@ -292,11 +322,21 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
                 if (Math.hypot(sp.getX() - castOrigin.x, sp.getZ() - castOrigin.z) <= 1.90
                         && Math.abs(sp.getY() - castOrigin.y) <= 2.4) {
                     sp.hurt(server.damageSources().mobAttack(this), spellDamage);
-                    sp.igniteForSeconds(4.0F);
+                    sp.igniteForSeconds(2.0F);
                 }
             }
         }
         nextIsLine = !nextIsLine;
+    }
+
+    /** At most this many pyromancer telegraphs are ever drawn on one raider at the same time. */
+    public static final int MAX_CASTS_PER_TARGET = 2;
+
+    private java.util.UUID castTargetId;
+
+    private int castsAimedAt(ServerLevel server, ServerPlayer target) {
+        return server.getEntitiesOfClass(EmberPyromancerEntity.class, target.getBoundingBox().inflate(40.0, 24.0, 40.0),
+                p -> p != this && p.isAlive() && p.castWindup > 0 && target.getUUID().equals(p.castTargetId)).size();
     }
 
     private ServerPlayer findNearestFighter(ServerLevel server) {
@@ -329,7 +369,7 @@ public class EmberPyromancerEntity extends AbstractSkeleton {
 
     @Override
     public boolean isAlliedTo(Entity entity) {
-        return entity instanceof LdMob || entity instanceof CinderBatEntity
+        return entity instanceof LdMob || entity instanceof CinderBatEntity || entity instanceof AshenGuardianEntity
                 || entity instanceof EmberPyromancerEntity || entity instanceof DragonArmorNodeEntity
                 || entity instanceof WorldBreakerShrineEntity || super.isAlliedTo(entity);
     }

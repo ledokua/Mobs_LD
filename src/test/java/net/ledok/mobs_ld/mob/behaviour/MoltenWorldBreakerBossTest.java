@@ -63,6 +63,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,7 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * colossal raid dragon ({@code scale = 6.2}) with 16 articulated full-body multipart hitboxes, fixed Bedrock/GeckoLib 4
  * negative {@code up}/{@code down} per-face UVs, 5 escalating ground-to-air phases, 67 abilities across a strict
  * 4-tier damage hierarchy (Ultimates > Melee > Mid/Aerial > Light Ranged) with shared {@code sky_barrage} cooldown
- * pacing, 19 exclusive volcanic RPG-Series / 3D-block VFX kinds (including erupting dorsal spikes), 89 baked GeckoLib
+ * pacing, 20 exclusive volcanic RPG-Series / 3D-block VFX kinds (including erupting dorsal spikes), 90 baked GeckoLib
  * clips across 68 bones, continuous 3D surface climbing with solid intact-plate collision, base + Phase 2 textures
  * and glowmasks, and full EN/UK localization.
  */
@@ -250,7 +251,7 @@ class MoltenWorldBreakerBossTest {
         assertEquals("stomp_hind_r", dragon.abilities().get("hind_crush_right").clip());
         assertEquals("stomp_hind_l", dragon.abilities().get("hind_crush_left").clip());
         assertEquals("belly_meltdown", dragon.abilities().get("underbelly_meltdown").clip());
-        assertEquals("head_under_breath", dragon.abilities().get("underbelly_head_torch").clip());
+        assertEquals("leg_pour", dragon.abilities().get("underbelly_head_torch").clip());
         assertEquals("drake_lunge", dragon.abilities().get("ground_charge_lunge").clip());
         assertEquals("claw_hurl", dragon.abilities().get("basalt_boulder_toss").clip());
         assertEquals("cobra_torch", dragon.abilities().get("neck_whip_flamethrower").clip());
@@ -287,25 +288,38 @@ class MoltenWorldBreakerBossTest {
         assertEquals("frontal_assault_combo", dragon.abilities().get("frontal_claw_jaw_combo").clip());
         assertEquals("skyward_meteor_roar", dragon.abilities().get("skyward_back_meteor_breath").clip());
         // All 13 targeted each_fighter barrage abilities share the "sky_barrage" cooldown group with long cooldown & low weight!
-        for (String skyAb : List.of("underbelly_slag_drip", "volcanic_meteor_salvo", "archer_cinder_barrage",
+        Set<String> skyBarrageIds = Set.of("underbelly_slag_drip", "volcanic_meteor_salvo", "archer_cinder_barrage",
                 "sky_lightning_hunt", "basalt_boulder_toss", "storm_lance_crossfire", "obelisk_chain_lightning",
                 "ember_comet_rain", "molten_tail_catapult", "skyward_back_meteor_breath",
-                "aerial_hover_barrage", "aerial_lightning_rain", "aerial_caldera_bombing")) {
+                "aerial_hover_barrage", "aerial_lightning_rain", "aerial_caldera_bombing");
+        for (String skyAb : skyBarrageIds) {
             MobBehaviour.Ability ab = dragon.abilities().get(skyAb);
             assertEquals(Optional.of("sky_barrage"), ab.cooldownGroup(),
                     skyAb + " must belong to shared 'sky_barrage' cooldown group to prevent targeted player spam");
-            assertTrue(ab.weight() <= 5, skyAb + " weight must stay low (<= 5) so animated area attacks dominate");
-            assertTrue(ab.cooldown().min() >= 14.0, skyAb + " cooldown must be >= 14.0s to prevent player-targeted spam");
+            assertTrue(ab.weight() <= 4, skyAb + " weight must stay low (<= 4) so animated area attacks dominate");
+            assertTrue(ab.cooldown().min() >= 16.0, skyAb + " cooldown must be >= 16.0s to prevent player-targeted spam");
         }
-        // Underbelly fire-breath must cover a wide area underneath his colossal belly!
-        assertTrue(dragon.abilities().get("underbelly_head_torch").events().stream()
-                .filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
-                .anyMatch(h -> h.shape() instanceof Shape.Cone c && c.radius() >= 19.0 && c.angle() >= 160.0),
-                "underbelly_head_torch must cover wide underbelly flame arcs (radius >= 19, angle >= 160)");
+        // Every ability in the entire dragon arsenal fires AT MOST 1 each_fighter drop per cast (zero multi-wave sky spam!)
+        for (var entry : dragon.abilities().entrySet()) {
+            long efCount = entry.getValue().events().stream()
+                    .filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
+                    .filter(h -> h.origin() == Origin.EACH_FIGHTER)
+                    .count();
+            assertTrue(efCount <= 1,
+                    "Ability '" + entry.getKey() + "' must fire at most 1 each_fighter drop per cast, found " + efCount);
+        }
+        // No phase ready_in may bypass the shared sky_barrage cooldown group!
+        for (int i = 0; i < dragon.phases().size(); i++) {
+            for (String readyKey : dragon.phases().get(i).readyIn().keySet()) {
+                assertFalse(skyBarrageIds.contains(readyKey),
+                        "Phase " + (i + 1) + " ready_in must not override sky_barrage cooldown for '" + readyKey + "'");
+            }
+        }
+        // Under his belly: the Leg Pour drenches the ground under each leg in turn, the Meltdown only the belly.
         assertTrue(dragon.abilities().get("underbelly_meltdown").events().stream()
                 .filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
-                .anyMatch(h -> h.shape() instanceof Shape.Circle c && c.radius() >= 14.5),
-                "underbelly_meltdown must cover wide underbelly radius (>= 14.5)");
+                .anyMatch(h -> h.shape() instanceof Shape.Circle c && c.radius() >= 6.0),
+                "underbelly_meltdown still punishes standing under his belly");
 
         // Distant fly-out -> smooth aerial bank -> classic fire-strafe fly-bys spaced cleanly (22-34s)!
         assertTrue(dragon.abilities().get("low_flame_flyby").cooldown().min() >= 20.0);
@@ -414,6 +428,7 @@ class MoltenWorldBreakerBossTest {
                 "entity.mobs_ld.world_breaker_shrine",
                 "entity.mobs_ld.cinder_bat",
                 "entity.mobs_ld.ember_pyromancer",
+                "entity.mobs_ld.ashen_guardian",
                 "item.mobs_ld.molten_world_breaker_spawn_egg",
                 "death.attack.mobs_ld.cataclysm_magma",
                 "death.attack.mobs_ld.cataclysm_magma.player",
@@ -601,7 +616,7 @@ class MoltenWorldBreakerBossTest {
                 }
             }
         }
-        assertEquals(19, usedKinds.size(), "All 19 distinct bespoke RPG dragon VFX kinds must be used");
+        assertEquals(20, usedKinds.size(), "All 20 distinct bespoke RPG dragon VFX kinds must be used");
         assertTrue(magmaHits >= 35, "Expected rich cataclysm_magma hit variety, got " + magmaHits);
         assertTrue(vulnerableCount >= 6, "Expected fair raid burn windows, got " + vulnerableCount);
 
@@ -725,7 +740,8 @@ class MoltenWorldBreakerBossTest {
                 .getAsJsonObject();
         BakedAnimations bakedAnims = KeyFramesAdapter.GEO_GSON.fromJson(
                 animRoot.getAsJsonObject("animations"), BakedAnimations.class);
-        assertEquals(89, bakedAnims.animations().size(), "All 89 dragon animation clips must bake");
+        assertEquals(90, bakedAnims.animations().size(), "All 90 dragon animation clips must bake");
+        assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.leg_pour"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.wing_sweep_breath_r"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.wing_sweep_breath_l"));
         assertTrue(bakedAnims.animations().containsKey("animation.mobs_ld.molten_world_breaker.tail_triple_lash"));
@@ -895,6 +911,8 @@ class MoltenWorldBreakerBossTest {
                 "Active Shrines must heal the boss by a balanced percentage of max HP per second");
         assertTrue(WorldBreakerEncounter.ANTI_FLEE_RADIUS >= 40.0 && WorldBreakerEncounter.ANTI_FLEE_RADIUS <= 52.0,
                 "Anti-fleeing Farum Azula storm lightning must only punish true fleeing far outside his 58-block body");
+        assertTrue(WorldBreakerEncounter.MIN_OVERHEAD_ATTACK_INTERVAL_TICKS >= 100,
+                "Global per-player overhead attack limiter must enforce at least 5.0s (>= 100 ticks) between drops");
         assertTrue(WorldBreakerEncounter.STORM_EYE_SAFE_RADIUS >= 16.0 && WorldBreakerEncounter.STORM_EYE_SAFE_RADIUS <= 24.0,
                 "Storm Eye Collapse event must pull the raid close to the boss");
         assertNotNull(net.ledok.mobs_ld.registry.ModEntities.CINDER_BAT, "Flying Cinderwing Bat raid add must be registered");
@@ -996,6 +1014,372 @@ class MoltenWorldBreakerBossTest {
         assertTrue(upright.sampleLocalY(2.0, -5.5) >= 13.00, "Standing left wing root must support riders");
         assertTrue(Double.isNaN(upright.sampleLocalY(2.0, 10.5)), "Empty air far past standing torso must NOT have invisible ledges");
         assertTrue(Double.isNaN(upright.sampleLocalY(30.0, 30.0)), "Off-body standing point must return NaN");
+    }
+
+    /**
+     * A rider who walks forward past the chest stays on the visible neck and head (downed and in flight) instead of
+     * dropping through the model, steps along it without a ledge taller than a step, and whoever leaves the dragon
+     * lands without fall damage for {@link ColossusSurfacePhysics#FALL_GRACE_TICKS}.
+     */
+    @Test
+    void ridersCanWalkTheNeckAndLeaveTheDragonWithoutFallDamage() {
+        for (ColossusSurfacePhysics surface : List.of(ColossusSurfacePhysics.WORLD_BREAKER_DOWNED,
+                ColossusSurfacePhysics.WORLD_BREAKER_SKY_RIDE)) {
+            double prev = surface.sampleLocalY(8.5, 0.0);
+            for (double fwd = 8.5; fwd <= 21.5; fwd += 0.25) {
+                for (double right : new double[]{-0.9, 0.0, 0.9}) {
+                    assertFalse(Double.isNaN(surface.sampleLocalY(fwd, right)),
+                            "Neck must stay solid at fwd=" + fwd + " right=" + right);
+                }
+                double y = surface.sampleLocalY(fwd, 0.0);
+                assertTrue(y - prev <= 0.6, "Climbing the neck needs no jump at fwd=" + fwd);
+                assertTrue(prev - y <= 0.9, "Neck step-down must stay inside the capture band at fwd=" + fwd);
+                prev = y;
+            }
+            assertTrue(Double.isNaN(surface.sampleLocalY(26.0, 0.0)), "Nothing solid in the air past the snout");
+        }
+        assertTrue(ColossusSurfacePhysics.withinFallGrace(1000L, 1000L));
+        assertTrue(ColossusSurfacePhysics.withinFallGrace(1000L, 1000L + ColossusSurfacePhysics.FALL_GRACE_TICKS));
+        assertFalse(ColossusSurfacePhysics.withinFallGrace(1000L, 1001L + ColossusSurfacePhysics.FALL_GRACE_TICKS));
+        assertFalse(ColossusSurfacePhysics.withinFallGrace(1000L, 999L), "A clock that went backwards is no grace");
+        assertTrue(ColossusSurfacePhysics.FALL_GRACE_TICKS >= 60, "The 27-block sky-ride drop takes about 2.5 s");
+    }
+
+    /**
+     * Burning is a sting, not a state: a raider hit every few seconds must not wear the fire overlay all fight long,
+     * because the flames cover the ground telegraphs they need to read.
+     */
+    @Test
+    void noHitKeepsARaiderBurningForLong() throws Exception {
+        Deque<JsonElement> todo = new ArrayDeque<>(List.of(readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json")));
+        int ignites = 0;
+        while (!todo.isEmpty()) {
+            JsonElement e = todo.pop();
+            if (e.isJsonArray()) {
+                e.getAsJsonArray().forEach(todo::push);
+            } else if (e.isJsonObject()) {
+                for (var entry : e.getAsJsonObject().entrySet()) {
+                    if (entry.getKey().equals("ignite")) {
+                        ignites++;
+                        assertTrue(entry.getValue().getAsDouble() <= 3.0,
+                                "ignite " + entry.getValue() + " s keeps the fire overlay up between hits");
+                    } else {
+                        todo.push(entry.getValue());
+                    }
+                }
+            }
+        }
+        assertTrue(ignites > 0, "The dragon still sets raiders alight");
+    }
+
+    /**
+     * The adds stay readable: the Cinder Bat's bite is a marked dive (a warning long enough to roll, on a ring a roll
+     * clears), and however many pyromancers are alive, no raider ever has more than two of their telegraphs at once.
+     */
+    @Test
+    void addAttacksAreMarkedRollableAndNeverStack() {
+        assertTrue(net.ledok.mobs_ld.mob.EmberPyromancerEntity.MAX_CASTS_PER_TARGET <= 2,
+                "More than two overlapping pyromancer zones on one raider cannot be read or dodged");
+        assertTrue(net.ledok.mobs_ld.mob.CinderBatEntity.DIVE_WINDUP_TICKS >= 14,
+                "The dive ring must stay up at least 0.7 s before the strike");
+        assertTrue(net.ledok.mobs_ld.mob.CinderBatEntity.BITE_RADIUS <= 2.0,
+                "One roll (about 3 blocks) must clear the ring from its centre");
+        assertTrue(net.ledok.mobs_ld.mob.CinderBatEntity.MAX_DIVES_PER_TARGET <= 2,
+                "More than two overlapping bat rings on one raider cannot be read or dodged");
+    }
+
+    /** The Ashen Guardian replaces the vanilla zombie: its only attack is a marked cone, and the hit matches the drawing. */
+    @Test
+    void hitCapAndShrinesScaleWithTheBossHealth() {
+        // At his default health the flat 1000 cap stands; a server that raises his health raises the cap with it.
+        assertEquals(1000.0F, WorldBreakerEncounter.maxPlayerHit(3400.0F), 1.0e-3F);
+        assertEquals(20_000.0F, WorldBreakerEncounter.maxPlayerHit(1_000_000.0F), 0.5F);
+        float small = WorldBreakerEncounter.scaledShrineHp(3400.0F, 6);
+        float big = WorldBreakerEncounter.scaledShrineHp(3_400_000.0F, 6);
+        assertEquals(1000.0F, big / small, 0.5F, "a Shrine grows exactly as much as the boss does");
+        assertTrue(WorldBreakerEncounter.scaledShrineHp(1_000_000.0F, 15)
+                > WorldBreakerEncounter.scaledShrineHp(1_000_000.0F, 6), "more players, tougher Shrines");
+        // However hard one player hits, a Shrine of a raised-health boss takes several capped hits.
+        assertTrue(WorldBreakerEncounter.scaledShrineHp(1_000_000.0F, 6)
+                / WorldBreakerEncounter.maxPlayerHit(1_000_000.0F) >= 2.5F);
+    }
+
+    @Test
+    void bigHitsNeverSkipAPhaseMechanic() {
+        int exposed = WorldBreakerEncounter.STAGE_EXPOSED;
+        assertEquals(WorldBreakerEncounter.PHASE1_CLAMP_FLOOR, WorldBreakerEncounter.playerDamageFloor(
+                WorldBreakerEncounter.STAGE_SHACKLES, false, false, false, false), 1.0e-6F);
+        for (int st : new int[]{WorldBreakerEncounter.STAGE_SPINE, WorldBreakerEncounter.STAGE_WOUNDED_LEGS,
+                WorldBreakerEncounter.STAGE_SKY_RIDE}) {
+            assertTrue(WorldBreakerEncounter.playerDamageFloor(st, false, false, false, false)
+                    > WorldBreakerEncounter.PHASE2_THRESHOLD, "only the spine plates cross into phase 2");
+        }
+        // In phase 2/3 each pending health event holds him just under its own line, so it fires and nothing is skipped.
+        float wave1 = WorldBreakerEncounter.playerDamageFloor(exposed, false, false, false, false);
+        float phase3 = WorldBreakerEncounter.playerDamageFloor(exposed, true, false, false, false);
+        float wave2 = WorldBreakerEncounter.playerDamageFloor(exposed, true, true, false, false);
+        float core = WorldBreakerEncounter.playerDamageFloor(exposed, true, true, true, false);
+        assertTrue(wave1 < WorldBreakerEncounter.SHRINE_WAVE1_THRESHOLD && wave1 > WorldBreakerEncounter.PHASE3_THRESHOLD);
+        assertTrue(phase3 < WorldBreakerEncounter.PHASE3_THRESHOLD && phase3 > WorldBreakerEncounter.SHRINE_WAVE2_THRESHOLD);
+        assertTrue(wave2 < WorldBreakerEncounter.SHRINE_WAVE2_THRESHOLD && wave2 > WorldBreakerEncounter.PHASE4_CORE_THRESHOLD);
+        assertTrue(core < WorldBreakerEncounter.PHASE4_CORE_THRESHOLD && core > WorldBreakerEncounter.HEART_THRESHOLD);
+        assertEquals(wave1, WorldBreakerEncounter.playerDamageFloor(WorldBreakerEncounter.STAGE_STAGGER_DOWNED,
+                false, false, false, false), 1.0e-6F, "phase 2/3 stagger window does not skip waves either");
+        assertEquals(0.0F, WorldBreakerEncounter.playerDamageFloor(WorldBreakerEncounter.STAGE_STAGGER_DOWNED,
+                true, true, true, true), 1.0e-6F, "phase 5 stagger window lets players finish the boss on his back");
+        // Phase 4 waits for the chest conduits; the finale has no floor left.
+        assertTrue(WorldBreakerEncounter.playerDamageFloor(WorldBreakerEncounter.STAGE_CORE, true, true, true, false)
+                > WorldBreakerEncounter.HEART_THRESHOLD);
+        assertEquals(0.0F, WorldBreakerEncounter.playerDamageFloor(WorldBreakerEncounter.STAGE_HEART_FINALE,
+                true, true, true, true), 1.0e-6F);
+    }
+
+    @Test
+    void shrineWavesEscalateWithLowerHealthAndPostureDamageKnocksBossDown() {
+        // Strictly escalating Shrine counts as boss HP drops across all 6 Shrine waves: 2 -> 3 -> 4 -> 5 -> 6 -> 7!
+        int p2Start = WorldBreakerEncounter.shrineCountForHpRatio(0.77F);
+        int p2Mid = WorldBreakerEncounter.shrineCountForHpRatio(WorldBreakerEncounter.SHRINE_WAVE1_THRESHOLD);
+        int p3Start = WorldBreakerEncounter.shrineCountForHpRatio(WorldBreakerEncounter.PHASE3_THRESHOLD);
+        int p3Mid = WorldBreakerEncounter.shrineCountForHpRatio(WorldBreakerEncounter.SHRINE_WAVE2_THRESHOLD);
+        int p4Core = WorldBreakerEncounter.shrineCountForHpRatio(WorldBreakerEncounter.PHASE4_CORE_THRESHOLD);
+        int p5Finale = WorldBreakerEncounter.shrineCountForHpRatio(WorldBreakerEncounter.HEART_THRESHOLD);
+        assertEquals(2, p2Start);
+        assertEquals(3, p2Mid);
+        assertEquals(4, p3Start);
+        assertEquals(5, p3Mid);
+        assertEquals(6, p4Core);
+        assertEquals(7, p5Finale);
+        assertTrue(p2Start < p2Mid && p2Mid < p3Start && p3Start < p3Mid && p3Mid < p4Core && p4Core < p5Finale,
+                "Each deeper HP wave must spawn strictly more Shrines than the previous one");
+
+        // Shrine wave HP thresholds stay well spaced (>= 8% HP apart — zero back-to-back wave collisions!)
+        assertTrue(WorldBreakerEncounter.PHASE2_THRESHOLD - WorldBreakerEncounter.SHRINE_WAVE1_THRESHOLD >= 0.08F);
+        assertTrue(WorldBreakerEncounter.SHRINE_WAVE1_THRESHOLD - WorldBreakerEncounter.PHASE3_THRESHOLD >= 0.08F);
+        assertTrue(WorldBreakerEncounter.PHASE3_THRESHOLD - WorldBreakerEncounter.SHRINE_WAVE2_THRESHOLD >= 0.08F);
+        assertTrue(WorldBreakerEncounter.SHRINE_WAVE2_THRESHOLD - WorldBreakerEncounter.PHASE4_CORE_THRESHOLD >= 0.08F);
+
+        // Posture-break knockdown threshold scales dynamically with boss Max HP and gives an 18s climbable collapse!
+        assertEquals(3400.0F * WorldBreakerEncounter.KNOCKDOWN_DAMAGE_FRAC,
+                WorldBreakerEncounter.knockdownDamageThreshold(3400.0F), 0.1F);
+        assertEquals(1_000_000.0F * WorldBreakerEncounter.KNOCKDOWN_DAMAGE_FRAC,
+                WorldBreakerEncounter.knockdownDamageThreshold(1_000_000.0F), 1.0F);
+        assertTrue(WorldBreakerEncounter.STAGGER_DOWNED_TICKS >= 360,
+                "Collapse window must give at least 18s so raiders have time to climb his tail/wings and burn his spine");
+    }
+
+    /** How far a player can get out of a zone: sprinting ~5 blocks a second, plus one dodge roll of ~3 blocks. */
+    private static double escapeBudget(double warningSeconds) {
+        return 5.0 * warningSeconds + 3.0;
+    }
+
+    /** The farthest a player inside {@code shape} can stand from its edge: the distance he must cover to get out. */
+    private static double escapeDepth(Shape shape) {
+        if (shape instanceof Shape.Circle c) return c.radius();
+        if (shape instanceof Shape.Ring r) return (r.outer() - r.inner()) / 2.0;
+        if (shape instanceof Shape.Rectangle r) return Math.min(r.width(), r.length()) / 2.0;
+        if (shape instanceof Shape.Rays r) return r.width() / 2.0;
+        if (shape instanceof Shape.Cone c) {
+            double half = Math.toRadians(c.angle() / 2.0);
+            // The largest circle inside the sector: its centre is the deepest point.
+            return half >= Math.PI / 2.0 ? c.radius() / 2.0 : c.radius() * Math.sin(half) / (1.0 + Math.sin(half));
+        }
+        return 0.0;
+    }
+
+    @Test
+    void everyBossAttackCanBeOutrunOrRolledOutOf() throws Exception {
+        MobBehaviour dragon = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json")).getOrThrow();
+        List<String> trapped = new java.util.ArrayList<>();
+        dragon.abilities().forEach((id, ability) -> {
+            for (AbilityEvent event : ability.events()) {
+                if (!(event instanceof HitEvent hit)) continue;
+                double warnFrom = hit.telegraph().from().orElse(hit.at());
+                // A fly-by's flame follows a corridor drawn on the ground before the dash: its warning counts.
+                for (AbilityEvent other : ability.events()) {
+                    if (other instanceof DashEvent dash && hit.at() >= dash.at()
+                            && hit.at() <= dash.until().orElse(dash.at()) + 0.05) {
+                        warnFrom = Math.min(warnFrom, dash.telegraph().from().orElse(dash.at()));
+                    }
+                }
+                double warning = hit.at() - warnFrom;
+                double depth = escapeDepth(hit.shape());
+                if (depth > escapeBudget(warning) + 1.0e-6) {
+                    trapped.add(String.format(java.util.Locale.ROOT, "%s at %.2f: %.1f blocks deep, %.2f s warning",
+                            id, hit.at(), depth, warning));
+                }
+            }
+        });
+        assertTrue(trapped.isEmpty(), "A player in the middle of these cannot get out in time: " + trapped);
+    }
+
+    @Test
+    void legPourDrenchesEachLegInTurnAndLeavesTheBellySafe() throws Exception {
+        MobBehaviour dragon = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json")).getOrThrow();
+        MobBehaviour.Ability pour = dragon.abilities().get("underbelly_head_torch");
+        List<HitEvent> zones = pour.events().stream().filter(HitEvent.class::isInstance).map(HitEvent.class::cast)
+                .sorted(java.util.Comparator.comparingDouble(HitEvent::at)).toList();
+        assertEquals(4, zones.size(), "one pour per leg");
+        // The same spots as his four stomps: front right, front left, hind left, hind right.
+        double[][] legs = {{8.14, 5.04}, {8.14, -5.04}, {-7.6, -4.57}, {-7.6, 4.57}};
+        double previous = -1.0;
+        for (int i = 0; i < 4; i++) {
+            HitEvent zone = zones.get(i);
+            Shape.Circle circle = assertInstanceOf(Shape.Circle.class, zone.shape());
+            assertEquals(legs[i][0], zone.offset(), 1.0e-6);
+            assertEquals(legs[i][1], zone.side(), 1.0e-6);
+            assertTrue(zone.at() - previous >= 0.5, "one leg after the other, never all at once");
+            previous = zone.at();
+            assertTrue(zone.at() - zone.telegraph().from().orElse(zone.at()) >= 1.4, "each circle shows 1.4 s ahead");
+            assertTrue(Math.hypot(zone.offset(), zone.side()) > circle.radius() + 3.0,
+                    "the middle under his belly stays clear of every pour");
+            double at = zone.at();
+            assertTrue(pour.events().stream().anyMatch(e -> e instanceof VfxEvent v
+                            && v.kind() == SpellVfxKind.DRAGON_MAGMA_POUR && Math.abs(v.at() + v.windup() - at) < 0.03),
+                    "every pour is drawn: circle, strand from his mouth, then the stream");
+        }
+        for (int i = 0; i < 4; i++) {
+            for (int j = i + 1; j < 4; j++) {
+                double gap = Math.hypot(legs[i][0] - legs[j][0], legs[i][1] - legs[j][1]);
+                assertTrue(gap >= 2.0 * ((Shape.Circle) zones.get(i).shape()).radius(), "pours never overlap");
+            }
+        }
+    }
+
+    @Test
+    void emberBrandsReachEveryIdleFighterWithoutStacking() {
+        int previous = Integer.MAX_VALUE;
+        for (int phase = 0; phase < 5; phase++) {
+            int idle = WorldBreakerEncounter.brandIdleTicks(phase);
+            assertTrue(idle >= WorldBreakerEncounter.MIN_OVERHEAD_ATTACK_INTERVAL_TICKS,
+                    "never more often than any other personal attack (5.5 s)");
+            assertTrue(idle <= previous, "later phases brand idle players sooner");
+            previous = idle;
+        }
+        // Idle means nothing aimed at them: neither a personal attack nor a brand within the window.
+        assertTrue(WorldBreakerEncounter.idleForBrand(1000L, null, null, 120));
+        assertTrue(WorldBreakerEncounter.idleForBrand(1000L, 880L, 700L, 120));
+        assertFalse(WorldBreakerEncounter.idleForBrand(1000L, 900L, null, 120), "a recent meteor or circle counts");
+        assertFalse(WorldBreakerEncounter.idleForBrand(1000L, null, 950L, 120), "a recent brand counts");
+        // Readable and rollable: the hit is inside the drawn circle, the warning at least 0.9 s, and two circles
+        // never land so close that one player stands in both.
+        assertTrue(WorldBreakerEncounter.EMBER_BRAND_HIT_RADIUS < WorldBreakerEncounter.EMBER_BRAND_RADIUS);
+        assertTrue(WorldBreakerEncounter.EMBER_BRAND_WINDUP_TICKS >= 18);
+        assertTrue(WorldBreakerEncounter.EMBER_BRAND_SPACING > 2.0 * WorldBreakerEncounter.EMBER_BRAND_HIT_RADIUS);
+        assertTrue(WorldBreakerEncounter.EMBER_BRANDS_PER_PULSE >= 2);
+    }
+
+    @Test
+    void everyBossRegenIsAShareOfHisMaxHealth() {
+        float small = WorldBreakerEncounter.shrineRegenPerSecond(3400.0F, 3);
+        float big = WorldBreakerEncounter.shrineRegenPerSecond(3_400_000.0F, 3);
+        assertEquals(1000.0F, big / small, 0.01F, "his regen grows exactly with the health set on the server");
+        assertEquals(0.0F, WorldBreakerEncounter.shrineRegenPerSecond(3_400_000.0F, 0), 1.0e-6F);
+        assertEquals(3.0F * WorldBreakerEncounter.shrineRegenPerSecond(1000.0F, 1),
+                WorldBreakerEncounter.shrineRegenPerSecond(1000.0F, 3), 1.0e-4F, "each Shrine adds the same share");
+        assertTrue(WorldBreakerEncounter.SHRINE_REGEN_PCT_PER_SEC > 0.0F
+                && WorldBreakerEncounter.SHRINE_REGEN_PCT_PER_SEC < 0.01F, "a fraction per second, not a flat amount");
+    }
+
+    @Test
+    void ashenGuardianCleaveHitsOnlyInsideItsDrawnCone() {
+        assertNotNull(net.ledok.mobs_ld.registry.ModEntities.ASHEN_GUARDIAN, "Ashen Guardian add must be registered");
+        net.minecraft.world.phys.Vec3 o = net.minecraft.world.phys.Vec3.ZERO;
+        double r = net.ledok.mobs_ld.mob.AshenGuardianEntity.CLEAVE_RADIUS;
+        assertTrue(cleaves(o, 0.0F, 0.0, 0.0, 2.0), "Straight ahead in reach is hit");
+        assertTrue(cleaves(o, 0.0F, 0.0, 0.0, 0.3), "Standing inside the guardian is hit");
+        assertFalse(cleaves(o, 0.0F, 0.0, 0.0, r - 0.05), "Grazing the drawn rim is safe");
+        assertFalse(cleaves(o, 0.0F, 0.0, 0.0, -1.5), "Behind the guardian is safe");
+        assertFalse(cleaves(o, 0.0F, 2.0, 0.0, 0.2), "Beside the guardian, outside the cone, is safe");
+        assertFalse(cleaves(o, 0.0F, 0.0, 2.5, 2.0), "A raider on a ledge above is out of reach");
+        // Minecraft yaw: facing -90 is facing +X, the same convention the drawn cone uses.
+        assertTrue(cleaves(o, -90.0F, 2.0, 0.0, 0.0), "The cone turns with the guardian");
+        assertFalse(cleaves(o, -90.0F, 0.0, 0.0, 2.0), "...and leaves its old facing");
+        assertTrue(net.ledok.mobs_ld.mob.AshenGuardianEntity.CLEAVE_WINDUP_TICKS >= 14,
+                "The cone must stay up at least 0.7 s before the axe falls");
+        assertTrue(net.ledok.mobs_ld.mob.AshenGuardianEntity.MAX_CLEAVES_PER_TARGET <= 2,
+                "More than two overlapping cleaves on one raider cannot be read or dodged");
+        double halfWidth = r * Math.sin(Math.toRadians(net.ledok.mobs_ld.mob.AshenGuardianEntity.CLEAVE_ANGLE_DEG * 0.5));
+        assertTrue(halfWidth <= 3.0, "One roll (about 3 blocks) sideways from the centre line must clear the cone");
+    }
+
+    private static boolean cleaves(net.minecraft.world.phys.Vec3 origin, float yaw, double x, double y, double z) {
+        return net.ledok.mobs_ld.mob.AshenGuardianEntity.inCleave(origin, yaw, origin.add(x, y, z));
+    }
+
+    /**
+     * Raid fairness: with Combat Roll and plain sprinting every hit must be readable and avoidable. The drawn zone is
+     * locked at {@code telegraph.from}; the real warning is that window divided by the fastest phase speed the ability
+     * runs at (or 1.0 for {@code fixed_speed} combos). Fly-by lane ticks are exempt: their whole lane is drawn before
+     * the pass starts.
+     */
+    @Test
+    void everyAttackLeavesARollableWarningAtItsFastestPhase() throws Exception {
+        MobBehaviour dragon = MobBehaviour.CODEC.parse(JsonOps.INSTANCE,
+                        readJson("/data/mobs_ld/mob_behaviour/molten_world_breaker.json"))
+                .getOrThrow(msg -> new AssertionError("dragon behaviour: " + msg));
+
+        for (MobBehaviour.Phase phase : dragon.phases()) {
+            assertTrue(phase.attackSpeed() <= 1.15 + 1.0e-6,
+                    "Phase attack_speed above 1.15 squeezes telegraphs under a human reaction + roll");
+        }
+
+        List<String> names = new ArrayList<>();
+        List<MobBehaviour.Ability> timelines = new ArrayList<>();
+        List<Double> speeds = new ArrayList<>();
+        dragon.abilities().forEach((name, ability) -> {
+            double fastest = 0.0;
+            for (MobBehaviour.Phase phase : dragon.phases()) {
+                if (phase.abilities().contains(name)) {
+                    fastest = Math.max(fastest, phase.attackSpeed());
+                }
+            }
+            names.add(name);
+            timelines.add(ability);
+            speeds.add(ability.fixedSpeed() || fastest == 0.0 ? 1.0 : fastest);
+        });
+        for (int i = 0; i < dragon.phases().size(); i++) {
+            MobBehaviour.Phase phase = dragon.phases().get(i);
+            int index = i;
+            phase.transition().ifPresent(t -> {
+                names.add("phase " + (index + 1) + " transition");
+                timelines.add(t);
+                speeds.add(t.fixedSpeed() ? 1.0 : phase.attackSpeed());
+            });
+        }
+
+        int checked = 0;
+        for (int i = 0; i < timelines.size(); i++) {
+            MobBehaviour.Ability ability = timelines.get(i);
+            boolean flyby = ability.events().stream().anyMatch(e -> e instanceof VfxEvent v
+                    && v.kind() == SpellVfxKind.DRAGON_SKY_NAPALM);
+            for (AbilityEvent event : ability.events()) {
+                if (!(event instanceof HitEvent hit) || (flyby && hit.shape() instanceof Shape.Rectangle)) {
+                    continue;
+                }
+                double warning = (hit.at() - hit.begin()) / speeds.get(i);
+                assertTrue(warning >= 0.90 - 1.0e-6, String.format(
+                        "%s: hit at %.2fs warns only %.2fs at speed %.2f (needs >= 0.90s to read and roll)",
+                        names.get(i), hit.at(), warning, speeds.get(i)));
+                checked++;
+            }
+        }
+        assertTrue(checked >= 100, "Expected the whole arsenal to be checked, got " + checked + " hits");
+
+        // Scripted encounter strikes: the hit never reaches past the drawn circle, and every one is reachable.
+        assertTrue(WorldBreakerEncounter.FLEE_STRIKE_HIT_RADIUS <= WorldBreakerEncounter.FLEE_STRIKE_VISUAL_RADIUS,
+                "Anti-flee lightning must not hit outside its drawn circle");
+        assertTrue(WorldBreakerEncounter.FLEE_STRIKE_WINDUP_TICKS >= 20,
+                "Anti-flee lightning needs at least 1s to step out of");
+        double sprint = 5.6;
+        double stormEyeSeconds = WorldBreakerEncounter.STORM_EYE_WINDUP_TICKS / 20.0;
+        assertTrue((WorldBreakerEncounter.ANTI_FLEE_RADIUS - WorldBreakerEncounter.STORM_EYE_SAFE_RADIUS) / stormEyeSeconds
+                        <= sprint, "A raider at the anti-flee edge must be able to sprint into the Storm Eye in time");
+        assertTrue(WorldBreakerEncounter.SPINE_ANCHOR_RADIUS >= 4.0,
+                "Spine-roll anchor rune must hold a melee group without shoving");
+        assertTrue(WorldBreakerEncounter.COOP_SOAK_RADIUS >= 4.0,
+                "Co-op soak circle must fit the target plus helpers");
     }
 
     private static double minHitAmount(MobBehaviour behaviour, List<String> names) {

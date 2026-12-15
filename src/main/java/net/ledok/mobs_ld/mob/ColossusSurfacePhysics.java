@@ -6,7 +6,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Reusable, deterministic, client+server continuous 3D surface collision physics for colossal walkable bosses
@@ -161,7 +164,13 @@ public final class ColossusSurfacePhysics {
                     // Left Wing exact mirror
                     new SlopedStrip(1.6, -29.0, 0.25, 2.5, 1.5, -12.0, 5.60, 3.0, 1.6),
                     new SlopedStrip(1.5, -12.0, 5.60, 3.6, 2.2, -3.6, 7.45, 3.8, 1.4),
-                    new SlopedStrip(-15.0, -22.0, 1.20, 4.2, -4.0, -10.5, 5.20, 3.6, 1.2)
+                    new SlopedStrip(-15.0, -22.0, 1.20, 4.2, -4.0, -10.5, 5.20, 3.6, 1.2),
+                    // Neck and head, laid on the downed_spine FK top (+0.25..0.5): without them a rider who walked
+                    // past the chest at fwd 10.2 dropped through the visible neck onto the ground.
+                    new SlopedStrip(9.8, 0.0, 8.30, 2.3, 13.7, 0.0, 8.45, 2.0, 0.0),
+                    new SlopedStrip(13.7, 0.0, 7.68, 2.0, 16.6, 0.0, 7.50, 1.8, 0.0),
+                    new SlopedStrip(16.6, 0.0, 6.98, 1.5, 19.0, 0.0, 6.85, 1.3, 0.0),
+                    new SlopedStrip(19.0, 0.0, 6.85, 1.3, 22.0, 0.0, 5.75, 1.0, 0.0)
             ),
             List.of(
                     // Exact pelvis-to-torso dorsal scales (width ±3.55, Y 6.15 -> 7.05)
@@ -185,7 +194,13 @@ public final class ColossusSurfacePhysics {
                     new SlopedStrip(1.8, 13.5, 8.40, 4.0, 2.2, 23.0, 10.80, 3.6, 0.0),
                     // Left Wing dihedral mirror
                     new SlopedStrip(0.5, -3.6, 6.45, 4.2, 1.8, -13.5, 8.40, 4.2, 0.0),
-                    new SlopedStrip(1.8, -13.5, 8.40, 4.0, 2.2, -23.0, 10.80, 3.6, 0.0)
+                    new SlopedStrip(1.8, -13.5, 8.40, 4.0, 2.2, -23.0, 10.80, 3.6, 0.0),
+                    // Neck and head on the sky_ride_fly FK top, so a rider who walks forward stays on the dragon
+                    // instead of stepping off 25 blocks above the ground.
+                    new SlopedStrip(9.0, 0.0, 7.75, 2.3, 12.6, 0.0, 8.95, 2.0, 0.0),
+                    new SlopedStrip(12.6, 0.0, 8.90, 2.0, 15.6, 0.0, 9.35, 1.8, 0.0),
+                    new SlopedStrip(15.6, 0.0, 9.35, 1.8, 18.6, 0.0, 8.50, 1.4, 0.0),
+                    new SlopedStrip(18.6, 0.0, 8.50, 1.4, 21.6, 0.0, 7.65, 1.0, 0.0)
             ),
             List.of(
                     // Exact sky_ride_fly pelvis/torso & chest spine decks
@@ -302,13 +317,65 @@ public final class ColossusSurfacePhysics {
         if (entity.level() == null) {
             return;
         }
+        long now = entity.level().getGameTime();
+        if (captureOnColossus(entity, requestedMovement, isRiderPlayer)) {
+            supported(entity).put(entity, now);
+            return;
+        }
+        // Whoever steps, jumps or slides off the dragon lands without fall damage: the fight never punishes leaving
+        // the back. Resetting every tick of the drop (server and client alike) keeps the landing at zero distance.
+        // The window ends on time only: on the server a falling rider can brush a wing hitbox for a tick and read as
+        // "on the ground" in mid-air, which must not cancel the grace for the rest of a 25-block drop.
+        Long last = supported(entity).get(entity);
+        if (last != null) {
+            if (withinFallGrace(last, now)) {
+                entity.resetFallDistance();
+            } else {
+                supported(entity).remove(entity);
+            }
+        }
+    }
+
+    /** How long after leaving a dragon surface a fall still does no damage (5 s covers the 27-block sky-ride drop). */
+    public static final int FALL_GRACE_TICKS = 100;
+
+    // One map per logical side: Entity.equals compares ids, so in singleplayer the client's player and the server's
+    // player are the same key, and the client's slightly late clock would read the server's mark as "in the future"
+    // and drop it, which silently cancelled the grace on the server where fall damage is dealt.
+    private static final Map<Entity, Long> SERVER_SUPPORTED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Entity, Long> CLIENT_SUPPORTED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static Map<Entity, Long> supported(Entity entity) {
+        return entity.level().isClientSide() ? CLIENT_SUPPORTED : SERVER_SUPPORTED;
+    }
+
+    /** Records that {@code entity} stands on a dragon surface now, opening its fall-damage grace from this tick. */
+    public static void markSupported(Entity entity) {
+        if (entity.level() != null) {
+            supported(entity).put(entity, entity.level().getGameTime());
+        }
+    }
+
+    /** {@code true} while {@code entity} left a dragon surface less than {@link #FALL_GRACE_TICKS} ago. */
+    public static boolean inFallGrace(Entity entity) {
+        Long last = entity.level() == null ? null : supported(entity).get(entity);
+        return last != null && withinFallGrace(last, entity.level().getGameTime());
+    }
+
+    /** {@code true} while a fall that began {@code now - lastSupported} ticks after leaving the dragon is forgiven. */
+    public static boolean withinFallGrace(long lastSupported, long now) {
+        long since = now - lastSupported;
+        return since >= 0 && since <= FALL_GRACE_TICKS;
+    }
+
+    private static boolean captureOnColossus(Entity entity, Vec3 requestedMovement, boolean isRiderPlayer) {
         AABB box = entity.getBoundingBox().inflate(SEARCH_RADIUS, 36.0, SEARCH_RADIUS);
         List<LdMob> bosses = entity.level().getEntitiesOfClass(LdMob.class, box,
                 mob -> mob.isAlive() && !mob.isDeadOrDying()
                         && mob.declaration().render().deathwingEncounter()
                         && (mob.isSpineDowned() || mob.isSkyRideActive() || !mob.combat().flightControlActive()));
         if (bosses.isEmpty()) {
-            return;
+            return false;
         }
 
         // Intentional jump: let player spring upward cleanly off the dragon's back!
@@ -346,6 +413,9 @@ public final class ColossusSurfacePhysics {
             if (py < minCapture || py > maxCapture) {
                 continue;
             }
+            // Standing on him counts as support even on a tick read as a jump: on the server, riding up with the
+            // rising sky deck looks exactly like a jump, and a real jump off the back deserves the landing grace too.
+            markSupported(entity);
             if (jumping && py >= surfaceY - 0.10) {
                 continue;
             }
@@ -357,7 +427,8 @@ public final class ColossusSurfacePhysics {
             }
             entity.setOnGround(true);
             entity.resetFallDistance();
-            return;
+            return true;
         }
+        return false;
     }
 }

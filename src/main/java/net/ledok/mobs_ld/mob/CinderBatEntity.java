@@ -1,8 +1,5 @@
 package net.ledok.mobs_ld.mob;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.ledok.mobs_ld.network.SpellVfxKind;
-import net.ledok.mobs_ld.network.SpellVfxPayload;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,19 +21,15 @@ import java.util.UUID;
  * wings during Sky-Ride, and arena storm phases:
  * <ul>
  *   <li>Uses the vanilla Bat model/rig scaled up ({@code 1.45x}) with fiery ember trails and fire immunity.</li>
- *   <li>Actively hunts and swoops at survival players (prioritizing players climbing or fighting on the dragon's back!),
- *       dealing snappy melee bites AND periodic telegraphed RPG fire-dive zones ({@link SpellVfxKind#DRAGON_BELLY_NOVA}).</li>
+ *   <li>Orbits its rider, then screeches and draws a burning ring under them for 0.8 s before diving at that spot:
+ *       only players still inside the ring are bitten, so a step or a roll always avoids it.</li>
+ *   <li>At most {@value #MAX_DIVES_PER_TARGET} rings are marked on one raider at a time; the rest keep circling.</li>
  * </ul>
  */
 public class CinderBatEntity extends Bat {
-    private static int nextVfxId = 940_000;
-
     private UUID ownerBossId;
     private float biteDamage = 7.0F;
     private int biteCooldown = 20;
-    private int zoneCooldown = 85;
-    private int zoneWindup;
-    private Vec3 pendingZonePos = Vec3.ZERO;
 
     public CinderBatEntity(EntityType<? extends Bat> type, Level level) {
         super(type, level);
@@ -97,42 +90,52 @@ public class CinderBatEntity extends Bat {
             server.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.35, getZ(), 1, 0.25, 0.15, 0.25, 0.01);
         }
 
-        // Resolve telegraphed RPG fire-dive zone if winding up
-        if (zoneWindup > 0) {
-            zoneWindup--;
-            // Swoop toward the marked zone while winding up!
-            Vec3 toZone = pendingZonePos.add(0.0, 1.2, 0.0).subtract(position());
-            if (toZone.lengthSqr() > 0.25) {
-                Vec3 dir = toZone.normalize();
-                setDeltaMovement(getDeltaMovement().lerp(dir.scale(0.46), 0.22));
-            }
-            if (zoneWindup == 0) {
-                resolveFireDiveZone(server);
-            }
-        }
-
         ServerPlayer target = findNearestFighter(server);
         if (target == null) {
             setDeltaMovement(getDeltaMovement().scale(0.9));
             return;
         }
 
-        if (zoneWindup <= 0) {
-            // Orbit briefly above the target's head, then dive in to bite!
-            double hoverY = biteCooldown <= 4 ? (target.getY() + 1.05) : (target.getY() + 3.4);
+        if (diving > 0) {
+            // The dive goes to the marked spot, not to the player: whoever left the ring is safe.
+            diving--;
+            Vec3 to = diveMark.add(0.0, 0.7, 0.0).subtract(position());
+            if (to.length() > 0.2) {
+                setDeltaMovement(to.scale(Math.min(0.95, to.length()) / to.length()));
+            }
+            if (to.length() <= 0.9 || diving <= 0) {
+                strikeMark(server);
+            }
+        } else if (windup > 0) {
+            // Screech and hang over the spot it will dive at, with a burning ring drawn on the ground.
+            windup--;
+            flyToward(diveMark.add(0.0, 3.4, 0.0), 0.30);
+            if (windup % 2 == 0) {
+                drawMark(server);
+            }
+            if (windup <= 0) {
+                diving = DIVE_MAX_TICKS;
+                playSound(SoundEvents.PHANTOM_SWOOP, 1.4F, 1.5F);
+            }
+        } else {
             double orbitAng = (tickCount * 0.12) + (getId() * 1.1);
-            double orbitR = biteCooldown <= 4 ? 0.4 : 2.6;
-            Vec3 desired = new Vec3(
-                    target.getX() + Math.cos(orbitAng) * orbitR,
-                    hoverY,
-                    target.getZ() + Math.sin(orbitAng) * orbitR
-            );
-            Vec3 delta = desired.subtract(position());
-            double len = delta.length();
-            if (len > 0.15) {
-                double speed = biteCooldown <= 4 ? 0.44 : 0.34;
-                Vec3 vel = delta.scale(speed / len);
-                setDeltaMovement(getDeltaMovement().lerp(vel, 0.24));
+            flyToward(new Vec3(target.getX() + Math.cos(orbitAng) * 2.6, target.getY() + 3.2,
+                    target.getZ() + Math.sin(orbitAng) * 2.6), 0.34);
+            if (biteCooldown > 0) {
+                biteCooldown--;
+            }
+            double dx = target.getX() - getX();
+            double dz = target.getZ() - getZ();
+            if (biteCooldown <= 0 && dx * dx + dz * dz <= 6.0 * 6.0) {
+                if (divesAimedAt(server, target) >= MAX_DIVES_PER_TARGET) {
+                    // No stacking: two rings on one raider is the most anyone can read and roll out of.
+                    biteCooldown = 6 + random.nextInt(10);
+                } else {
+                    windup = DIVE_WINDUP_TICKS;
+                    diveMark = target.position();
+                    diveTargetId = target.getUUID();
+                    playSound(SoundEvents.PHANTOM_AMBIENT, 1.3F, 1.7F);
+                }
             }
         }
 
@@ -143,44 +146,61 @@ public class CinderBatEntity extends Bat {
             yBodyRot = getYRot();
             yHeadRot = getYRot();
         }
+    }
 
-        if (biteCooldown > 0) {
-            biteCooldown--;
-        }
-        if (biteCooldown <= 0 && distanceToSqr(target) <= 2.35 * 2.35) {
-            biteCooldown = 26;
-            target.hurt(server.damageSources().mobAttack(this), biteDamage);
-            target.igniteForSeconds(2.5F);
-            playSound(SoundEvents.PHANTOM_BITE, 1.3F, 1.35F);
-            server.sendParticles(ParticleTypes.LAVA, target.getX(), target.getY() + 1.1, target.getZ(), 5, 0.3, 0.3, 0.3, 0.08);
-            // Bounce up briefly after biting so it feels like a real swooping bat!
-            setDeltaMovement(getDeltaMovement().x * -0.5, 0.42, getDeltaMovement().z * -0.5);
-        }
+    /** Wind-up before the dive (0.8 s): long enough to see the ring and roll or step out of it. */
+    public static final int DIVE_WINDUP_TICKS = 16;
+    private static final int DIVE_MAX_TICKS = 14;
+    /** Radius of the marked ring; only players inside it at the strike are bitten. */
+    public static final double BITE_RADIUS = 1.5;
 
-        if (zoneCooldown > 0) {
-            zoneCooldown--;
-        } else if (zoneWindup <= 0 && distanceToSqr(target) <= 18.0 * 18.0) {
-            zoneCooldown = 110 + random.nextInt(30);
-            zoneWindup = 26; // Clean 1.30s RPG telegraph!
-            pendingZonePos = target.position();
-            // Tight 1.85-radius fire-dive zone (hitbox 1.70 strictly inside visual!) so back fights stay crystal clear!
-            broadcastVfx(server, SpellVfxKind.DRAGON_BELLY_NOVA, pendingZonePos, getYRot(),
-                    1.30F, 1.85F, 1.85F, 0.0F, 0.0F, 2.4F, 0xFF5500, 0xFFE066);
-            playSound(SoundEvents.BAT_AMBIENT, 1.6F, 0.72F);
+    /** At most this many bat dives are marked on one raider at the same time. */
+    public static final int MAX_DIVES_PER_TARGET = 2;
+
+    private int windup;
+    private int diving;
+    private Vec3 diveMark = Vec3.ZERO;
+    private UUID diveTargetId;
+
+    private int divesAimedAt(ServerLevel server, ServerPlayer target) {
+        return server.getEntitiesOfClass(CinderBatEntity.class, target.getBoundingBox().inflate(16.0, 10.0, 16.0),
+                bat -> bat != this && bat.isAlive() && (bat.windup > 0 || bat.diving > 0)
+                        && target.getUUID().equals(bat.diveTargetId)).size();
+    }
+
+    private void flyToward(Vec3 desired, double speed) {
+        Vec3 delta = desired.subtract(position());
+        double len = delta.length();
+        if (len > 0.15) {
+            setDeltaMovement(getDeltaMovement().lerp(delta.scale(speed / len), 0.24));
         }
     }
 
-    private void resolveFireDiveZone(ServerLevel server) {
-        playSound(SoundEvents.BLAZE_SHOOT, 1.4F, 0.92F);
-        server.sendParticles(ParticleTypes.FLAME, pendingZonePos.x, pendingZonePos.y + 0.5, pendingZonePos.z, 14, 0.9, 0.4, 0.9, 0.08);
+    private void drawMark(ServerLevel server) {
+        for (int i = 0; i < 8; i++) {
+            double a = i * (Math.PI / 4.0) + windup * 0.2;
+            server.sendParticles(ParticleTypes.FLAME, diveMark.x + Math.cos(a) * BITE_RADIUS, diveMark.y + 0.12,
+                    diveMark.z + Math.sin(a) * BITE_RADIUS, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    private void strikeMark(ServerLevel server) {
+        diving = 0;
+        diveTargetId = null;
+        biteCooldown = 36 + random.nextInt(16);
         for (ServerPlayer sp : server.players()) {
             if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
-            if (Math.hypot(sp.getX() - pendingZonePos.x, sp.getZ() - pendingZonePos.z) <= 1.70
-                    && Math.abs(sp.getY() - pendingZonePos.y) <= 2.4) {
-                sp.hurt(server.damageSources().mobAttack(this), biteDamage * 1.25F);
-                sp.igniteForSeconds(3.5F);
+            double dx = sp.getX() - diveMark.x;
+            double dz = sp.getZ() - diveMark.z;
+            if (dx * dx + dz * dz <= BITE_RADIUS * BITE_RADIUS && Math.abs(sp.getY() - diveMark.y) <= 2.0) {
+                sp.hurt(server.damageSources().mobAttack(this), biteDamage);
+                sp.igniteForSeconds(1.5F);
             }
         }
+        playSound(SoundEvents.PHANTOM_BITE, 1.3F, 1.35F);
+        server.sendParticles(ParticleTypes.LAVA, diveMark.x, diveMark.y + 0.4, diveMark.z, 4, 0.4, 0.1, 0.4, 0.05);
+        // Bounce back up after the strike like a real swooping bat.
+        setDeltaMovement(getDeltaMovement().x * -0.5, 0.42, getDeltaMovement().z * -0.5);
     }
 
     private ServerPlayer findNearestFighter(ServerLevel server) {
@@ -190,8 +210,11 @@ public class CinderBatEntity extends Bat {
             if (!sp.isAlive() || sp.isSpectator() || sp.isCreative()) continue;
             double d2 = sp.distanceToSqr(this);
             if (d2 > 54.0 * 54.0) continue;
-            // Slightly prefer elevated riders standing on the dragon's spine/wings!
-            double score = d2 - (sp.getY() > getY() - 6.0 ? 25.0 : 0.0);
+            // Spread the swarm: a player other bats are already circling counts as farther away, so a pack of bats
+            // splits over the raid instead of stacking on one rider.
+            int crowding = server.getEntitiesOfClass(CinderBatEntity.class, sp.getBoundingBox().inflate(4.0),
+                    bat -> bat != this && bat.isAlive()).size();
+            double score = d2 + crowding * 140.0;
             if (score < bestScore) {
                 bestScore = score;
                 best = sp;
@@ -200,23 +223,19 @@ public class CinderBatEntity extends Bat {
         return best;
     }
 
-    private void broadcastVfx(ServerLevel server, SpellVfxKind kind, Vec3 pos, float yaw,
-                              float windupSec, float durationSec, float radius, float length,
-                              float width, float height, int primary, int secondary) {
-        SpellVfxPayload payload = new SpellVfxPayload(
-                nextVfxId++, getId(), kind, pos.x, pos.y, pos.z, yaw,
-                primary, secondary, windupSec, durationSec,
-                radius, length, width, height, 360.0F, 0.0F, (byte) 1, (byte) 0);
-        for (ServerPlayer sp : server.players()) {
-            if (sp.distanceToSqr(pos) <= 96.0 * 96.0) {
-                ServerPlayNetworking.send(sp, payload);
-            }
-        }
+    /** Bats never shove riders around on the dragon's back; they only bite. */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {
     }
 
     @Override
     public boolean isAlliedTo(Entity entity) {
-        return entity instanceof LdMob || entity instanceof CinderBatEntity
+        return entity instanceof LdMob || entity instanceof CinderBatEntity || entity instanceof AshenGuardianEntity
                 || entity instanceof EmberPyromancerEntity || entity instanceof DragonArmorNodeEntity
                 || entity instanceof WorldBreakerShrineEntity || super.isAlliedTo(entity);
     }

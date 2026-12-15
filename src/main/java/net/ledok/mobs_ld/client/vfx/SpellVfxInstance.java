@@ -1203,7 +1203,8 @@ final class SpellVfxInstance {
                     }
                 }
             }
-            case DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE, DRAGON_TAIL_CYCLONE, DRAGON_BACK_SPIKES -> {
+            case DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE, DRAGON_TAIL_CYCLONE, DRAGON_BACK_SPIKES,
+                 DRAGON_MAGMA_POUR -> {
                 double inner = width > 0.05F && width < radius ? width : 0.0;
                 if (inWindup && (ageTicks % 3) == 0) {
                     double theta = rand.nextDouble() * Math.PI * 2.0;

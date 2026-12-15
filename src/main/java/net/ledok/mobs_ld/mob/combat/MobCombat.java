@@ -507,6 +507,17 @@ public final class MobCombat {
         return false;
     }
 
+    /** Whether any {@code hit} event in {@code ability} targets every fighting player directly ({@code each_fighter}). */
+    private static boolean hasEachFighterHit(MobBehaviour.Ability ability) {
+        for (AbilityEvent event : ability.events()) {
+            if (event instanceof HitEvent hit
+                    && hit.origin() == net.ledok.mobs_ld.mob.behaviour.event.Origin.EACH_FIGHTER) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Works out, once per behaviour and phase, which of the phase's abilities have {@code lead} hits or {@code when.behind}. */
     private void scanPhase(MobBehaviour behaviour) {
         if (behaviour == scannedBehaviour && phase == scannedPhase) {
@@ -687,6 +698,11 @@ public final class MobCombat {
         return mob.level().getGameTime() >= globalReadyAt;
     }
 
+    /** True when the given {@code cooldown_group} is currently off cooldown. */
+    public boolean isGroupReady(String group) {
+        return mob.level() != null && mob.level().getGameTime() >= groupReadyAt.getOrDefault(group, 0L);
+    }
+
     /** Pushes the next ability start back by at least {@code ticks} so spotlight raid events stay readable. */
     public void delayGlobalCooldown(int ticks) {
         if (ticks > 0 && mob.level() != null) {
@@ -848,6 +864,9 @@ public final class MobCombat {
         }
         boolean spineDowned = mob instanceof LdMob ld && ld.isSpineDowned();
         boolean holdGroundForBackRiders = mob instanceof LdMob ld && ld.isUprightBackWalkable();
+        var worldBreakerEncounter = mob instanceof LdMob ld ? ld.worldBreakerEncounter() : null;
+        boolean overheadAllowed = worldBreakerEncounter == null
+                || worldBreakerEncounter.canStartDragonOverhead((ServerLevel) mob.level());
         long now = mob.level().getGameTime();
         if (now < globalReadyAt) {
             return false;
@@ -865,6 +884,10 @@ public final class MobCombat {
             }
             // Keep the dragon planted (full ground melee/breath/beam/ultimate suite!) while players ride his standing back or descend his tail!
             if (holdGroundForBackRiders && ability.events().stream().anyMatch(HoverEvent.class::isInstance)) {
+                continue;
+            }
+            // Enforce the strict per-player >= 5.5s overhead cooldown across boss each_fighter drops and encounter/add hazards.
+            if (!overheadAllowed && hasEachFighterHit(ability)) {
                 continue;
             }
             if ((active != null && !active.allows(name)) || !ability.allowsTags(mob.getTags())

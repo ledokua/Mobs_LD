@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.ledok.mobs_ld.client.mob.HitTrackBaker;
 import net.ledok.mobs_ld.mob.LdMob;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.BatRenderer;
 import net.minecraft.client.renderer.entity.BoggedRenderer;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.HuskRenderer;
@@ -22,8 +21,12 @@ import net.minecraft.world.entity.EntityType;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.ledok.mobs_ld.client.mob.BossPartRenderer;
+import net.ledok.mobs_ld.client.mob.CinderBatRenderer;
+import net.ledok.mobs_ld.client.mob.EmberPyromancerRenderer;
+import net.ledok.mobs_ld.client.mob.AshenGuardianRenderer;
 import net.ledok.mobs_ld.client.mob.DragonArmorNodeRenderer;
 import net.ledok.mobs_ld.client.mob.WorldBreakerShrineRenderer;
 import net.ledok.mobs_ld.client.mob.LdMobClientHooks;
@@ -38,6 +41,8 @@ import net.ledok.mobs_ld.client.vfx.SpellVfxRenderer;
 import net.ledok.mobs_ld.mob.MobClientHooks;
 import net.ledok.mobs_ld.mob.MobDeclaration;
 import net.ledok.mobs_ld.mob.MobDeclarations;
+import net.ledok.mobs_ld.network.RaidHudAlertPayload;
+import net.ledok.mobs_ld.network.RaidHudStatePayload;
 import net.ledok.mobs_ld.network.SpellVfxCancelPayload;
 import net.ledok.mobs_ld.network.SpellVfxPayload;
 import net.ledok.mobs_ld.registry.ModEntities;
@@ -69,8 +74,9 @@ public class MobsLdModClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BOSS_PART, BossPartRenderer::new);
         EntityRendererRegistry.register(ModEntities.DRAGON_ARMOR_NODE, DragonArmorNodeRenderer::new);
         EntityRendererRegistry.register(ModEntities.WORLD_BREAKER_SHRINE, WorldBreakerShrineRenderer::new);
-        EntityRendererRegistry.register(ModEntities.CINDER_BAT, BatRenderer::new);
-        EntityRendererRegistry.register(ModEntities.EMBER_PYROMANCER, SkeletonRenderer::new);
+        EntityRendererRegistry.register(ModEntities.CINDER_BAT, CinderBatRenderer::new);
+        EntityRendererRegistry.register(ModEntities.EMBER_PYROMANCER, EmberPyromancerRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ASHEN_GUARDIAN, AshenGuardianRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_SKELETON, SkeletonRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_BOGGED, BoggedRenderer::new);
         EntityRendererRegistry.register(ModEntities.DUNGEON_ZOMBIE, ZombieRenderer::new);
@@ -96,6 +102,11 @@ public class MobsLdModClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> SpellVfxManager.spawn(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpellVfxCancelPayload.TYPE,
                 (payload, context) -> context.client().execute(() -> SpellVfxManager.cancel(payload.id())));
+        ClientPlayNetworking.registerGlobalReceiver(RaidHudStatePayload.TYPE,
+                (payload, context) -> context.client().execute(() -> RaidHudOverlay.onState(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(RaidHudAlertPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> RaidHudOverlay.onAlert(payload)));
+        HudRenderCallback.EVENT.register(RaidHudOverlay::render);
         WorldRenderEvents.AFTER_ENTITIES.register(KrampusBlockVfxRenderer::renderAllBlocks);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(SpellVfxRenderer::render);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(WorldBreakerAtmosphere::render);
@@ -104,12 +115,14 @@ public class MobsLdModClient implements ClientModInitializer {
             ScreenShake.tick();
             SpellVfxManager.tick(client);
             WorldBreakerAtmosphere.tick(client);
+            RaidHudOverlay.tick(client);
         });
         // A shake, storm fog, or spell mid-decay must not carry across a disconnect into the next world.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ScreenShake.reset();
             SpellVfxManager.reset();
             WorldBreakerAtmosphere.reset();
+            RaidHudOverlay.reset();
         });
     }
 }

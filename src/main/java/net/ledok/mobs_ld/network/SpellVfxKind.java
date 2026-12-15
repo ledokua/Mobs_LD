@@ -133,7 +133,12 @@ public enum SpellVfxKind implements StringRepresentable {
     /** Molten World-Breaker: 360-degree serrated elementium tail-spin cyclone ring with safe inner pocket. */
     DRAGON_TAIL_CYCLONE("dragon_tail_cyclone"),
     /** Molten World-Breaker: 3D jagged obsidian-magma dorsal spikes erupting straight out of his back scales. */
-    DRAGON_BACK_SPIKES("dragon_back_spikes");
+    DRAGON_BACK_SPIKES("dragon_back_spikes"),
+    /**
+     * Molten World-Breaker: head lowered under his body, a stream of magma poured from his live mouth onto the
+     * circle under one leg (drawn first, with its countdown, then a strand, then the pour).
+     */
+    DRAGON_MAGMA_POUR("dragon_magma_pour");
 
     public static final Codec<SpellVfxKind> CODEC = StringRepresentable.fromEnum(SpellVfxKind::values);
     private static final SpellVfxKind[] VALUES = values();
@@ -171,7 +176,7 @@ public enum SpellVfxKind implements StringRepresentable {
                  DRAGON_WING_CRUSH, DRAGON_BELLY_NOVA, DRAGON_CINDER_BARRAGE,
                  DRAGON_STORM_SIGIL, DRAGON_HEART_NOVA, DRAGON_SEISMIC_RIPPLE,
                  DRAGON_CROSS_FISSURE, DRAGON_OBSIDIAN_BLADE, DRAGON_TAIL_CYCLONE,
-                 DRAGON_BACK_SPIKES -> true;
+                 DRAGON_BACK_SPIKES, DRAGON_MAGMA_POUR -> true;
             default -> false;
         };
     }

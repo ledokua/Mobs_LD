@@ -8,6 +8,7 @@ import net.ledok.mobs_ld.mob.BossPartEntity;
 import net.ledok.mobs_ld.mob.CinderBatEntity;
 import net.ledok.mobs_ld.mob.DragonArmorNodeEntity;
 import net.ledok.mobs_ld.mob.EmberPyromancerEntity;
+import net.ledok.mobs_ld.mob.AshenGuardianEntity;
 import net.ledok.mobs_ld.mob.WorldBreakerShrineEntity;
 import net.ledok.mobs_ld.mob.DungeonBogged;
 import net.ledok.mobs_ld.mob.DungeonCreeper;
@@ -94,6 +95,18 @@ public final class ModEntities {
                     .build()
     );
 
+    public static final EntityType<AshenGuardianEntity> ASHEN_GUARDIAN = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "ashen_guardian"),
+            EntityType.Builder.of(AshenGuardianEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F)
+                    .eyeHeight(1.74F)
+                    .clientTrackingRange(64)
+                    .noSave()
+                    .fireImmune()
+                    .build()
+    );
+
     public static final EntityType<DungeonSkeleton> DUNGEON_SKELETON =
             registerDungeonMob("dungeon_skeleton", DungeonSkeleton::new, 0.6F, 1.99F, 1.74F);
     public static final EntityType<DungeonBogged> DUNGEON_BOGGED =
@@ -115,6 +128,7 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(WORLD_BREAKER_SHRINE, WorldBreakerShrineEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(CINDER_BAT, CinderBatEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(EMBER_PYROMANCER, EmberPyromancerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ASHEN_GUARDIAN, AshenGuardianEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_SKELETON, DungeonSkeleton.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_BOGGED, DungeonBogged.createAttributes());
         FabricDefaultAttributeRegistry.register(DUNGEON_ZOMBIE, DungeonZombie.createAttributes());

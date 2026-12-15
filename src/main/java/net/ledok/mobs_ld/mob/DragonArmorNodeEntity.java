@@ -424,8 +424,8 @@ public class DragonArmorNodeEntity extends Mob {
                         server.sendParticles(ParticleTypes.END_ROD, eventAnchor.x, eventAnchor.y + 1.2, eventAnchor.z, 36, 2.4, 1.4, 2.4, 0.12);
                         playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.35F);
                         for (ServerPlayer sp : soakers) {
-                            sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 0, false, true));
-                            sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 0, false, true));
+                            sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 0, false, false, true));
+                            sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 0, false, false, true));
                         }
                         // Backlash damages this FR Clamp / Wound by 15% of its Max HP!
                         this.hurt(server.damageSources().magic(), getMaxHealth() * 0.15F);
@@ -491,7 +491,7 @@ public class DragonArmorNodeEntity extends Mob {
                     server.sendParticles(ParticleTypes.END_ROD, eventAnchor.x, eventAnchor.y + 1.4, eventAnchor.z, 34, 1.8, 2.4, 1.8, 0.12);
                     playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.45F);
                     for (ServerPlayer sp : onBack) {
-                        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 1, false, true));
+                        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 1, false, false, true));
                     }
                     this.hurt(server.damageSources().magic(), getMaxHealth() * 0.14F);
                 } else {
@@ -538,11 +538,13 @@ public class DragonArmorNodeEntity extends Mob {
             if (horiz >= innerR && horiz <= outerR && Math.abs(player.getY() - center.y) <= 4.2) {
                 player.hurt(server.damageSources().mobAttack(parent), amount);
                 if (ignite) {
-                    player.igniteForSeconds(4.0F);
+                    player.igniteForSeconds(2.0F);
                 }
-                double inv = horiz > 0.1 ? 1.0 / horiz : 1.0;
-                player.setDeltaMovement((dx * inv) * knockback, lift, (dz * inv) * knockback);
-                player.hurtMarked = true;
+                if (!standsOnDragon(player)) {
+                    double inv = horiz > 0.1 ? 1.0 / horiz : 1.0;
+                    player.setDeltaMovement((dx * inv) * knockback, lift, (dz * inv) * knockback);
+                    player.hurtMarked = true;
+                }
             }
         }
     }
@@ -563,16 +565,29 @@ public class DragonArmorNodeEntity extends Mob {
             if (horiz <= radius && dy <= 4.2) {
                 player.hurt(server.damageSources().mobAttack(parent), amount);
                 if (ignite) {
-                    player.igniteForSeconds(4.0F);
+                    player.igniteForSeconds(2.0F);
                 }
-                double inv = horiz > 0.1 ? 1.0 / horiz : 1.0;
-                player.setDeltaMovement(
-                        (horiz > 0.1 ? dx * inv : 1.0) * knockback,
-                        lift,
-                        (horiz > 0.1 ? dz * inv : 0.0) * knockback);
-                player.hurtMarked = true;
+                if (!standsOnDragon(player)) {
+                    double inv = horiz > 0.1 ? 1.0 / horiz : 1.0;
+                    player.setDeltaMovement(
+                            (horiz > 0.1 ? dx * inv : 1.0) * knockback,
+                            lift,
+                            (horiz > 0.1 ? dz * inv : 0.0) * knockback);
+                    player.hurtMarked = true;
+                }
             }
         }
+    }
+
+    /**
+     * A rider on the dragon's back, neck, wings or tail is hurt by a node blast but never shoved: the fight never
+     * throws anyone off the dragon (they climb down by themselves).
+     */
+    private boolean standsOnDragon(ServerPlayer player) {
+        if (parent == null || player.getY() < parent.getY() + 0.9) {
+            return false;
+        }
+        return !Double.isNaN(ColossusSurfacePhysics.sampleWorldSurfaceY(parent, player.getX(), player.getZ(), true));
     }
 
     private List<ServerPlayer> nearbyFighters(ServerLevel server, double radius) {
@@ -610,7 +625,10 @@ public class DragonArmorNodeEntity extends Mob {
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            amount = Math.min(amount, WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
+            // Same cap as the boss himself: it grows with his max HP, like this node's own HP does.
+            amount = Math.min(amount, parent != null
+                    ? WorldBreakerEncounter.maxPlayerHit(parent.getMaxHealth())
+                    : WorldBreakerEncounter.MAX_PLAYER_HIT_DAMAGE);
         }
         super.actuallyHurt(source, amount);
     }
