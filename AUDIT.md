@@ -129,55 +129,55 @@ None found.
 ## Low
 
 **Dragon and hosts**
-- **L1. Heal on kill can fire on a dragon that was just dealt its lethal hit.** `MobCombat.java:1889`,
+- **L1. [fixed in 1.8.4] Heal on kill can fire on a dragon that was just dealt its lethal hit.** `MobCombat.java:1889`,
   `DragonAdapter.java:204`. The hand-off is only checked at the next `aiStep`, so a same-tick player death heals 5%
   (50,000 HP) and broadcasts "healed". Vanilla resets health to 1 or 0 next tick; the harm is a misleading message.
   **Fix:** an adapter hook that blocks heals in the DYING phase or when the hand-off predicate passes now. *Confirmed.*
-- **L2. Phase `damage_taken` ×0, `shieldedByAdds` and summon wards still apply after the hand-off.**
+- **L2. [fixed in 1.8.4] Phase `damage_taken` ×0, `shieldedByAdds` and summon wards still apply after the hand-off.**
   `MobCombat.java:1201-1266`. Not used by the live file, but a future file could refuse Stellarity's final hit,
   contradicting the docs. **Fix:** return early when `handedOff`. *Potential (latent).*
-- **L3. False "strayed" WARN and pin ticket at every server stop.** `DragonAdapter.java:119-124`. During
+- **L3. [fixed in 1.8.4] False "strayed" WARN and pin ticket at every server stop.** `DragonAdapter.java:119-124`. During
   `removeTicketsOnClosing` the unload looks like a stray. Harmless but misleading in logs. **Fix:** skip while the
   server is stopping. *Confirmed.*
-- **L4. Telegraphs fading at the hand-off stay on the ground during the dragon's death sequence.**
+- **L4. [fixed in 1.8.4] Telegraphs fading at the hand-off stay on the ground during the dragon's death sequence.**
   `MobCombat.java:309-312`: `tick()` returns before `tickFading`. **Fix:** flush `fading` in `setHandedOff(true)`.
   *Confirmed.*
-- **L5. Warden chase fallback can run three failed path searches every 5 ticks against an unreachable target.**
+- **L5. [fixed in 1.8.4] Warden chase fallback can run three failed path searches every 5 ticks against an unreachable target.**
   `mob/host/warden/WardenAdapter.java:279-299`. **Fix:** back off after a failure. *Potential (performance).*
 
 **Combat runtime**
-- **L6. Homing shots outlive their fight.**
+- **L6. [fixed in 1.8.4] Homing shots outlive their fight.**
   - Queued shots (`HomingShots.java:105-110`) keep firing after a stagger, phase change or reset.
   - `intercept` (`:265-283`) can still land a hit or cloud on the tick the owner dies.
   - **Fix:** drop the owner's pending shots on cancel or reset, and end the shot when the owner is dead. *Confirmed.*
-- **L7. Removing a boss doesn't discard its summons.** `MobCombat.java:1467-1470`: `onRemoved` doesn't call
+- **L7. [fixed in 1.8.4] Removing a boss doesn't discard its summons.** `MobCombat.java:1467-1470`: `onRemoved` doesn't call
   `discardSummons()`. Bound adds wait up to 100 ticks for `SummonBond`; unbound adds stay. **Fix:** defer
   `discardSummons()` from `onRemoved`. *Confirmed.*
-- **L8. Gorefist's Rot Warts can be farmed for XP and loot, and outlive him.**
+- **L8. [fixed in 1.8.4] Gorefist's Rot Warts can be farmed for XP and loot, and outlive him.**
   - `data/mobs_ld/mob_behaviour/gorefist.json:223-254`: the summons leave `loot`/`xp`/`bound` at their defaults
     (true/true/false). Every other boss sets `false/false/true`.
   - Combined with L7 and `aliveSummons()` dropping unloaded UUIDs (`MobCombat.java:1641-1649`), warts can escape and
     stall farms.
   - **Fix:** data change only, but Gorefist is frozen, so it needs LeDok's OK. Consider defaulting `bound`/`loot`/`xp`
     to the safe values. *Confirmed.*
-- **L9. A summon saved during its launch arc floats forever.** `mob/LdMob.java:180-187`, `:228`. `NoGravity` is saved
+- **L9. [fixed in 1.8.4] A summon saved during its launch arc floats forever.** `mob/LdMob.java:180-187`, `:228`. `NoGravity` is saved
   but the arc isn't, so `finishLaunchArc` never runs. **Fix:** restore gravity on load. *Confirmed.*
-- **L10. A boss destroyed mid-grab drops held players without fall protection.** `AbilityRun.java:215-223`
+- **L10. [fixed in 1.8.4] A boss destroyed mid-grab drops held players without fall protection.** `AbilityRun.java:215-223`
   (`abandon` skips `instance.cancel()`), `GrabEvent.java:245-257`. **Fix:** release victims on the destroy path.
   *Confirmed.*
-- **L11. `hits_to_break` counts any positive damage as one full hit.** `MobCombat.java:1263-1283`: fire, poison,
+- **L11. [fixed in 1.8.4] `hits_to_break` counts any positive damage as one full hit.** `MobCombat.java:1263-1283`: fire, poison,
   thorns and sweep each break one "hit" (the Krampus presents). **Fix:** count only direct player or projectile hits,
   if that is the intent. *Confirmed in code; intent unknown.*
-- **L12. Aggro-range checks scan the whole damage ledger even when unnecessary.** `MobCombat.java:773-781`. With the
+- **L12. [fixed in 1.8.4] Aggro-range checks scan the whole damage ledger even when unnecessary.** `MobCombat.java:773-781`. With the
   1M-HP dragon and dozens of players the ledger reaches about 1-2k entries, scanned from candidate selection, threat
   goals and homing re-targets: about 10^5 comparisons per tick. **Fix:** evaluate `damagedBy` only when the arena or
   engaged rule doesn't already decide. *Confirmed; cost estimated.*
-- **L13. A boss reloaded mid-fight inside an Arenas run is reset.** `MobCombat.java:583-589` (`settleLoadedFight`
+- **L13. [fixed in 1.8.4] A boss reloaded mid-fight inside an Arenas run is reset.** `MobCombat.java:583-589` (`settleLoadedFight`
   ignores `inArenasRun`): full heal, adds discarded. **Fix:** skip in runs, or confirm Arenas aborts runs on restart.
   *Potential (design).*
 
 **Format and data**
-- **L14. Many numeric fields have no range.**
+- **L14. [fixed in 1.8.4] Many numeric fields have no range.**
   - Where: `duration`, `weight`, `global_cooldown`, stagger, `leash`, `reset_after`, enrage, movement and chase speeds,
     shape sizes, `Rays.count`, effect `duration`/`amplifier`, effect `radius` (`MobBehaviour.java`, `ChaseEvent.java`,
     `Shape.java`, `HitSpec.java:281-282`, `EffectEvent.java:42`).
@@ -185,26 +185,26 @@ None found.
     (`MobCombat.java:851-853`). A huge radius builds millions of points. An effect duration rounding to -1 tick becomes
     infinite.
   - **Fix:** `doubleRange` / `intRange` like the newer fields. *Confirmed in codecs.*
-- **L15. An empty bone track in a hit-tracks file crashes the entity tick** (`HitTracks.java:41-47`,
+- **L15. [fixed in 1.8.4] An empty bone track in a hit-tracks file crashes the entity tick** (`HitTracks.java:41-47`,
   `track[0]` with 0 samples). Needs a malformed baked file. **Fix:** skip empty tracks at load. *Confirmed.*
-- **L16. A homing `orb` without `trail` is invisible damage** (`HomingEvent.java:62`). **Fix:** require `trail` for
+- **L16. [fixed in 1.8.4] A homing `orb` without `trail` is invisible damage** (`HomingEvent.java:62`). **Fix:** require `trail` for
   orbs. *Confirmed.*
-- **L17. An unknown summon id logs a warning on every cast** (`SummonEvent.java:620-626`). **Fix:** warn once per id.
+- **L17. [fixed in 1.8.4] An unknown summon id logs a warning on every cast** (`SummonEvent.java:620-626`). **Fix:** warn once per id.
   *Confirmed.*
-- **L18. The Wither file declares 1711 max HP, above vanilla's 1024 cap** (`wither.json`; the code already warns at
+- **L18. [checked 2026-12-20: AttributeFix 21.1.3 is loaded] The Wither file declares 1711 max HP, above vanilla's 1024 cap** (`wither.json`; the code already warns at
   `MobBehaviours.java:316`). It needs AttributeFix on the server. **Check:** confirm AttributeFix on live and TEST.
   *Potential.*
 
 **Damage, config, effects**
-- **L19. "Never lethal" Amethyst Splinters can kill.** `effect/AmethystSplintersEffect.java`: clamped to
+- **L19. [open: waiting for LeDok] "Never lethal" Amethyst Splinters can kill.** `effect/AmethystSplintersEffect.java`: clamped to
   `min(1, health-1)` before `hurt`, then multiplied by damage_dealt and the Arenas tier, because the type isn't in
   `loot_stage:unscaled`. Gorefist only. **Fix:** add the type to `loot_stage:unscaled`. *Potential.*
-- **L20. `ThreatConfig` loads lazily on first use, possibly on a worldgen thread** (`MobThreatMixin` `<init>`), and can
+- **L20. [fixed in 1.8.4] `ThreatConfig` loads lazily on first use, possibly on a worldgen thread** (`MobThreatMixin` `<init>`), and can
   race two loads. **Fix:** call `ThreatConfig.get()` in `onInitialize` like `DamageConfig`. *Potential.*
-- **L21. A `no_attacker` profile rule without `damage_type` resizes all environmental damage near that mob type**
+- **L21. [fixed in 1.8.4] A `no_attacker` profile rule without `damage_type` resizes all environmental damage near that mob type**
   (fall, lava, drowning), with a scan up to 128 blocks per hit (`AttackShaping.shape`). **Fix:** require
   `damage_type` with `no_attacker`. *Confirmed (authoring risk).*
-- **L22. Small server costs.**
+- **L22. [fixed in 1.8.4] Small server costs.**
   - Each new beneficial effect scans a 64³ box for threat mobs (`ThreatEvents.creditFightingMobs`); group buffs
     multiply it.
   - `Shape.Rays.contains` allocates per call (`Shape.java:224-247`).
@@ -213,10 +213,10 @@ None found.
   - *Confirmed.*
 
 **Client and network**
-- **L23. A NaN or Infinity in an animation `shake` instruction breaks the camera or shakes the whole level.**
+- **L23. [fixed in 1.8.4] A NaN or Infinity in an animation `shake` instruction breaks the camera or shakes the whole level.**
   `client/mob/LdMobClientHooks.java:142` passes values unchecked to `ScreenShake`. Needs a bad asset, not a packet.
   **Fix:** `isFinite` guards and a radius clamp. *Confirmed.*
-- **L24. Smaller client and network issues.**
+- **L24. [fixed in 1.8.4] Smaller client and network issues.**
   - **Per-tick sync to distant players:** each telegraph fill entity re-syncs entity data every tick
     (`AttackZoneDisplay.java:49-50`) to players within a 64-chunk tracking range (`ModEntities.java:28`). Clients only
     render within about 32 blocks. Fix: sync the start tick once and use a range of about 8 chunks.

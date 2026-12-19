@@ -187,8 +187,8 @@ public final class DamageAudit {
             list.add(row.getValue().toJson(row.getKey()));
         }
         root.add("groups", list);
-        Path file = server.getServerDirectory().resolve("mobs_ld").resolve("damage_audit")
-                .resolve(LocalDateTime.now().format(STAMP) + ".json");
+        Path file = unique(server.getServerDirectory().resolve("mobs_ld").resolve("damage_audit"),
+                LocalDateTime.now().format(STAMP));
         Files.createDirectories(file.getParent());
         Files.writeString(file, GSON.toJson(root));
         return file;
@@ -223,8 +223,8 @@ public final class DamageAudit {
         JsonArray list = new JsonArray();
         missing.forEach(list::add);
         root.add("missing_damage_dealt", list);
-        Path file = server.getServerDirectory().resolve("mobs_ld").resolve("damage_audit")
-                .resolve("attributes_" + LocalDateTime.now().format(STAMP) + ".json");
+        Path file = unique(server.getServerDirectory().resolve("mobs_ld").resolve("damage_audit"),
+                "attributes_" + LocalDateTime.now().format(STAMP));
         Files.createDirectories(file.getParent());
         Files.writeString(file, GSON.toJson(root));
         return new Missing(attribute.isPresent(), living, missing, file);
@@ -324,5 +324,14 @@ public final class DamageAudit {
         private static double round(double value) {
             return Math.round(value * 1000.0) / 1000.0;
         }
+    }
+
+    /** {@code name}.json in {@code dir}, or name_2.json, name_3.json, ... if a file of that second exists (L22). */
+    static Path unique(Path dir, String name) {
+        Path file = dir.resolve(name + ".json");
+        for (int n = 2; Files.exists(file); n++) {
+            file = dir.resolve(name + "_" + n + ".json");
+        }
+        return file;
     }
 }

@@ -128,7 +128,8 @@ public final class DragonAdapter implements HostAdapter {
             }
             State state = combat.hostState(State.class, State::new);
             Entity.RemovalReason reason = dragon.getRemovalReason();
-            if (reason == null && dragon.isAlive() && level.dimension() == Level.END && hosted(dragon) != null) {
+            if (reason == null && dragon.isAlive() && level.dimension() == Level.END && hosted(dragon) != null
+                    && level.getServer().isRunning()) { // a stopping server unloads every chunk: not a stray (L3)
                 // Not removed: it moved into a chunk that is not loaded (a /tp, a flight past every ticket) and the
                 // level stopped tracking it. Such an entity is neither ticked nor ever saved until something loads
                 // that chunk, so it would be lost at the next restart: keep it loaded where it is, and bring it home.
@@ -609,6 +610,18 @@ public final class DragonAdapter implements HostAdapter {
                 dragon.setItemSlot(slot, ItemStack.EMPTY);
             }
         }
+    }
+
+    /** Its death phase, or the hand-off would pass now (audit L1: a same-tick kill must not heal it back). */
+    @Override
+    public boolean standsDownNow(Mob mob) {
+        if (!(mob instanceof EnderDragon dragon) || !(CombatHost.of(dragon) instanceof MobCombat combat)
+                || combat.behaviour() == null) {
+            return false;
+        }
+        return dragon.isDeadOrDying()
+                || dragon.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.DYING
+                || options(combat).handOff().active(dragon.getTags(), dragon.getHealth());
     }
 
     /**

@@ -12,7 +12,16 @@ import net.minecraft.world.phys.Vec3;
 public final class ModNetworking {
     /** Maximum range (blocks) at which clients receive 3D spell VFX packets. */
     private static final double VFX_BROADCAST_RADIUS = 80.0;
-    private static final double VFX_BROADCAST_RADIUS_SQR = VFX_BROADCAST_RADIUS * VFX_BROADCAST_RADIUS;
+
+    /**
+     * The broadcast range squared: {@link #VFX_BROADCAST_RADIUS}, or less where the server's view distance is shorter.
+     * A player past the view distance does not track the caster, and a windup anchored on it would only cancel itself
+     * on that client (audit L24).
+     */
+    private static double rangeSqr(ServerLevel level) {
+        double range = Math.min(VFX_BROADCAST_RADIUS, level.getServer().getPlayerList().getViewDistance() * 16.0);
+        return range * range;
+    }
 
     private ModNetworking() {
     }
@@ -26,8 +35,9 @@ public final class ModNetworking {
 
     /** Sends a one-shot spell VFX spawn packet to nearby players whose client understands it. */
     public static void sendVfx(ServerLevel level, Vec3 origin, SpellVfxPayload payload) {
+        double rangeSqr = rangeSqr(level);
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(origin) <= VFX_BROADCAST_RADIUS_SQR
+            if (player.distanceToSqr(origin) <= rangeSqr
                     && ServerPlayNetworking.canSend(player, SpellVfxPayload.TYPE)) {
                 ServerPlayNetworking.send(player, payload);
             }
@@ -37,8 +47,9 @@ public final class ModNetworking {
     /** Tells nearby clients to abort a windup VFX whose ability was interrupted before impact. */
     public static void sendVfxCancel(ServerLevel level, Vec3 origin, int vfxId) {
         SpellVfxCancelPayload payload = new SpellVfxCancelPayload(vfxId);
+        double rangeSqr = rangeSqr(level);
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(origin) <= VFX_BROADCAST_RADIUS_SQR
+            if (player.distanceToSqr(origin) <= rangeSqr
                     && ServerPlayNetworking.canSend(player, SpellVfxCancelPayload.TYPE)) {
                 ServerPlayNetworking.send(player, payload);
             }

@@ -596,6 +596,9 @@ public final class MobCombat {
      * start their next fight fresh (they already load at phase 1, not engaged).
      */
     private void settleLoadedFight(MobBehaviour behaviour) {
+        if (inArenasRun(mob)) {
+            return; // Arenas_LD owns a run's fight, as it owns its wipes: the boss resumes as it was (audit L13)
+        }
         if (behaviour.boss().isPresent()) {
             reset();
         } else {
@@ -798,7 +801,7 @@ public final class MobCombat {
         if (candidate == null || mob.level() == null) {
             return false;
         }
-        return damageLedger.dealtBy(candidate.getUUID(), mob.level().getGameTime()) > 0.0;
+        return damageLedger.hitBy(candidate.getUUID(), mob.level().getGameTime());
     }
 
     /**
@@ -822,7 +825,10 @@ public final class MobCombat {
         boolean arenaRun = inArenasRun(mob);
         boolean engagedBossOrAdd = combat != null && combat.engaged()
                 && (combat.isBoss() || SummonBond.of(mob) != null);
-        boolean damagedBy = combat != null && candidate != null && combat.wasRecentlyDamagedBy(candidate);
+        // The damage ledger is only read when nothing cheaper decides already (audit L12: the dragon's ledger holds
+        // thousands of entries, asked by every target check).
+        boolean damagedBy = !arenaRun && !engagedBossOrAdd && follow < ENGAGED_AGGRO_RANGE && combat != null
+                && candidate != null && combat.wasRecentlyDamagedBy(candidate);
         return effectiveAggroRange(follow, arenaRun, engagedBossOrAdd, damagedBy);
     }
 
@@ -1283,6 +1289,9 @@ public final class MobCombat {
      * add-driven shields so breaking a pillar still cracks the boss.
      */
     public boolean refusesDamage(DamageSource source) {
+        if (handedOff || adapter().standsDownNow(mob)) {
+            return false; // its datapack's death sequence must be able to land its hits (audit L2)
+        }
         if (invulnerable()) {
             return true;
         }
@@ -1325,8 +1334,8 @@ public final class MobCombat {
      */
     public float adjustDamage(DamageSource source, float amount) {
         MobBehaviour behaviour = behaviour();
-        if (behaviour == null) {
-            return amount;
+        if (behaviour == null || handedOff || adapter().standsDownNow(mob)) {
+            return amount; // handed off: no phase rule, ward or exposure scales a hit any more (audit L2)
         }
         MobBehaviour.Phase active = activePhase(behaviour);
         // A minion_link backlash ignores the phase's damage_taken rules (breaking a pillar must crack a shield that
@@ -1342,7 +1351,11 @@ public final class MobCombat {
         multiplier *= summonWardMultiplier();
         float scaled = multiplier == 1.0 ? amount : (float) (amount * multiplier);
         if (scaled > 0.0F && behaviour.hitsToBreak().isPresent()) {
-            return fixedHitStep(mob.getMaxHealth(), behaviour.hitsToBreak().get());
+            // Only a player's own blow breaks a hit: fire, poison, thorns, sweep and spells do nothing (audit L11).
+            // A minion_link backlash and damage that bypasses invulnerability (/kill) still count as before.
+            boolean counts = MeleeSwing.isPlayerBlow(source, mob) || source.is(ModDamageTypes.MINION_LINK)
+                    || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+            return counts ? fixedHitStep(mob.getMaxHealth(), behaviour.hitsToBreak().get()) : 0.0F;
         }
         return scaled;
     }
@@ -1550,7 +1563,23 @@ public final class MobCombat {
     /** Entity destroyed (killed, discarded, despawned): nothing it spawned for the fight may linger. */
     public void onRemoved() {
         // Same deferred cleanup as an unload: whoever discarded the mob may still be iterating the level's entities.
+        // Its summons go too, on the same deferred pass (audit L7): unbound adds would stay forever, bound ones only
+        // went once their bond noticed, up to 5 s later. A mob that died already discarded them in die().
+        List<UUID> adds = List.copyOf(summons);
         onUnloaded();
+        if (!adds.isEmpty() && mob.level() instanceof ServerLevel level) {
+            MinecraftServer server = level.getServer();
+            server.tell(new TickTask(server.getTickCount(), () -> {
+                for (UUID id : adds) {
+                    Entity entity = level.getEntity(id);
+                    if (entity != null) {
+                        entity.discard();
+                    }
+                }
+            }));
+            summons.clear();
+            links.clear();
+        }
     }
 
     /**
@@ -1944,6 +1973,12 @@ public final class MobCombat {
                 current.cancel();
                 current = null;
             }
+            // The engine no longer ticks, so telegraphs fading out would stay on the ground through the death
+            // sequence: they go now (audit L4).
+            for (Fading fade : fading) {
+                fade.display.remove();
+            }
+            fading.clear();
             staggerUntil = -1;
             recoveryUntil = 0;
             host.mobs_ld$stopAction();
@@ -1971,8 +2006,8 @@ public final class MobCombat {
         MobBehaviour behaviour = behaviour();
         MobBehaviour.HealOnKill heal = behaviour == null ? null
                 : behaviour.boss().flatMap(MobBehaviour.Boss::healOnPlayerKill).orElse(null);
-        if (heal == null || heal.fraction() <= 0.0 || handedOff || invulnerable() || !mob.isAlive()
-                || mob.isDeadOrDying() || !(mob.level() instanceof ServerLevel level)) {
+        if (heal == null || heal.fraction() <= 0.0 || handedOff || adapter().standsDownNow(mob) || invulnerable()
+                || !mob.isAlive() || mob.isDeadOrDying() || !(mob.level() instanceof ServerLevel level)) {
             return false;
         }
         float before = mob.getHealth();

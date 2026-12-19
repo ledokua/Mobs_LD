@@ -137,6 +137,14 @@ public interface HostAdapter {
     // --- Hosts whose AI never reaches the mob tick (the Ender Dragon); all off by default ---
 
     /**
+     * Whether the host has left the fight right now, before the engine's next tick notices (the dragon dealt its
+     * lethal hit this tick, or already in its death phase): no heal on kill, no damage rule. False by default.
+     */
+    default boolean standsDownNow(Mob mob) {
+        return false;
+    }
+
+    /**
      * Whether this adapter's own mixin ticks the engine from the host's AI step, because that AI never reaches
      * {@code Mob.serverAiStep} where the engine normally ticks (the Ender Dragon flies by its phase manager inside its
      * own {@code aiStep}). The Ender Dragon is refused by {@link net.ledok.mobs_ld.mob.behaviour.MobBehaviours} unless

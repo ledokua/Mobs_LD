@@ -46,8 +46,8 @@ public final class HitTracks extends SimpleJsonResourceReloadListener implements
         Map<String, Clip> clips = loaded.get(mob);
         Clip baked = clips == null ? null : clips.get(clip);
         float[] track = baked == null ? null : baked.bones().get(bone);
-        if (track == null) {
-            return null;
+        if (track == null || track.length < 3) {
+            return null; // an empty (malformed) track counts as not baked (audit L15)
         }
         int samples = track.length / 3;
         double tick = Math.max(0.0, Math.min(seconds * 20.0, samples - 1));

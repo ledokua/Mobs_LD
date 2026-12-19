@@ -23,6 +23,7 @@
     "MobNavigationAccessor",
     "MobThreatMixin",
     "PlayerFallGraceMixin",
+    "PlayerAttackTargetMixin",
     "PlayerHitCapMixin",
     "ProjectileHomingMixin",
     "PlayerThreatAttributeMixin",

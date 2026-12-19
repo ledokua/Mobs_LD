@@ -227,7 +227,10 @@
           "forward": 0.75,
           "up": 2.6,
           "spread": 1.5,
-          "max_alive": 6
+          "max_alive": 6,
+          "loot": false,
+          "xp": false,
+          "bound": true
         }
       ]
     }
@@ -251,7 +254,10 @@
             "forward": 0.75,
             "up": 2.6,
             "spread": 1.5,
-            "max_alive": 6
+            "max_alive": 6,
+            "loot": false,
+            "xp": false,
+            "bound": true
           },
           {
             "type": "chain",

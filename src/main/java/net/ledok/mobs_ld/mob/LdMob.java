@@ -115,6 +115,8 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     private final MobCombat combat = new MobCombat(this);
     /** Server-only active parabolic throw flight (when summoned with {@code launch}). */
     private LaunchArc launchArc;
+    /** Save key: it was saved during a launch arc (its NoGravity came from the arc, not its body). */
+    private static final String IN_LAUNCH_ARC = "mobs_ld_in_launch_arc";
     /** Server-only brief touchdown grace ticks after aerial ability flight so winged ground bosses never take fall damage. */
     private int flightGraceTicks;
     /** Server-only articulated sub-hitboxes spawned for colossal bosses with {@code declaration.parts()}. */
@@ -793,6 +795,9 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        if (launchArc != null) {
+            compound.putBoolean(IN_LAUNCH_ARC, true); // the arc itself is not saved: see readAdditionalSaveData
+        }
         if (worldBreakerEncounter != null) {
             worldBreakerEncounter.save(compound);
         }
@@ -801,6 +806,10 @@ public class LdMob extends Monster implements GeoEntity, CombatHost {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        if (compound.getBoolean(IN_LAUNCH_ARC) && declaration.body() != MobDeclaration.Body.FLYING) {
+            // Saved mid-arc: the arc that would have given its gravity back is gone, so it would float forever (L9).
+            this.setNoGravity(false);
+        }
         if (worldBreakerEncounter != null) {
             worldBreakerEncounter.load(compound);
         }

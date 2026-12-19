@@ -115,6 +115,11 @@ public final class KrampusBlockVfxRenderer {
             if (dx * dx + dy * dy + dz * dz > maxDist * maxDist) {
                 continue;
             }
+            // Off screen: skip its blocks, probes and raycasts this frame (audit L24).
+            if (context.frustum() != null && !context.frustum().isVisible(new net.minecraft.world.phys.AABB(
+                    e.x - reach - 2.0, e.y - 8.0, e.z - reach - 2.0, e.x + reach + 2.0, e.y + 16.0, e.z + reach + 2.0))) {
+                continue;
+            }
             float age = e.ageSeconds(partialTick);
             if (!e.isCancelled() && (age > e.duration || (e.windupOnly && age >= e.windup))) {
                 continue;
@@ -694,22 +699,24 @@ public final class KrampusBlockVfxRenderer {
     /** Crisp 0.25-block voxel rasterized circle or hollow ring matching Minecraft's square-pixel grid. */
     private static void drawPixelRing(Matrix4f m, VertexConsumer out, float innerR, float outerR,
                                       float fillFrac, float y, int fillCol, int borderCol) {
-        int cells = Math.min(28, Math.max(2, (int) Math.ceil(outerR / PIXEL)));
+        // Bigger pixels for a bigger shape instead of cutting it off at 28 cells (audit L24).
+        float px = Math.max(PIXEL, outerR / 28.0F);
+        int cells = Math.max(2, (int) Math.ceil(outerR / px));
         float innerSq = innerR * innerR;
         float outerSq = outerR * outerR;
         float activeOuter = Mth.lerp(fillFrac, innerR, outerR);
         float activeSq = activeOuter * activeOuter;
-        float borderBandIn = (innerR + PIXEL) * (innerR + PIXEL);
-        float borderBandOut = Math.max(0.0F, outerR - PIXEL) * Math.max(0.0F, outerR - PIXEL);
+        float borderBandIn = (innerR + px) * (innerR + px);
+        float borderBandOut = Math.max(0.0F, outerR - px) * Math.max(0.0F, outerR - px);
 
         for (int gx = -cells; gx < cells; gx++) {
-            float x0 = gx * PIXEL;
-            float x1 = x0 + PIXEL;
-            float cx = x0 + PIXEL * 0.5F;
+            float x0 = gx * px;
+            float x1 = x0 + px;
+            float cx = x0 + px * 0.5F;
             for (int gz = -cells; gz < cells; gz++) {
-                float z0 = gz * PIXEL;
-                float z1 = z0 + PIXEL;
-                float cz = z0 + PIXEL * 0.5F;
+                float z0 = gz * px;
+                float z1 = z0 + px;
+                float cz = z0 + px * 0.5F;
                 float dSq = cx * cx + cz * cz;
                 if (dSq > outerSq || dSq < innerSq) {
                     continue;

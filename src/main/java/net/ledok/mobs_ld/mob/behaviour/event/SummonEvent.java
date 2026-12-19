@@ -612,9 +612,11 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
             return types;
         }
 
+        private static final java.util.Set<ResourceLocation> WARNED_UNKNOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
         private static Optional<EntityType<?>> resolve(ResourceLocation id) {
             Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
-            if (type.isEmpty()) {
+            if (type.isEmpty() && WARNED_UNKNOWN.add(id)) { // once per id, not on every cast (audit L17)
                 LOGGER.warn("Mob behaviour summons unknown entity {}", id);
             }
             return type;

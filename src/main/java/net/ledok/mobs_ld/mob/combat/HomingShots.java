@@ -272,6 +272,10 @@ public final class HomingShots {
             return false;
         }
         ServerLevel level = (ServerLevel) projectile.level();
+        if (shot.owner.isRemoved() || !shot.owner.isAlive()) {
+            end(shot); // its owner died this tick: no hit, no cloud (audit L6)
+            return true;
+        }
         if (result instanceof EntityHitResult hit) {
             if (hit.getEntity() instanceof LivingEntity victim && CombatTargets.isEnemy(shot.owner, victim)) {
                 impact(shot, level, victim, result.getLocation());
@@ -286,6 +290,13 @@ public final class HomingShots {
     public static void onLoad(Entity entity) {
         if (entity instanceof Projectile && entity.getTags().contains(TAG) && !BY_PROJECTILE.containsKey(entity)) {
             entity.discard();
+        }
+    }
+
+    /** {@code owner}'s shots not yet fired are dropped: the run that queued them was cancelled or reset (audit L6). */
+    public static void dropPending(Mob owner) {
+        if (!PENDING.isEmpty()) {
+            PENDING.removeIf(pending -> pending.owner == owner);
         }
     }
 

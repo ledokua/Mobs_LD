@@ -1,6 +1,35 @@
 # Changelog
 
 ## Unreleased
+- **Fixes (1.8.4, audit low findings):**
+  - Dragon: a player killed on the tick the dragon took its lethal hit no longer heals it and announces "healed"
+    (L1); once handed off, no phase `damage_taken`, add shield or ward can refuse or scale a hit (L2); a server stop
+    no longer logs a false "moved into an unloaded chunk" warning (L3); telegraphs fading at the hand-off are removed
+    instead of staying on the ground through the death sequence (L4).
+  - Warden: the chase fallback waits longer after each failed path search (up to 4 s) instead of three searches
+    every 5 ticks (L5).
+  - Homing shots: queued shots are dropped when their ability is cancelled (stagger, phase change, reset, hand-off),
+    and a shot whose owner died lands no hit and no cloud (L6).
+  - A boss that is removed (discarded, despawned) takes its summons with it (L7). A summon saved during its launch
+    arc gets its gravity back when loaded (L9). A boss destroyed mid-grab lets go of the players it held, with fall
+    protection (L10). A boss reloaded mid-fight inside an Arenas run is no longer reset: Arenas owns the run (L13).
+  - Gorefist's Rot Warts drop no loot or XP and are bound to him, like every other boss's adds (L8, LeDok's OK).
+  - `hits_to_break` (the Krampus presents): only a player's own blow breaks a hit, meaning a melee swing's target or
+    a player's projectile; fire, poison, thorns, sweep and spells do nothing (L11, LeDok's choice).
+  - Target checks read the damage ledger only when nothing cheaper decides, and stop at the first hit found (L12).
+  - Behaviour files: numbers now have ranges (ability `duration` 0-3600 s, `weight` 0-1,000,000, `global_cooldown`,
+    stagger, `leash`, `reset_after`, enrage, movement and chase numbers, shape sizes 0-256, `rays.count` 1-128, effect
+    `duration` 0-86400 s and `amplifier` 0-255, effect, cloud and trace radii); a value outside is refused at load
+    (L14). An empty hit-track bone counts as not baked (L15). A homing `orb` needs a `trail` (L16). An unknown summon
+    id is logged once, not on every cast (L17). Attack profiles: `no_attacker` needs a `damage_type` (L21).
+  - `mobs_ld_threat.json` loads at startup, not on the first mob built (L20). Beneficial effects only scan for mobs
+    to credit threat on when the patient hit or was hit within 30 s (L22). Rays hit tests allocate nothing; damage
+    audit files of the same second get `_2`, `_3`; a telegraph entity removes itself after 5 minutes (L22).
+  - Client: NaN, Infinity and huge radii in a `shake` instruction are ignored or clamped (L23). Telegraphs sync their
+    countdown once and count down on the client, and are tracked within 160 blocks instead of 1024 (L24). Spell VFX
+    are cleared on a dimension change; VFX packets go no further than the server's view distance; Snowman and Krampus
+    voxel telegraphs use bigger pixels for big shapes instead of being cut at about 6 blocks; Krampus block VFX off
+    screen are skipped (L24).
 - **Fix (1.8.3, audit M4): a hosted dragon no longer keeps 240 End chunks ticking while nobody is in the End.** 10 s
   after the last player leaves, its two chunk tickets shrink to one small one on its own chunk (25 chunks loaded,
   enough that it stays loaded and saved); they come back in full as soon as a player is in the End, and never shrink

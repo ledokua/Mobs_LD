@@ -25,7 +25,7 @@ import java.util.Set;
  */
 public final class ThreatConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static ThreatConfig instance;
+    private static volatile ThreatConfig instance;
 
     /** Threat points generated per point of damage a player deals to a threat-tracking mob. */
     public double threatPerDamage = 1.0;
@@ -150,7 +150,7 @@ public final class ThreatConfig {
         return decoyTypes.contains(entity.getType());
     }
 
-    public static ThreatConfig get() {
+    public static synchronized ThreatConfig get() {
         if (instance == null) {
             instance = load(path(), null);
         }

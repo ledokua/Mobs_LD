@@ -214,6 +214,7 @@ public final class AbilityRun {
             return;
         }
         cancelled = true;
+        HomingShots.dropPending(mob); // its queued shots belong to this run (audit L6)
         for (Slot slot : slots) {
             if (slot.state == State.ACTIVE) {
                 slot.instance.cancel(this);
@@ -229,6 +230,14 @@ public final class AbilityRun {
      * discarded. Returns the telegraphs still drawn, for the caller to remove once that is safe.
      */
     List<AttackZoneDisplay> abandon() {
+        if (!cancelled) {
+            for (Slot slot : slots) {
+                if (slot.state == State.ACTIVE) {
+                    slot.instance.abandon(this);
+                }
+            }
+        }
+        HomingShots.dropPending(mob);
         cancelled = true;
         List<AttackZoneDisplay> displays = new ArrayList<>();
         for (Marker marker : markers) {

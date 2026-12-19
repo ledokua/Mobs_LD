@@ -22,7 +22,7 @@ art follows [models.md](models.md). Working examples: `gorefist.json` and `rot_w
 | `target_slots` | none | secondary targets by name, e.g. the Wither's side heads (see [Target slots](#target-slots)) |
 | `movement` | standoff 2.0 | how it positions itself between abilities (below) |
 | `global_cooldown` | 0.5 | pause after every ability before the next can start |
-| `hits_to_break` | none | optional integer (`1..1000`): every valid non-zero hit removes an exact `1 / N` share of max health (ignoring weapon damage, armour, and HP scaling) so the mob always breaks in exactly `N` hits; off when omitted |
+| `hits_to_break` | none | optional integer (`1..1000`): every valid non-zero hit removes an exact `1 / N` share of max health. Only a player's own blow counts: the target of a melee swing (not its sweep) or a player's projectile; fire, poison, thorns, sweep and spells do nothing (ignoring weapon damage, armour, and HP scaling) so the mob always breaks in exactly `N` hits; off when omitted |
 | `intro` | none | ability played once when it first engages (e.g. a roar; set `invulnerable`) |
 | `stagger` | none | `{ "clip": "stagger", "duration": 1.8, "recover": 0 }` - helpless window after a dash hits a wall; `recover`: seconds after it during which no ability starts (it moves on its own again), so an ability that became ready meanwhile (a forced summon) does not fire the moment it gets up |
 | `abilities` | `{}` | name -> ability (below) |

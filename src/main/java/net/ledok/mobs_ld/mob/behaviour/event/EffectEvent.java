@@ -39,7 +39,7 @@ public record EffectEvent(
 
     public static final MapCodec<EffectEvent> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.DOUBLE.fieldOf("at").forGetter(EffectEvent::at),
-            Codec.DOUBLE.optionalFieldOf("radius", 0.0).forGetter(EffectEvent::radius),
+            Codec.doubleRange(0.0, 256.0).optionalFieldOf("radius", 0.0).forGetter(EffectEvent::radius),
             HitSpec.EffectSpec.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(EffectEvent::effects),
             On.CODEC.optionalFieldOf("on", On.AROUND).forGetter(EffectEvent::on),
             Codec.doubleRange(0.0, 10000.0).optionalFieldOf("heal", 0.0).forGetter(EffectEvent::heal),

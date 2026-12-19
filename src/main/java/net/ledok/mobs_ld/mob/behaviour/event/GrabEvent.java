@@ -256,6 +256,18 @@ public record GrabEvent(
                 }
             }
 
+            @Override
+            public void abandon(AbilityRun run) {
+                for (LivingEntity victim : held) {
+                    if (victim.isAlive()) {
+                        victim.resetFallDistance();
+                        victim.setDeltaMovement(0.0, 0.1, 0.0);
+                        victim.hurtMarked = true;
+                    }
+                }
+                held.clear();
+            }
+
             private void capture(AbilityRun run) {
                 double up = zoneOffset.height().orElse(run.combat().reachUp());
                 double down = zoneOffset.depth().orElse(run.combat().reachDown());
