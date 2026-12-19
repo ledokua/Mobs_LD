@@ -402,10 +402,23 @@ public final class DragonAdapter implements HostAdapter {
      * Vanilla is about to end the fight for {@code dragon} (its death animation finished, or {@code /kill}): exit
      * portal, a new gateway and, on the first kill, the egg. For a hosted dragon without {@code exit_portal} the fight
      * is only marked over (bar hidden), as if vanilla never tracked it; true = handled.
+     * <p>
+     * With {@code hand_off} tags that holds only when the dragon carries one of them, i.e. the datapack's death
+     * sequence (which builds its own exit) really had it. Vanilla can kill it before the datapack sees it: a lethal hit
+     * while it sits skips the hold at 1 HP, and vanilla's death phase sets it to 0 when it is over 150 blocks from the
+     * portal, within 10 or touching a block. Suppressing vanilla's end then left the End with no exit portal and no
+     * egg, so vanilla's end runs instead (logged).
      */
     public static boolean endFightOnDeath(EndDragonFight fight, EnderDragon dragon) {
         MobCombat combat = hosted(dragon);
         if (combat == null || options(combat).exitPortal() || !dragon.getUUID().equals(fight.getDragonUUID())) {
+            return false;
+        }
+        HandOff handOff = options(combat).handOff();
+        if (!handOff.tags().isEmpty() && !handOff.tagged(dragon.getTags())) {
+            LOGGER.warn("Mobs_LD: hosted Ender Dragon {} died at {} without any of {}: its datapack's death sequence "
+                            + "never took it, so vanilla builds the exit portal, gateway and egg instead",
+                    dragon.getUUID(), dragon.blockPosition().toShortString(), handOff.tags());
             return false;
         }
         endFightQuietly(fight, dragon, "it died");

@@ -9,8 +9,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -151,7 +152,7 @@ public final class ThreatConfig {
 
     public static ThreatConfig get() {
         if (instance == null) {
-            instance = load();
+            instance = load(path(), null);
         }
         return instance;
     }
@@ -160,31 +161,65 @@ public final class ThreatConfig {
         return FabricLoader.getInstance().getConfigDir().resolve(MobsLdMod.MOD_ID + "_threat.json");
     }
 
-    private static ThreatConfig load() {
-        Path path = path();
-        if (Files.exists(path)) {
-            try (Reader reader = Files.newBufferedReader(path)) {
-                ThreatConfig cfg = GSON.fromJson(reader, ThreatConfig.class);
-                if (cfg != null) {
-                    cfg.save();
-                    return cfg;
-                }
-            } catch (Exception ignored) {
-                // fall through to defaults
-            }
+    /**
+     * The config in {@code path}. A file that does not parse is left untouched and {@code previous} (or the defaults
+     * on the first load) is kept; a readable file has out-of-range values replaced by their defaults and is rewritten
+     * so new fields backfill.
+     */
+    static ThreatConfig load(Path path, @Nullable ThreatConfig previous) {
+        ConfigFiles.Result<ThreatConfig> read = ConfigFiles.read(path, ThreatConfig.class, GSON);
+        if (read.error() != null) {
+            ConfigFiles.logUnreadable(path, read.error(), previous != null);
+            return previous != null ? previous : new ThreatConfig();
         }
-        ThreatConfig cfg = new ThreatConfig();
-        cfg.save();
+        ThreatConfig cfg = read.config() != null ? read.config() : new ThreatConfig();
+        cfg.sanitize(path);
+        cfg.save(path);
         return cfg;
     }
 
+    /**
+     * Rates, radii and windows below 0 (or not finite), and a {@link #maxThreat} of 0 or less, would break the threat
+     * maths (a clamp that zeroes every table, threat that grows when it should decay): each falls back on its own.
+     */
+    private void sanitize(Path path) {
+        ThreatConfig d = new ThreatConfig();
+        double big = 1.0e15;
+        threatPerDamage = ConfigFiles.range(path, "threatPerDamage", threatPerDamage, 0.0, big, d.threatPerDamage);
+        tauntMultiplierStep = ConfigFiles.range(path, "tauntMultiplierStep", tauntMultiplierStep, 0.0, 100.0,
+                d.tauntMultiplierStep);
+        provokeMultiplierStep = ConfigFiles.range(path, "provokeMultiplierStep", provokeMultiplierStep, 0.0, 100.0,
+                d.provokeMultiplierStep);
+        provokeOverrideTicks = ConfigFiles.range(path, "provokeOverrideTicks", provokeOverrideTicks, 0, 72000,
+                d.provokeOverrideTicks);
+        spellEngineAggroAmplifier = ConfigFiles.range(path, "spellEngineAggroAmplifier", spellEngineAggroAmplifier,
+                0, 255, d.spellEngineAggroAmplifier);
+        tauntRadius = ConfigFiles.range(path, "tauntRadius", tauntRadius, 0.0, 128.0, d.tauntRadius);
+        threatDecayPerSecond = ConfigFiles.range(path, "threatDecayPerSecond", threatDecayPerSecond, 0.0, big,
+                d.threatDecayPerSecond);
+        maxThreat = ConfigFiles.above(path, "maxThreat", maxThreat, 0.0, 1.0e300, d.maxThreat);
+        summonOwnerThreatShare = ConfigFiles.range(path, "summonOwnerThreatShare", summonOwnerThreatShare, 0.0, 1.0,
+                d.summonOwnerThreatShare);
+        threatPerHeal = ConfigFiles.range(path, "threatPerHeal", threatPerHeal, 0.0, big, d.threatPerHeal);
+        healThreatRadius = ConfigFiles.range(path, "healThreatRadius", healThreatRadius, 0.0, 128.0,
+                d.healThreatRadius);
+        threatPerDebuff = ConfigFiles.range(path, "threatPerDebuff", threatPerDebuff, 0.0, big, d.threatPerDebuff);
+        threatPerBuff = ConfigFiles.range(path, "threatPerBuff", threatPerBuff, 0.0, big, d.threatPerBuff);
+        if (decoyEntities == null) {
+            decoyEntities = new ArrayList<>();
+        }
+    }
+
     public void save() {
+        save(path());
+    }
+
+    private void save(Path path) {
         try {
-            Path path = path();
             Files.createDirectories(path.getParent());
             Files.writeString(path, GSON.toJson(this));
-        } catch (IOException ignored) {
-            // config is best-effort; defaults still work in memory
+        } catch (IOException e) {
+            ConfigFiles.LOGGER.warn("Mobs_LD: could not write {}: {}", path, e.getMessage());
         }
     }
 

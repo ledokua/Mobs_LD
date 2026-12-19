@@ -94,6 +94,17 @@ class DragonLiveTest {
         assertFalse(tagsOnly.active(Set.of(), 0.0F), "health does not count without at_or_below_health");
     }
 
+    /** Audit M1: only a tag proves Stellarity's death sequence had the dragon (see DragonAdapter.endFightOnDeath). */
+    @Test
+    void onlyAHandOffTagProvesTheDatapackTookTheDeath() {
+        HandOff stellarity = new HandOff(List.copyOf(STELLARITY_DEATH), Optional.of(1.0));
+        assertTrue(stellarity.tagged(Set.of("fe.boss", "stellarity.at_portal")));
+        assertTrue(stellarity.tagged(Set.of("stellarity.to_portal")));
+        assertFalse(stellarity.tagged(Set.of("fe.boss", "fe.mob")), "killed by vanilla before Stellarity tagged it");
+        assertTrue(stellarity.active(Set.of("fe.boss"), 0.0F), "at 0 HP the engine still stands down");
+        assertFalse(HandOff.NONE.tagged(STELLARITY_DEATH), "no tags configured: nothing is proof");
+    }
+
     @Test
     void shippedFileHandsOffButStaysOff() throws Exception {
         MobBehaviour shipped = shipped();

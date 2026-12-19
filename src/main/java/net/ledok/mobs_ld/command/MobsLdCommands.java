@@ -165,6 +165,11 @@ public final class MobsLdCommands {
 
     private static int reloadDamageConfig(CommandSourceStack source) {
         DamageConfig config = DamageConfig.reload();
+        if (DamageConfig.lastError() != null) {
+            source.sendFailure(Component.literal("config/mobs_ld_damage.json could not be read and was left as it is;"
+                    + " the values from before stay in use: " + DamageConfig.lastError()));
+            return 0;
+        }
         source.sendSuccess(() -> Component.literal("Reloaded config/mobs_ld_damage.json: caps "
                 + (config.capsEnabled ? "on (" + config.capOfTargetMaxHealth + " of max health, bosses "
                 + config.bossCapOfTargetMaxHealth + ")" : "off") + "; attack profiles reload with /reload"), true);

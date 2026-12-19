@@ -627,6 +627,12 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
      * {@code cap} limits the total.
      */
     public record Count(int min, int max, int perExtraPlayer, int perPlayer, int cap) {
+        /**
+         * The most one roll ever gives, whatever the player bonuses: a plain number above it is refused at load, and a
+         * scaled count is clamped to it (a typo such as {@code 5000} used to spawn that many entities in one tick).
+         */
+        public static final int LIMIT = 256;
+
         private static final Codec<Count> RANGE = RecordCodecBuilder.<Count>create(i -> i.group(
                 Codec.intRange(0, 256).fieldOf("min").forGetter(Count::min),
                 Codec.intRange(0, 256).optionalFieldOf("max").forGetter(c -> Optional.of(c.max)),
@@ -638,7 +644,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                 new Count(min, max.orElse(min), perExtra, perPlayer, cap.orElse(Integer.MAX_VALUE))))
                 .validate(c -> c.max < c.min ? DataResult.error(() -> "A summon count's max " + c.max
                         + " is below its min " + c.min) : DataResult.success(c));
-        public static final Codec<Count> CODEC = Codec.either(Codec.INT, RANGE).xmap(
+        public static final Codec<Count> CODEC = Codec.either(Codec.intRange(0, LIMIT), RANGE).xmap(
                 either -> either.map(Count::of, range -> range),
                 c -> c.plain() ? Either.left(c.min) : Either.right(c));
 
@@ -662,7 +668,8 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
         /** The count for a wave with {@code fighters} players fighting; {@code random}: bound -> [0, bound). */
         public int roll(int fighters, IntUnaryOperator random) {
             int rolled = max > min ? min + random.applyAsInt(max - min + 1) : min;
-            return Math.min(cap, rolled + perPlayer * fighters + perExtraPlayer * Fighters.extra(fighters));
+            long total = (long) rolled + (long) perPlayer * fighters + (long) perExtraPlayer * Fighters.extra(fighters);
+            return (int) Math.min(Math.min(cap, LIMIT), total);
         }
     }
 
@@ -671,6 +678,9 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
      * Uses the same scaling fields as {@link Count}. A wave only fills the free room.
      */
     public record MaxAlive(int base, int perExtraPlayer, int perPlayer, int cap) {
+        /** The most adds one summoner may ever keep alive (as {@link Count#LIMIT}: refused above it at load, clamped). */
+        public static final int LIMIT = 1024;
+
         private static final Codec<MaxAlive> RANGE = RecordCodecBuilder.<MaxAlive>create(i -> i.group(
                 Codec.intRange(0, 1024).fieldOf("base").forGetter(MaxAlive::base),
                 Codec.intRange(0, 256).optionalFieldOf("per_extra_player", 0).forGetter(MaxAlive::perExtraPlayer),
@@ -679,7 +689,7 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
                         ? Optional.empty() : Optional.of(m.cap))
         ).apply(i, (base, perExtra, perPlayer, cap) ->
                 new MaxAlive(base, perExtra, perPlayer, cap.orElse(Integer.MAX_VALUE))));
-        public static final Codec<MaxAlive> CODEC = Codec.either(Codec.INT, RANGE).xmap(
+        public static final Codec<MaxAlive> CODEC = Codec.either(Codec.intRange(0, LIMIT), RANGE).xmap(
                 either -> either.map(MaxAlive::of, range -> range),
                 m -> !m.scalesWithPlayers() && m.cap == Integer.MAX_VALUE ? Either.left(m.base) : Either.right(m));
 
@@ -697,7 +707,8 @@ public record SummonEvent(double at, EntityPool pool, Count count, double forwar
 
         /** The limit with {@code fighters} players fighting. */
         public int at(int fighters) {
-            return Math.min(cap, base + perPlayer * fighters + perExtraPlayer * Fighters.extra(fighters));
+            long total = (long) base + (long) perPlayer * fighters + (long) perExtraPlayer * Fighters.extra(fighters);
+            return (int) Math.min(Math.min(cap, LIMIT), total);
         }
     }
 
