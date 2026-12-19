@@ -8,6 +8,7 @@ import net.ledok.mobs_ld.mob.combat.MobCombat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -62,7 +63,8 @@ public final class AttackShaping {
             if (profile != null) {
                 Optional<AttackProfile.Attack> attack = profile.match(source, directId, MobCombat.abilityOf(dealer));
                 if (attack.isPresent()) {
-                    shaped = attack.get().apply(amount, profile.referenceHit().orElse(0.0), r(dealer, profile));
+                    shaped = forDifficulty(victim, source, attack.get(),
+                            attack.get().apply(amount, profile.referenceHit().orElse(0.0), r(dealer, profile)));
                 }
             }
             return new Result(shaped, cap(dealer, profile));
@@ -76,13 +78,36 @@ public final class AttackShaping {
                     }
                     LivingEntity near = nearest(victim, entry.getKey(), attack.match().within());
                     if (near != null) {
-                        float shaped = attack.apply(amount, profile.referenceHit().orElse(0.0), r(near, profile));
+                        float shaped = forDifficulty(victim, source, attack,
+                                attack.apply(amount, profile.referenceHit().orElse(0.0), r(near, profile)));
                         return new Result(shaped, cap(near, profile));
                     }
                 }
             }
         }
         return Result.unchanged(amount);
+    }
+
+    /**
+     * {@code hits} and {@code set} numbers are Normal-difficulty numbers, but they replace a hit that {@code Player.hurt}
+     * already scaled for the difficulty: scale them again the same way, or Hard would deal Normal damage and Easy would
+     * skip its reduction (audit M5). {@code multiply} and {@code ignore} keep the scaled number and are left alone.
+     */
+    private static float forDifficulty(Player victim, DamageSource source, AttackProfile.Attack attack, float shaped) {
+        if (!attack.replacesAmount() || !source.scalesWithDifficulty()) {
+            return shaped;
+        }
+        return scaledFor(victim.level().getDifficulty(), shaped);
+    }
+
+    /** Vanilla's {@code Player.hurt} difficulty scaling of a mob's hit (Peaceful never gets this far). */
+    static float scaledFor(Difficulty difficulty, float amount) {
+        return switch (difficulty) {
+            case PEACEFUL -> 0.0F;
+            case EASY -> Math.min(amount / 2.0F + 1.0F, amount);
+            case NORMAL -> amount;
+            case HARD -> amount * 1.5F;
+        };
     }
 
     /** The attacker, else a living direct source; null for players, the victim itself and hits with neither. */

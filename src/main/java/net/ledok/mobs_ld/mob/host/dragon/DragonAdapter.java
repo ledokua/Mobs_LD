@@ -92,6 +92,18 @@ public final class DragonAdapter implements HostAdapter {
     private static final TicketType<Integer> TICKET = TicketType.create("mobs_ld_dragon", Integer::compareTo);
     /** Ticket distance: level 28, so chunks within 3 of the dragon's tick entities (its body spans about 20 blocks). */
     private static final int TICKET_DISTANCE = 5;
+    /**
+     * Ticket distance while nobody is in the End: level 31, its own chunk entity-ticking and the ring around it loaded
+     * (25 chunks instead of up to 2 x 121). Vanilla stops ticking the End's entities 15 s after its last player leaves
+     * anyway, so the dragon only needs to stay loaded and saved; when a player comes back, its chunk ticks again and the
+     * full tickets return on its next tick.
+     */
+    private static final int QUIET_TICKET_DISTANCE = 2;
+    /**
+     * Ticks with no player in the End before the tickets shrink: under vanilla's 300 (when it stops ticking the End's
+     * entities, this adapter included), long enough that a quick trip through a portal keeps everything as it was.
+     */
+    public static final int QUIET_AFTER_TICKS = 200;
     /** How far ahead (ticks of its current velocity) the second ticket goes, so it never flies into an unloaded chunk. */
     private static final double LOOKAHEAD_TICKS = 40.0;
     /** Ticks between first-target looks while it has no target. */
@@ -617,7 +629,8 @@ public final class DragonAdapter implements HostAdapter {
         }
         DragonHostOptions options = options(combat);
         boolean inEnd = level.dimension() == Level.END;
-        state.keepLoaded(dragon, level, inEnd);
+        state.emptyTicks = inEnd && level.players().isEmpty() ? state.emptyTicks + 1 : 0;
+        state.keepLoaded(dragon, level, inEnd, quiet(state.emptyTicks, dragon.isDeadOrDying()));
         if (!state.started || dragon.tickCount % 20 == 0) {
             state.started = true;
             applyFollowRange(dragon, options.followRange());
@@ -730,9 +743,18 @@ public final class DragonAdapter implements HostAdapter {
                 + ((EndDragonFightAccessor) fight).mobs_ld$dragonKilled()));
         State state = CombatHost.of(dragon) instanceof MobCombat any ? any.hostState(State.class, State::new) : null;
         lines.add("chunk ticket: " + (state == null || state.ticketAt == null ? "none" : "at chunk " + state.ticketAt
-                + (state.aheadAt != null && !state.aheadAt.equals(state.ticketAt) ? " and ahead at " + state.aheadAt : ""))
+                + (state.aheadAt != null && !state.aheadAt.equals(state.ticketAt) ? " and ahead at " + state.aheadAt : "")
+                + (state.ticketDistance == QUIET_TICKET_DISTANCE ? " (quiet: nobody in the End)" : ""))
                 + ", hands: " + dragon.getMainHandItem() + " / " + dragon.getOffhandItem());
         return lines;
+    }
+
+    /**
+     * Whether the tickets shrink to the quiet one: nobody in the End for {@link #QUIET_AFTER_TICKS}, and not while it
+     * dies (its death runs to the end on the full tickets).
+     */
+    public static boolean quiet(int emptyTicks, boolean dying) {
+        return !dying && emptyTicks >= QUIET_AFTER_TICKS;
     }
 
     /** Per-dragon state (adapters are shared by every dragon). */
@@ -741,6 +763,9 @@ public final class DragonAdapter implements HostAdapter {
         private ChunkPos ticketAt;
         private ChunkPos aheadAt;
         private int ticketKey;
+        private int ticketDistance = TICKET_DISTANCE;
+        /** Ticks in a row with no player in the End. */
+        private int emptyTicks;
         private boolean started;
         private boolean outside;
         private int strafeTicks;
@@ -749,46 +774,55 @@ public final class DragonAdapter implements HostAdapter {
 
         /**
          * Every tick: tickets on the dragon's chunk and on the chunk {@link #LOOKAHEAD_TICKS} of its flight ahead
-         * ({@code wanted}), placed before the old ones go; or none.
+         * ({@code wanted}), placed before the old ones go; or none. {@code quiet} (nobody in the End for a while):
+         * one small ticket on its own chunk only.
          */
-        void keepLoaded(EnderDragon dragon, ServerLevel level, boolean wanted) {
+        void keepLoaded(EnderDragon dragon, ServerLevel level, boolean wanted, boolean quiet) {
             if (!wanted) {
                 release();
                 return;
             }
+            if (quiet) {
+                set(level, dragon.chunkPosition(), dragon.chunkPosition(), dragon.getId(), QUIET_TICKET_DISTANCE);
+                return;
+            }
             Vec3 ahead = dragon.position().add(dragon.getDeltaMovement().scale(LOOKAHEAD_TICKS));
-            set(level, dragon.chunkPosition(), new ChunkPos(BlockPos.containing(ahead)), dragon.getId());
+            set(level, dragon.chunkPosition(), new ChunkPos(BlockPos.containing(ahead)), dragon.getId(), TICKET_DISTANCE);
         }
 
         /** One ticket on {@code at} only (a dragon the level stopped tracking, or one being recalled). */
         void pin(ServerLevel level, ChunkPos at, int key) {
-            set(level, at, at, key);
+            set(level, at, at, key, TICKET_DISTANCE);
         }
 
-        private void set(ServerLevel level, ChunkPos at, ChunkPos ahead, int key) {
-            if (at.equals(ticketAt) && ahead.equals(aheadAt) && level == ticketLevel && key == ticketKey) {
+        private void set(ServerLevel level, ChunkPos at, ChunkPos ahead, int key, int distance) {
+            if (at.equals(ticketAt) && ahead.equals(aheadAt) && level == ticketLevel && key == ticketKey
+                    && distance == ticketDistance) {
                 return;
             }
-            level.getChunkSource().addRegionTicket(TICKET, at, TICKET_DISTANCE, key);
+            level.getChunkSource().addRegionTicket(TICKET, at, distance, key);
             if (!ahead.equals(at)) {
-                level.getChunkSource().addRegionTicket(TICKET, ahead, TICKET_DISTANCE, key);
+                level.getChunkSource().addRegionTicket(TICKET, ahead, distance, key);
             }
-            // Added first, then the old ones dropped: a chunk both keep never loses its ticket.
+            // Added first, then the old ones dropped: a chunk both keep (at the same distance) never loses its ticket.
             ServerLevel oldLevel = ticketLevel;
             ChunkPos oldAt = ticketAt;
             ChunkPos oldAhead = aheadAt;
             int oldKey = ticketKey;
+            int oldDistance = ticketDistance;
             ticketLevel = level;
             ticketAt = at;
             aheadAt = ahead;
             ticketKey = key;
+            ticketDistance = distance;
             if (oldLevel != null) {
-                if (oldAt != null && (oldLevel != level || oldKey != key || (!oldAt.equals(at) && !oldAt.equals(ahead)))) {
-                    oldLevel.getChunkSource().removeRegionTicket(TICKET, oldAt, TICKET_DISTANCE, oldKey);
+                boolean other = oldLevel != level || oldKey != key || oldDistance != distance;
+                if (oldAt != null && (other || (!oldAt.equals(at) && !oldAt.equals(ahead)))) {
+                    oldLevel.getChunkSource().removeRegionTicket(TICKET, oldAt, oldDistance, oldKey);
                 }
                 if (oldAhead != null && !oldAhead.equals(oldAt)
-                        && (oldLevel != level || oldKey != key || (!oldAhead.equals(at) && !oldAhead.equals(ahead)))) {
-                    oldLevel.getChunkSource().removeRegionTicket(TICKET, oldAhead, TICKET_DISTANCE, oldKey);
+                        && (other || (!oldAhead.equals(at) && !oldAhead.equals(ahead)))) {
+                    oldLevel.getChunkSource().removeRegionTicket(TICKET, oldAhead, oldDistance, oldKey);
                 }
             }
         }
@@ -796,10 +830,10 @@ public final class DragonAdapter implements HostAdapter {
         void release() {
             if (ticketLevel != null) {
                 if (ticketAt != null) {
-                    ticketLevel.getChunkSource().removeRegionTicket(TICKET, ticketAt, TICKET_DISTANCE, ticketKey);
+                    ticketLevel.getChunkSource().removeRegionTicket(TICKET, ticketAt, ticketDistance, ticketKey);
                 }
                 if (aheadAt != null && !aheadAt.equals(ticketAt)) {
-                    ticketLevel.getChunkSource().removeRegionTicket(TICKET, aheadAt, TICKET_DISTANCE, ticketKey);
+                    ticketLevel.getChunkSource().removeRegionTicket(TICKET, aheadAt, ticketDistance, ticketKey);
                 }
             }
             ticketLevel = null;

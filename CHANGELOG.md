@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- **Fix (1.8.3, audit M4): a hosted dragon no longer keeps 240 End chunks ticking while nobody is in the End.** 10 s
+  after the last player leaves, its two chunk tickets shrink to one small one on its own chunk (25 chunks loaded,
+  enough that it stays loaded and saved); they come back in full as soon as a player is in the End, and never shrink
+  while it dies. `/mobs_ld brain` shows "(quiet: nobody in the End)". The End Crystal count for the crystal shield now
+  asks for End Crystals only, not every entity in a 512-block box.
+- **Fix (1.8.3, audit M5): attack profiles' `hits` and `set` ignored the difficulty.** They are Normal numbers and are
+  now scaled like vanilla scales a mob's hit on a player (Hard x1.5, Easy min(n / 2 + 1, n)). `multiply` is unchanged.
+  No live effect yet: no profiles ship until Eden Loot's table.
+- **Fix (1.8.3, audit M6): big telegraphs cost less on the client.** A zone is drawn with at most 128 cells per side
+  (bigger zones get bigger pixels: a 22-block ring now uses 0.5-block pixels), its preview and fill share one terrain
+  scan, at most 4096 new floor samples are taken per frame (the rest draw flat for a frame or two), the far part of
+  big zones is cached instead of scanned every frame, and the row buffers are reused.
+- **Fix (1.8.3, audit M7): screen shake follows the Distortion Effects slider** (0% turns it off), moves to a new
+  point once per tick and blends between ticks (it was a new random spot every frame, strobe-like at high FPS), and
+  in first person never pushes the camera into a block you are standing against.
 - **Fix (1.8.2, audit M1): a dragon that vanilla killed before Stellarity's death sequence took it left the End with no exit portal.** A lethal hit while it sits skips vanilla's hold at 1 HP, and vanilla's death phase sets it to 0 over 150 blocks from (or right at) the portal; it then died without `stellarity.to_portal` / `at_portal`, and `exit_portal: false` still suppressed vanilla's portal, gateway and egg. Now the quiet end needs one of the `hand_off` tags; otherwise vanilla's end runs (logged).
 - **Fix (1.8.2, audit M2): a plain-number summon or homing `count` / `max_alive` had no limit** (a typo like `5000` spawned that many in one tick). Plain numbers are 0-256 (`count`) and 0-1024 (`max_alive`); scaled counts are clamped to the same limits.
 - **Fix (1.8.2, audit M3): a config file that did not parse was silently replaced with the defaults** (`mobs_ld_damage.json`, `mobs_ld_threat.json`). It is now left untouched, the error is logged (and shown by `/mobs_ld damage config`), and the values loaded before stay in use; out-of-range values (a cap of 0 or below made players immune or healed them) fall back to their defaults, logged.

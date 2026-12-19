@@ -112,6 +112,11 @@ public record AttackProfile(ResourceLocation entity, Optional<Double> referenceH
                     : DataResult.error(() -> "An attack needs exactly one of hits, multiply, set, ignore");
         });
 
+        /** {@code hits} or {@code set}: the hit's number is replaced, not scaled. */
+        public boolean replacesAmount() {
+            return hits.isPresent() || set.isPresent();
+        }
+
         /** The hit's new amount; {@code r} = the dealer's attack_damage over the profile's reference. */
         public float apply(float amount, double referenceHit, double r) {
             if (hits.isPresent()) {

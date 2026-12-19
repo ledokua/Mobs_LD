@@ -20,6 +20,11 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
 
     /** Edge length of a single "pixel" cell, in blocks — shapes are rasterized onto this grid for a blocky look. */
     private static final float PIXEL_SIZE = 0.25F;
+    /**
+     * Cells per axis a zone is drawn with at most: a bigger zone gets bigger pixels (a multiple of {@link #PIXEL_SIZE}),
+     * so a 22-block ring is 88 x 88 cells instead of 176 x 176 (audit M6).
+     */
+    static final int MAX_CELLS = 128;
     /** Widening {@code rays} lanes are drawn at most this far each way (the format caps them at 48 too). */
     private static final float MAX_WIDENED_LENGTH = 48.0F;
 
@@ -35,6 +40,11 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
 
     /** The floor under the zone being drawn now; null draws it flat (as before terrain draping). */
     private TerrainDrape drape;
+    /** The pixel size of the zone being drawn now ({@link #pixelFor}). */
+    private float pixel = PIXEL_SIZE;
+    /** Row buffers shared by every zone drawn (the renderer draws one at a time, on the render thread). */
+    private float[] rowA = new float[0];
+    private float[] rowB = new float[0];
 
     public AttackZoneVisualRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -45,7 +55,7 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
      * The entity sits {@link AttackZoneDisplay#PREVIEW_LIFT} / {@link AttackZoneDisplay#FILL_LIFT} above the floor at
      * its origin, which is the reference the hit's height band is measured from.
      */
-    private static TerrainDrape drapeFor(AttackZoneVisualEntity entity) {
+    private static TerrainDrape drapeFor(AttackZoneVisualEntity entity, float pixel) {
         double lift = entity.isPreview() ? AttackZoneDisplay.PREVIEW_LIFT : AttackZoneDisplay.FILL_LIFT;
         double ground = entity.getY() - lift;
         double up = entity.getBandUp() > 0.0F ? entity.getBandUp() : DEFAULT_BAND;
@@ -54,9 +64,16 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
                 && cached.matches(entity.getX(), ground, entity.getZ(), up, down)) {
             return cached;
         }
-        TerrainDrape fresh = new TerrainDrape(entity.level(), entity.getX(), ground, entity.getZ(), up, down, reach(entity));
+        TerrainDrape fresh = TerrainDrape.shared(entity.level(), entity.getX(), ground, entity.getZ(), up, down,
+                reach(entity), pixel);
         entity.clientDrape = fresh;
         return fresh;
+    }
+
+    /** {@link #PIXEL_SIZE}, or a multiple of it big enough that the zone's span is at most {@link #MAX_CELLS} cells. */
+    static float pixelFor(double reach) {
+        double span = 2.0 * (reach + 1.0);
+        return PIXEL_SIZE * Math.max(1, Mth.ceil(span / (PIXEL_SIZE * MAX_CELLS)));
     }
 
     @Override
@@ -70,7 +87,9 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
     ) {
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.debugQuads());
         Matrix4f matrix = poseStack.last().pose();
-        drape = drapeFor(entity);
+        pixel = pixelFor(reach(entity));
+        drape = drapeFor(entity, pixel);
+        drape.beginFrame();
 
         if (entity.isPreview()) {
             renderPreview(entity, matrix, buffer);
@@ -174,11 +193,11 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
             edgeColor = (color & 0x00FFFFFF) | 0x80000000;
         }
         fillPixelated(matrix, buffer, edgeColor, yaw, -halfWidth, backF, halfWidth, frontF, (x, z) -> {
-            int row = Mth.floor((z - backF) / PIXEL_SIZE);
-            float inset = row % 7 >= 4 ? PIXEL_SIZE : 0.0F;
-            float edge = Math.max(0.0F, halfWidth - PIXEL_SIZE * 0.5F - inset);
-            return Math.abs(Math.abs(x) - edge) <= PIXEL_SIZE * 0.58F
-                    || row % 7 == 4 && Math.abs(x) > halfWidth - PIXEL_SIZE * 0.75F;
+            int row = Mth.floor((z - backF) / pixel);
+            float inset = row % 7 >= 4 ? pixel : 0.0F;
+            float edge = Math.max(0.0F, halfWidth - pixel * 0.5F - inset);
+            return Math.abs(Math.abs(x) - edge) <= pixel * 0.58F
+                    || row % 7 == 4 && Math.abs(x) > halfWidth - pixel * 0.75F;
         });
     }
 
@@ -258,11 +277,11 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
         float inner2 = inner * inner;
         float outer2 = outer * outer;
         float min = -outer;
-        int cells = Math.max(1, Mth.ceil(2.0F * outer / PIXEL_SIZE));
+        int cells = Math.max(1, Mth.ceil(2.0F * outer / pixel));
         GridPainter painter = new GridPainter(matrix, buffer, color, 0.0F, min, outer, cells);
         for (int iz = 0; iz < cells; iz++) {
-            float z0 = min + iz * PIXEL_SIZE;
-            float z1 = Math.min(z0 + PIXEL_SIZE, outer);
+            float z0 = min + iz * pixel;
+            float z1 = Math.min(z0 + pixel, outer);
             float zc = (z0 + z1) * 0.5F;
             float zc2 = zc * zc;
             if (zc2 > outer2) {
@@ -331,12 +350,12 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
         if (maxX <= minX || maxZ <= minZ) {
             return;
         }
-        int cellsX = Math.max(1, Mth.ceil((maxX - minX) / PIXEL_SIZE));
-        int cellsZ = Math.max(1, Mth.ceil((maxZ - minZ) / PIXEL_SIZE));
+        int cellsX = Math.max(1, Mth.ceil((maxX - minX) / pixel));
+        int cellsZ = Math.max(1, Mth.ceil((maxZ - minZ) / pixel));
         GridPainter painter = new GridPainter(matrix, buffer, color, yaw, minX, maxX, cellsX);
         for (int iz = 0; iz < cellsZ; iz++) {
-            float z0 = minZ + iz * PIXEL_SIZE;
-            float z1 = Math.min(z0 + PIXEL_SIZE, maxZ);
+            float z0 = minZ + iz * pixel;
+            float z1 = Math.min(z0 + pixel, maxZ);
             float zc = (z0 + z1) * 0.5F;
             painter.row(z0, z1, x -> test.inside(x, zc));
         }
@@ -361,12 +380,12 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
             return;
         }
         float minX = -maxX;
-        int cellsX = Math.max(1, Mth.ceil((maxX - minX) / PIXEL_SIZE));
-        int cellsZ = Math.max(1, Mth.ceil(2.0F * length / PIXEL_SIZE));
+        int cellsX = Math.max(1, Mth.ceil((maxX - minX) / pixel));
+        int cellsZ = Math.max(1, Mth.ceil(2.0F * length / pixel));
         GridPainter painter = new GridPainter(matrix, buffer, color, yaw, minX, maxX, cellsX);
         for (int iz = 0; iz < cellsZ; iz++) {
-            float z0 = -length + iz * PIXEL_SIZE;
-            float z1 = Math.min(z0 + PIXEL_SIZE, length);
+            float z0 = -length + iz * pixel;
+            float z1 = Math.min(z0 + pixel, length);
             float half = halfWidth + halfWiden * Math.abs((z0 + z1) * 0.5F);
             painter.row(z0, z1, x -> Math.abs(x) <= half);
         }
@@ -406,12 +425,16 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
             this.minX = minX;
             this.maxX = maxX;
             this.cellsX = cellsX;
-            this.previous = new float[cellsX];
-            this.current = new float[cellsX];
+            if (rowA.length < cellsX) {
+                rowA = new float[cellsX];
+                rowB = new float[cellsX];
+            }
+            this.previous = rowA;
+            this.current = rowB;
         }
 
         private float x(int cell) {
-            return Math.min(minX + cell * PIXEL_SIZE, maxX);
+            return Math.min(minX + cell * pixel, maxX);
         }
 
         /** A row with nothing inside: the next row has no neighbour behind it. */
@@ -522,10 +545,12 @@ public class AttackZoneVisualRenderer extends EntityRenderer<AttackZoneVisualEnt
     /** How far from its origin a zone reaches, from its synced parameters. */
     private static double reach(AttackZoneVisualEntity entity) {
         return switch (entity.getZoneKind()) {
-            case 0 -> entity.getParamC() + entity.getParamB();
+            case 0 -> Math.hypot(entity.getParamA() * 0.5, Math.abs(entity.getParamC()) + entity.getParamB());
             case 1, 2, 3 -> entity.getParamA();
-            case 4 -> entity.getParamB();
-            case 5 -> entity.getParamB() + entity.getParamC();
+            case 4 -> Math.hypot(entity.getParamB(), entity.getParamC() * 0.5
+                    + entity.getParamD() * 0.5 * Math.min(entity.getParamB(), MAX_WIDENED_LENGTH));
+            case 5 -> Math.hypot(entity.getParamA() * Math.max(0.5, AttackZone.Strip.HEAD_HALF_WIDTH),
+                    entity.getParamB() + entity.getParamC());
             case 6 -> entity.getParamB();
             default -> 0.0;
         };

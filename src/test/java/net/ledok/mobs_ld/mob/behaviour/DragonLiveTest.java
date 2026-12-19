@@ -150,4 +150,16 @@ class DragonLiveTest {
             }
         }
     }
+
+    /** Audit M4: the tickets shrink once the End has been empty a while, never during its death. */
+    @Test
+    void ticketsShrinkOnlyInAnEmptyEnd() {
+        assertFalse(net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.quiet(0, false));
+        assertFalse(net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.quiet(
+                net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.QUIET_AFTER_TICKS - 1, false));
+        assertTrue(net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.quiet(
+                net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.QUIET_AFTER_TICKS, false));
+        assertFalse(net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.quiet(100000, true), "a dying dragon keeps them");
+        assertTrue(net.ledok.mobs_ld.mob.host.dragon.DragonAdapter.QUIET_AFTER_TICKS < 300, "before vanilla stops ticking the End");
+    }
 }
