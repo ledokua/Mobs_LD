@@ -30,13 +30,22 @@ public record HandOff(List<String> tags, Optional<Double> atOrBelowHealth) {
         tags = List.copyOf(tags);
     }
 
-    /** Whether a dragon with entity tags {@code carried} and {@code health} is handed off now. */
-    public boolean active(Collection<String> carried, float health) {
+    /**
+     * Whether a dragon with entity tags {@code carried} carries one of {@link #tags}: proof that the datapack's death
+     * sequence really took it (health alone is not: vanilla can kill a sitting dragon, or end its death phase, before
+     * the datapack sees it).
+     */
+    public boolean tagged(Collection<String> carried) {
         for (String tag : tags) {
             if (carried.contains(tag)) {
                 return true;
             }
         }
-        return atOrBelowHealth.isPresent() && health <= atOrBelowHealth.get();
+        return false;
+    }
+
+    /** Whether a dragon with entity tags {@code carried} and {@code health} is handed off now. */
+    public boolean active(Collection<String> carried, float health) {
+        return tagged(carried) || atOrBelowHealth.isPresent() && health <= atOrBelowHealth.get();
     }
 }

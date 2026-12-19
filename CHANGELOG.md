@@ -1,7 +1,11 @@
 # Changelog
 
 ## Unreleased
-
+- **Fix (1.8.2, audit M1): a dragon that vanilla killed before Stellarity's death sequence took it left the End with no exit portal.** A lethal hit while it sits skips vanilla's hold at 1 HP, and vanilla's death phase sets it to 0 over 150 blocks from (or right at) the portal; it then died without `stellarity.to_portal` / `at_portal`, and `exit_portal: false` still suppressed vanilla's portal, gateway and egg. Now the quiet end needs one of the `hand_off` tags; otherwise vanilla's end runs (logged).
+- **Fix (1.8.2, audit M2): a plain-number summon or homing `count` / `max_alive` had no limit** (a typo like `5000` spawned that many in one tick). Plain numbers are 0-256 (`count`) and 0-1024 (`max_alive`); scaled counts are clamped to the same limits.
+- **Fix (1.8.2, audit M3): a config file that did not parse was silently replaced with the defaults** (`mobs_ld_damage.json`, `mobs_ld_threat.json`). It is now left untouched, the error is logged (and shown by `/mobs_ld damage config`), and the values loaded before stay in use; out-of-range values (a cap of 0 or below made players immune or healed them) fall back to their defaults, logged.
+- Live dragon file: Ball of Blight faster (0.15 -> 0.29 blocks/tick, a bit over sprint speed) with an 8°/tick turn limit so a late sidestep dodges it, life 15 s, `amount` 10 -> 300 (players: too easy to dodge, too weak; LeDok wants it to almost one-shot a level-55 paladin).
+- **Fix (1.8.1): the dragon's "Crystals Left" bar never showed.** With a host bar (the End fight's), the bar update dropped the adds bar every tick right after the shield tick made it.
 - **The World-Breaker scales with his health, paces his phases cleanly, and keeps the screen clear:**
   - Nothing goes to chat and nothing is written across the middle of the screen any more: phase changes and raid-wide
     mechanics only ring a bell. The raid panel at the left is smaller (about a quarter of the screen, at most three

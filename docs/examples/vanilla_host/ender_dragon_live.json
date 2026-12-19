@@ -271,14 +271,15 @@
           "at": 0.0,
           "entity": "orb",
           "target": "aim",
-          "speed": 0.15,
+          "speed": 0.29,
           "lifetime": 15,
           "hit_radius": 1.5,
           "hit": {
-            "amount": 10
+            "amount": 300
           },
           "trail": "minecraft:dragon_breath",
-          "sound": "minecraft:block.beacon.power_select"
+          "sound": "minecraft:block.beacon.power_select",
+          "turn": 8
         }
       ]
     }

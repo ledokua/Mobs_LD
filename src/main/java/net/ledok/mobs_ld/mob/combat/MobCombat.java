@@ -1871,7 +1871,9 @@ public final class MobCombat {
         BossEvent.BossBarOverlay overlay = phaseStyle != null && phaseStyle.overlay().isPresent() ? phaseStyle.overlay().get()
                 : fallback != null ? fallback.overlay() : null;
         if (style == null || hostBar != null) {
-            removeBar();
+            // Only the engine's own bar goes: the adds bar is tickShield's, and a host bar (the dragon's End fight bar)
+            // needs it beside it. Dropping it here every tick kept "Crystals Left" from ever reaching a player.
+            removeEngineBar();
             if (hostBar != null) {
                 if (color != null) {
                     hostBar.setColor(color);
@@ -1901,13 +1903,17 @@ public final class MobCombat {
     }
 
     private void removeBar() {
-        if (bar != null) {
-            bar.removeAllPlayers();
-            bar = null;
-        }
+        removeEngineBar();
         if (addsBar != null) {
             addsBar.removeAllPlayers();
             addsBar = null;
+        }
+    }
+
+    private void removeEngineBar() {
+        if (bar != null) {
+            bar.removeAllPlayers();
+            bar = null;
         }
     }
 

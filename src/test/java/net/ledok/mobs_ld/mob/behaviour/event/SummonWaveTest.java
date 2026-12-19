@@ -44,6 +44,24 @@ class SummonWaveTest {
         }
     }
 
+    /** Audit M2: a plain number had no limit, so a typo like 5000 spawned that many adds (or shots) in one tick. */
+    @Test
+    void countsHaveALimit() {
+        assertEquals(SummonEvent.Count.of(256), parse(SummonEvent.Count.CODEC, "256"));
+        assertTrue(rejects(SummonEvent.Count.CODEC, "257"));
+        assertTrue(rejects(SummonEvent.Count.CODEC, "5000"));
+        assertTrue(rejects(SummonEvent.Count.CODEC, "-1"));
+        assertEquals(SummonEvent.MaxAlive.of(1024), parse(SummonEvent.MaxAlive.CODEC, "1024"));
+        assertTrue(rejects(SummonEvent.MaxAlive.CODEC, "1025"));
+        // Player bonuses without a cap stay under the limits, however many fight.
+        SummonEvent.Count scaled = parse(SummonEvent.Count.CODEC, "{\"min\": 256, \"per_player\": 64}");
+        assertEquals(SummonEvent.Count.LIMIT, scaled.roll(1000, bound -> 0));
+        SummonEvent.MaxAlive alive = parse(SummonEvent.MaxAlive.CODEC, "{\"base\": 1024, \"per_player\": 256}");
+        assertEquals(SummonEvent.MaxAlive.LIMIT, alive.at(1000));
+        // Old files read the same: small plain numbers and capped scaling are untouched.
+        assertEquals(12, GRAVE_CALL.roll(9, bound -> 0));
+    }
+
     @Test
     void aPlainCountIsAlwaysThatMany() {
         SummonEvent.Count two = SummonEvent.Count.of(2);

@@ -370,8 +370,8 @@ Only `at` and `entity` are required; every other field is optional, and left out
 |---|---|---|
 | `at` | required | the adds rise |
 | `entity` | required | entity id (any mod's) |
-| `count` | 1 | a number or an object with `min` and optional `max` (defaults to `min`). The roll adds `per_player` per [fighting player](#fighting-players) and `per_extra_player` per fighter beyond the first, up to `cap` |
-| `max_alive` | 8 | a number or an object with `base` and the same optional player bonuses and `cap` as `count`. A wave only fills the free room under this limit |
+| `count` | 1 | a number (0-256) or an object with `min` and optional `max` (defaults to `min`). The roll adds `per_player` per [fighting player](#fighting-players) and `per_extra_player` per fighter beyond the first, up to `cap`; never more than 256 |
+| `max_alive` | 8 | a number (0-1024) or an object with `base` and the same optional player bonuses and `cap` as `count`; never more than 1024. A wave only fills the free room under this limit |
 | `per_type` | false | `max_alive` (and `skip_when_full`) count only the summoner's live adds of this summon's own types (`entity` and its `alternatives`), not all its adds, so a boss with several kinds of adds keeps a separate limit for each |
 | `forward` / `up` / `right` | 0 | offset of the spawn point from the mob, along its facing |
 | `spread` | 1.0 | random scatter around that point (without a `placement`) |
@@ -507,7 +507,7 @@ and draws with its `trail` particles (give it one, or nobody sees it).
 | `speed` | required | blocks per tick: a number, or a ramp `{ "start", "step", "max" }` (`step` per tick) |
 | `turn` | full homing | degrees per tick it may turn |
 | `lifetime` | 10 | seconds before it expires |
-| `count` | 1 | shots, as a summon's count (`3` or `{ "min", "max", "per_player", "per_extra_player", "cap" }`) |
+| `count` | 1 | shots, as a summon's count (`3` or `{ "min", "max", "per_player", "per_extra_player", "cap" }`; at most 256) |
 | `interval` | 0 | seconds between two shots (the rest fire after the ability ends too, unless the mob dies or unloads) |
 | `hit_radius` | 0 | an enemy this close to the shot is hit; 0 = only on contact |
 | `hit` | none | what it deals on the enemy it hits ([hit](#hit---area-attack) fields; `amount` x R; vanilla's hurt push only) |
@@ -1200,7 +1200,10 @@ vanilla death (animation, experience). Milestone M1 adds no attack of its own; t
   loaded dragon (`adopt`; logged: `hosted Ender Dragon ... is now the End's fight dragon`): vanilla then keeps its bar
   on it and never takes it for a stray. A fight that tracks another dragon that is alive and loaded is left alone (two
   tagged dragons can exist). When an adopted dragon dies, the fight is only marked over (bar hidden): no vanilla exit
-  portal, gateway or egg, since the datapack's End builds its own (`exit_portal: true` = vanilla's). A hosted dragon
+  portal, gateway or egg, since the datapack's End builds its own (`exit_portal: true` = vanilla's). With `hand_off`
+  tags this only holds when the dragon dies carrying one of them (the datapack's death sequence had it); a dragon that
+  vanilla kills first (a lethal hit while it sits, or vanilla's death phase ending it far from or right at the portal)
+  gets vanilla's exit portal, gateway and egg instead, logged as `died ... without any of [...]`. A hosted dragon
   that is removed without dying (discarded) also leaves the fight marked over, or vanilla would spawn a fresh, untagged
   dragon a minute later.
 - **Bar.** While it is the fight's dragon, the fight's own bar (vanilla's pink bar, the real max health) is its boss bar:
@@ -1236,9 +1239,11 @@ fights that: from the tick the dragon is at 1 HP (before Stellarity tags it) or 
 is cancelled and nothing of the fight runs any more: no abilities, hooks or `dragon_phase` (its fireball and breath are
 vanilla's again), no leash, recall teleport, strafe watchdog or landing refusal, no shield (it never refuses the final
 hit), glow, white bar or adds bar, no heal on kill. Only the chunk ticket and the End-fight tracking stay; the bar
-keeps its plain look. Every engine damage path goes through the dragon's own `hurt`, so vanilla's hold at 1 HP always
-applies (no `damage_taken` or rounding can skip it), and the engine never sets the dragon's health except a heal on kill,
-which the hand-off blocks. The shipped file sets this hand-off even with everything else off.
+keeps its plain look. Every engine damage path goes through the dragon's own `hurt`, so no `damage_taken` or rounding
+skips vanilla's hold at 1 HP, and the engine never sets the dragon's health except a heal on kill, which the hand-off
+blocks. Vanilla itself skips that hold for a lethal hit while the dragon sits, and its death phase sets it to 0 far
+from (over 150 blocks) or right at the portal; such a death never reaches the datapack, so vanilla's exit portal is
+built instead (see `exit_portal`). The shipped file sets this hand-off even with everything else off.
 
 **While a `boss.shield` stands** a hosted dragon also cannot land: a landing approach, a landing or a sitting phase is
 sent back to its holding pattern, and a `dragon_phase` `land` is refused.
@@ -1306,7 +1311,7 @@ Protection:
 |---|---|---|---|
 | fireball impact cloud (`fireballs_N`), per 0.6 s, indirect magic | 6 | 666 | instant damage I cloud |
 | roar breath cloud (`host.breath`), per 0.6 s, + Weakness 12 s | 6 | 666 | instant damage I + Weakness |
-| Ball of Blight (`blight`) | 10 | 1110 | 10 |
+| Ball of Blight (`blight`; 0.29 blocks/tick, turns 8°/tick, 15 s: sidestep it late) | 300 | 33,474 (a level-58 paladin at the 80 % Eden DR cap takes ~6,700 of 7,534 HP) | 10 |
 | shulker hell bullet, + Levitation 10 s | 4 | 444 | vanilla bullet, 4 |
 | vanilla wing / head hits (unchanged) | 5 / 10 | 555 / 1110 | same |
 
@@ -1358,6 +1363,11 @@ armour, Resistance, absorption. `/kill` and other damage that bypasses invulnera
 Mobs_LD behaviour with a `boss` block). A profile's own `cap_of_target_max_health` applies even with caps off. Hits
 without a mob behind them (falling, lava, a `no_attacker` hit no profile claims) are never capped. During i-frames
 vanilla passes only the excess over the last hit, which is capped alike.
+
+Both config files (`mobs_ld_damage.json` and `mobs_ld_threat.json`) are rewritten on load so new fields backfill. A
+file that does not parse is left untouched: the error is logged (and `/mobs_ld damage config` reports it), and the
+values loaded before stay in use, or the defaults on a first start. A value out of range (a cap at or below 0 or above
+1, a negative rate or radius, `maxThreat` at or below 0) is logged and replaced by that field's default.
 
 The damage audit (below) records each hit's raw number and, when a profile changed it, the profiled one.
 

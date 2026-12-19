@@ -94,6 +94,20 @@ class DragonLiveTest {
         assertFalse(tagsOnly.active(Set.of(), 0.0F), "health does not count without at_or_below_health");
     }
 
+    /**
+     * Audit M1: only a tag proves Stellarity's death sequence had the dragon, so only then is vanilla's exit portal
+     * suppressed. A dragon vanilla killed first (sitting, or its death phase) has none and gets vanilla's end.
+     */
+    @Test
+    void onlyAHandOffTagProvesTheDatapackTookTheDeath() {
+        HandOff stellarity = new HandOff(List.copyOf(STELLARITY_DEATH), Optional.of(1.0));
+        assertTrue(stellarity.tagged(Set.of("fe.boss", "stellarity.at_portal")));
+        assertTrue(stellarity.tagged(Set.of("stellarity.to_portal")));
+        assertFalse(stellarity.tagged(Set.of("fe.boss", "fe.mob")), "killed by vanilla before Stellarity tagged it");
+        assertTrue(stellarity.active(Set.of("fe.boss"), 0.0F), "at 0 HP the engine still stands down");
+        assertFalse(HandOff.NONE.tagged(STELLARITY_DEATH), "no tags configured: nothing is proof");
+    }
+
     @Test
     void shippedFileHandsOffButStaysOff() throws Exception {
         MobBehaviour shipped = shipped();
@@ -126,7 +140,11 @@ class DragonLiveTest {
                 .orElseThrow().cloud().orElseThrow();
         assertEquals(6.0, fireballCloud.damage());
         assertEquals(6.0, options.breath().cloud().orElseThrow().damage());
-        assertEquals(10.0, ((HomingEvent) live.abilities().get("blight").events().get(0)).hit().orElseThrow().amount().orElseThrow());
+        // Ball of Blight was retuned on live feedback (2026-12-09): sprint-fast, a turn limit so a late sidestep dodges it,
+        // and sized to almost one-shot a level-55 paladin at the 80 % Eden DR cap.
+        HomingEvent blight = (HomingEvent) live.abilities().get("blight").events().get(0);
+        assertEquals(300.0, blight.hit().orElseThrow().amount().orElseThrow());
+        assertEquals(Optional.of(8.0), blight.turn());
         assertEquals(4.0, ((HomingEvent) live.abilities().get("shulker_hell").events().get(0)).hit().orElseThrow().amount().orElseThrow());
     }
 
