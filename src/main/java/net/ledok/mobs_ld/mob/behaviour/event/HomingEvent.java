@@ -67,6 +67,10 @@ public record HomingEvent(double at, String entity, HomingTarget target, AimPoin
         if (!event.entity.equals(ORB) && ResourceLocation.tryParse(event.entity) == null) {
             return DataResult.error(() -> "A homing event's entity '" + event.entity + "' is no entity id (or 'orb')");
         }
+        if (event.entity.equals(ORB) && event.trail.isEmpty()) {
+            // An orb is drawn only by its trail: without one it is invisible damage (audit L16).
+            return DataResult.error(() -> "A homing 'orb' needs a \"trail\" particle, or nobody can see it coming");
+        }
         return DataResult.success(event);
     }
 

@@ -95,8 +95,22 @@ public final class ThreatEvents {
         }
     }
 
+    /** Ticks since its last hit given or taken within which a creature still counts as fighting. */
+    private static final int COMBAT_WINDOW = 600;
+
+    /** Hit something or was hit by something within the last 30 s (vanilla's own timestamps, no scan). */
+    static boolean recentlyInCombat(LivingEntity entity) {
+        int now = entity.tickCount;
+        // The timestamps, not the references: vanilla forgets who hurt it after 5 s, but keeps when.
+        return now - entity.getLastHurtByMobTimestamp() < COMBAT_WINDOW
+                || now - entity.getLastHurtMobTimestamp() < COMBAT_WINDOW;
+    }
+
     /** Adds {@code threat} for {@code source} on every mob near {@code patient} that is already fighting it. */
     private static void creditFightingMobs(LivingEntity patient, LivingEntity source, double threat) {
+        if (!recentlyInCombat(patient)) {
+            return; // nobody can be fighting it: skip the box scan (audit L22, group buffs out of combat)
+        }
         UUID patientId = patient.getUUID();
         AABB around = patient.getBoundingBox().inflate(ThreatConfig.get().healThreatRadius);
         for (Mob mob : patient.level().getEntitiesOfClass(Mob.class, around, Mob::isAlive)) {

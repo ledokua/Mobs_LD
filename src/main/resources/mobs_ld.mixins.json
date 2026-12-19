@@ -21,6 +21,7 @@
     "MobGoalsAccessor",
     "MobNavigationAccessor",
     "MobThreatMixin",
+    "PlayerAttackTargetMixin",
     "PlayerHitCapMixin",
     "ProjectileHomingMixin",
     "PlayerThreatAttributeMixin",

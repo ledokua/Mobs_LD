@@ -197,7 +197,7 @@ class DragonHostTest {
     @Test
     void speedRamp() {
         HomingEvent.Speed ramp = homing("{\"type\": \"homing\", \"at\": 0, \"entity\": \"orb\","
-                + " \"speed\": {\"start\": 0.2, \"step\": 0.02, \"max\": 0.8}}").speed();
+                + " \"trail\": \"minecraft:flame\", \"speed\": {\"start\": 0.2, \"step\": 0.02, \"max\": 0.8}}").speed();
         assertEquals(0.2, ramp.at(0), 1.0e-9);
         assertEquals(0.4, ramp.at(10), 1.0e-9);
         assertEquals(0.8, ramp.at(30), 1.0e-9);

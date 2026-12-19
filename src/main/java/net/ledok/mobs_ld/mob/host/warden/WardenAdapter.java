@@ -276,7 +276,9 @@ public final class WardenAdapter implements HostAdapter {
                 }
             }
             // Vanilla Brain pathfinding stops past FOLLOW_RANGE (48 blocks) after a 32-block deep_charge + roll separation.
-            if (target != null && target.isAlive() && warden.getNavigation().isDone() && warden.tickCount % 5 == 0) {
+            ChaseBackoff backoff = combat.hostState(ChaseBackoff.class, ChaseBackoff::new);
+            if (target != null && target.isAlive() && warden.getNavigation().isDone() && warden.tickCount % 5 == 0
+                    && warden.tickCount >= backoff.nextTry) {
                 double dx = target.getX() - warden.getX();
                 double dz = target.getZ() - warden.getZ();
                 double horiz = Math.hypot(dx, dz);
@@ -291,6 +293,9 @@ public final class WardenAdapter implements HostAdapter {
                             break;
                         }
                     }
+                    // Three failed searches: wait before searching again, longer each time up to 4 s (audit L5).
+                    backoff.failures = moved ? 0 : Math.min(backoff.failures + 1, 4);
+                    backoff.nextTry = warden.tickCount + (moved ? 0 : 5 << backoff.failures);
                     if (!moved) {
                         double direct = Math.min(4.0, horiz);
                         warden.getMoveControl().setWantedPosition(
@@ -299,6 +304,12 @@ public final class WardenAdapter implements HostAdapter {
                 }
             }
         }
+    }
+
+    /** The chase fallback's back-off after its path searches failed. */
+    private static final class ChaseBackoff {
+        private int failures;
+        private int nextTry;
     }
 
     /** An ability, a {@code clip} event or the stagger names a clip: its vanilla cue ({@link WardenCues}). */

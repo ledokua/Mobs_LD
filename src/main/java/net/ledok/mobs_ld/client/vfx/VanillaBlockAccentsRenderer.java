@@ -951,21 +951,23 @@ final class VanillaBlockAccentsRenderer {
 
     private static void drawPixelRing(Matrix4f m, VertexConsumer out, float innerR, float outerR,
                                       float fillFrac, float y, int fillCol, int borderCol) {
-        int cells = Math.min(26, Math.max(2, (int) Math.ceil(outerR / PIXEL)));
+        // Bigger pixels for a bigger shape instead of cutting it off at 26 cells (audit L24).
+        float px = Math.max(PIXEL, outerR / 26.0F);
+        int cells = Math.max(2, (int) Math.ceil(outerR / px));
         float innerSq = innerR * innerR;
         float outerSq = outerR * outerR;
         float activeOuter = Mth.lerp(fillFrac, innerR, outerR);
         float activeSq = activeOuter * activeOuter;
-        float borderBandIn = (innerR + PIXEL) * (innerR + PIXEL);
-        float borderBandOut = Math.max(0.0F, outerR - PIXEL) * Math.max(0.0F, outerR - PIXEL);
+        float borderBandIn = (innerR + px) * (innerR + px);
+        float borderBandOut = Math.max(0.0F, outerR - px) * Math.max(0.0F, outerR - px);
         for (int gx = -cells; gx < cells; gx++) {
-            float x0 = gx * PIXEL;
-            float x1 = x0 + PIXEL;
-            float cx = x0 + PIXEL * 0.5F;
+            float x0 = gx * px;
+            float x1 = x0 + px;
+            float cx = x0 + px * 0.5F;
             for (int gz = -cells; gz < cells; gz++) {
-                float z0 = gz * PIXEL;
-                float z1 = z0 + PIXEL;
-                float cz = z0 + PIXEL * 0.5F;
+                float z0 = gz * px;
+                float z1 = z0 + px;
+                float cz = z0 + px * 0.5F;
                 float dSq = cx * cx + cz * cz;
                 if (dSq > outerSq || dSq < innerSq) {
                     continue;
@@ -982,20 +984,22 @@ final class VanillaBlockAccentsRenderer {
 
     private static void drawPixelCone(Matrix4f m, VertexConsumer out, float radius, float angleDeg,
                                       float fillFrac, float y, int fillCol, int borderCol) {
-        int cells = Math.min(24, Math.max(2, (int) Math.ceil(radius / PIXEL)));
+        // Bigger pixels for a bigger shape instead of cutting it off at 24 cells (audit L24).
+        float px = Math.max(PIXEL, radius / 24.0F);
+        int cells = Math.max(2, (int) Math.ceil(radius / px));
         float outerSq = radius * radius;
         float activeSq = (radius * fillFrac) * (radius * fillFrac);
-        float borderOutSq = Math.max(0.0F, radius - PIXEL) * Math.max(0.0F, radius - PIXEL);
+        float borderOutSq = Math.max(0.0F, radius - px) * Math.max(0.0F, radius - px);
         float halfCos = Mth.cos((angleDeg * 0.5F) * (float) (Math.PI / 180.0));
         float edgeCos = Mth.cos(Math.max(0.0F, angleDeg * 0.5F - 6.0F) * (float) (Math.PI / 180.0));
         for (int gx = -cells; gx < cells; gx++) {
-            float x0 = gx * PIXEL;
-            float x1 = x0 + PIXEL;
-            float cx = x0 + PIXEL * 0.5F;
+            float x0 = gx * px;
+            float x1 = x0 + px;
+            float cx = x0 + px * 0.5F;
             for (int gz = 0; gz < cells; gz++) {
-                float z0 = gz * PIXEL;
-                float z1 = z0 + PIXEL;
-                float cz = z0 + PIXEL * 0.5F;
+                float z0 = gz * px;
+                float z1 = z0 + px;
+                float cz = z0 + px * 0.5F;
                 float dSq = cx * cx + cz * cz;
                 if (dSq > outerSq || dSq < 0.04F) {
                     continue;

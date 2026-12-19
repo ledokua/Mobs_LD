@@ -33,8 +33,8 @@ public record CloudSpec(double radius, double duration, List<HitSpec.EffectSpec>
      * clouds existed; files that list them read the same.
      */
     public static final MapCodec<CloudSpec> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Codec.DOUBLE.fieldOf("radius").forGetter(CloudSpec::radius),
-            Codec.DOUBLE.fieldOf("duration").forGetter(CloudSpec::duration),
+            Codec.doubleRange(0.0, 64.0).fieldOf("radius").forGetter(CloudSpec::radius),
+            Codec.doubleRange(0.0, 3600.0).fieldOf("duration").forGetter(CloudSpec::duration),
             HitSpec.EffectSpec.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(CloudSpec::effects),
             Codec.doubleRange(-1.0, 1.0).optionalFieldOf("grow", 0.0).forGetter(CloudSpec::grow),
             Codec.doubleRange(0.05, 60.0).optionalFieldOf("reapply").forGetter(CloudSpec::reapply),

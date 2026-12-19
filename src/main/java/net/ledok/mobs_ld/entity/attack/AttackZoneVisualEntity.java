@@ -195,12 +195,24 @@ public class AttackZoneVisualEntity extends Entity {
         entityData.set(DATA_PREVIEW_COLOR, config.resolvedPreviewColor());
         entityData.set(DATA_TOTAL_WINDUP, Math.max(1, totalWindupTicks));
         entityData.set(DATA_WINDUP_TIMER, totalWindupTicks);
+        sentTimer = totalWindupTicks;
+        sentAt = level().getGameTime();
         entityData.set(DATA_FORCE_INVOKE, false);
         entityData.set(DATA_IS_PREVIEW, preview);
     }
 
+    /**
+     * The countdown is synced once; clients count it down themselves. It is sent again only when it stops following a
+     * plain one-per-tick countdown (a pause, a speed change), instead of every tick to every tracking player (L24).
+     */
     public void setWindupTimer(int windupTimer) {
-        entityData.set(DATA_WINDUP_TIMER, windupTimer);
+        long now = level().getGameTime();
+        int predicted = (int) Math.max(0L, sentTimer - (now - sentAt));
+        if (windupTimer != predicted) {
+            entityData.set(DATA_WINDUP_TIMER, windupTimer);
+            sentTimer = windupTimer;
+            sentAt = now;
+        }
     }
 
     public void setForceInvoke(boolean forceInvoke) {
@@ -252,7 +264,15 @@ public class AttackZoneVisualEntity extends Entity {
     }
 
     public int getWindupTimer() {
-        return entityData.get(DATA_WINDUP_TIMER);
+        return level().isClientSide() ? clientTimer : entityData.get(DATA_WINDUP_TIMER);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_WINDUP_TIMER.equals(key)) {
+            clientTimer = entityData.get(DATA_WINDUP_TIMER);
+        }
     }
 
     public int getTotalWindup() {
@@ -279,6 +299,14 @@ public class AttackZoneVisualEntity extends Entity {
         return entityData.get(DATA_ALWAYS_RENDER);
     }
 
+    /** Server: the countdown last synced, and when. Client: its own countdown. */
+    private int sentTimer;
+    private long sentAt;
+    private int clientTimer;
+
+    /** A telegraph lives as long as its ability's windup at most; 5 minutes is far past any real one. */
+    static final int MAX_AGE_TICKS = 6000;
+
     public void followEntity(LivingEntity entity) {
         trackedEntityId = entity.getUUID();
     }
@@ -286,7 +314,17 @@ public class AttackZoneVisualEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel world) || trackedEntityId == null) {
+        if (!(level() instanceof ServerLevel world)) {
+            if (clientTimer > 0) {
+                clientTimer--; // the client's own countdown (see setWindupTimer)
+            }
+            return;
+        }
+        if (tickCount > MAX_AGE_TICKS) {
+            discard(); // its run should have removed it long ago: never left on the ground (audit L22)
+            return;
+        }
+        if (trackedEntityId == null) {
             return;
         }
         Entity tracked = world.getEntity(trackedEntityId);

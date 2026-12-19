@@ -36,14 +36,14 @@ public record ChaseEvent(double at, String clip, double maxTime, double speed, d
     public static final MapCodec<ChaseEvent> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.DOUBLE.fieldOf("at").forGetter(ChaseEvent::at),
             Codec.STRING.optionalFieldOf("clip", "").forGetter(ChaseEvent::clip),
-            Codec.DOUBLE.fieldOf("max_time").forGetter(ChaseEvent::maxTime),
-            Codec.DOUBLE.fieldOf("speed").forGetter(ChaseEvent::speed),
-            Codec.DOUBLE.optionalFieldOf("turn_rate", 6.0).forGetter(ChaseEvent::turnRate),
-            Codec.DOUBLE.optionalFieldOf("reach", 3.0).forGetter(ChaseEvent::reach),
+            Codec.doubleRange(0.0, 600.0).fieldOf("max_time").forGetter(ChaseEvent::maxTime),
+            Codec.doubleRange(0.0, 10.0).fieldOf("speed").forGetter(ChaseEvent::speed),
+            Codec.doubleRange(0.0, 360.0).optionalFieldOf("turn_rate", 6.0).forGetter(ChaseEvent::turnRate),
+            Codec.doubleRange(0.0, 64.0).optionalFieldOf("reach", 3.0).forGetter(ChaseEvent::reach),
             Codec.STRING.optionalFieldOf("on_reach").forGetter(ChaseEvent::onReach),
             Codec.STRING.optionalFieldOf("on_timeout").forGetter(ChaseEvent::onTimeout),
             DashEvent.WallRule.CODEC.optionalFieldOf("on_wall", DashEvent.WallRule.STAGGER).forGetter(ChaseEvent::onWall),
-            Codec.DOUBLE.optionalFieldOf("width", 2.0).forGetter(ChaseEvent::width),
+            Codec.doubleRange(0.0, 64.0).optionalFieldOf("width", 2.0).forGetter(ChaseEvent::width),
             HitSpec.CODEC.optionalFieldOf("hit").forGetter(ChaseEvent::hit)
     ).apply(i, ChaseEvent::new));
 

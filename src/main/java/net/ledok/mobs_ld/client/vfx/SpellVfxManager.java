@@ -20,6 +20,11 @@ public final class SpellVfxManager {
     }
 
     public static void spawn(SpellVfxPayload payload) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != lastLevel) {
+            ACTIVE.clear(); // they belonged to the level before
+            lastLevel = level;
+        }
         if (ACTIVE.size() >= MAX_ACTIVE) {
             ACTIVE.removeFirst();
         }
@@ -35,13 +40,17 @@ public final class SpellVfxManager {
         }
     }
 
+    private static ClientLevel lastLevel;
+
     public static void tick(Minecraft client) {
         if (ACTIVE.isEmpty()) {
             return;
         }
         ClientLevel level = client.level;
-        if (level == null) {
+        if (level == null || level != lastLevel) {
+            // A new level (a dimension change): effects of the old one would draw at its coordinates here (L24).
             ACTIVE.clear();
+            lastLevel = level;
             return;
         }
         if (client.isPaused()) {
@@ -57,6 +66,7 @@ public final class SpellVfxManager {
 
     public static void reset() {
         ACTIVE.clear();
+        lastLevel = null;
     }
 
     static List<SpellVfxInstance> active() {

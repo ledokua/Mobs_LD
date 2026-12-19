@@ -25,6 +25,17 @@ public final class DamageLedger {
         hits.addLast(new Hit(attacker, amount, now));
     }
 
+    /** Whether {@code attacker} dealt any damage within the window ending at {@code now} (stops at the first hit). */
+    public boolean hitBy(UUID attacker, long now) {
+        prune(now);
+        for (Hit hit : hits) {
+            if (hit.amount() > 0.0 && hit.attacker().equals(attacker)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Damage {@code attacker} dealt within the window ending at {@code now}. */
     public double dealtBy(UUID attacker, long now) {
         prune(now);

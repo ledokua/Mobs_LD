@@ -54,9 +54,9 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
     /** A strip {@code width} wide, from {@code offset} to {@code offset + length} ahead of the origin. */
     record Rectangle(double width, double length, double offset) implements Shape {
         static final MapCodec<Rectangle> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Codec.DOUBLE.fieldOf("width").forGetter(Rectangle::width),
-                Codec.DOUBLE.fieldOf("length").forGetter(Rectangle::length),
-                Codec.DOUBLE.optionalFieldOf("offset", 0.0).forGetter(Rectangle::offset)
+                Codec.doubleRange(0.0, 256.0).fieldOf("width").forGetter(Rectangle::width),
+                Codec.doubleRange(0.0, 256.0).fieldOf("length").forGetter(Rectangle::length),
+                Codec.doubleRange(-256.0, 256.0).optionalFieldOf("offset", 0.0).forGetter(Rectangle::offset)
         ).apply(i, Rectangle::new));
 
         @Override
@@ -92,8 +92,8 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
     /** A wedge {@code angle} degrees wide and {@code radius} long, centred on the facing. */
     record Cone(double radius, double angle) implements Shape {
         static final MapCodec<Cone> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Codec.DOUBLE.fieldOf("radius").forGetter(Cone::radius),
-                Codec.DOUBLE.fieldOf("angle").forGetter(Cone::angle)
+                Codec.doubleRange(0.0, 256.0).fieldOf("radius").forGetter(Cone::radius),
+                Codec.doubleRange(0.0, 360.0).fieldOf("angle").forGetter(Cone::angle)
         ).apply(i, Cone::new));
 
         @Override
@@ -135,7 +135,7 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
 
     record Circle(double radius) implements Shape {
         static final MapCodec<Circle> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Codec.DOUBLE.fieldOf("radius").forGetter(Circle::radius)
+                Codec.doubleRange(0.0, 256.0).fieldOf("radius").forGetter(Circle::radius)
         ).apply(i, Circle::new));
 
         @Override
@@ -179,9 +179,9 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
         /** Longest widening lane (each way), so its telegraph stays cheap to draw. */
         public static final double MAX_WIDENED_LENGTH = 48.0;
         static final MapCodec<Rays> CODEC = RecordCodecBuilder.<Rays>mapCodec(i -> i.group(
-                Codec.INT.fieldOf("count").forGetter(Rays::count),
-                Codec.DOUBLE.fieldOf("length").forGetter(Rays::length),
-                Codec.DOUBLE.fieldOf("width").forGetter(Rays::width),
+                Codec.intRange(1, 128).fieldOf("count").forGetter(Rays::count),
+                Codec.doubleRange(0.0, 256.0).fieldOf("length").forGetter(Rays::length),
+                Codec.doubleRange(0.0, 256.0).fieldOf("width").forGetter(Rays::width),
                 Codec.doubleRange(0.0, 16.0).optionalFieldOf("widen", 0.0).forGetter(Rays::widen)
         ).apply(i, Rays::new)).validate(rays -> rays.widen() > 0.0 && rays.length() > MAX_WIDENED_LENGTH
                 ? DataResult.error(() -> "Widening rays reach at most " + MAX_WIDENED_LENGTH + " blocks each way, got "
@@ -213,9 +213,10 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
             int lines = lines();
             for (int i = 0; i < lines; i++) {
                 double yaw = Math.toRadians(i * (180.0 / lines));
-                Vec3 along = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
-                double alongRay = Math.abs(forward * along.x + right * along.z);
-                double acrossRay = Math.abs(-forward * along.z + right * along.x);
+                double ax = Math.cos(yaw); // no Vec3 per line: asked for every target every hit tick (audit L22)
+                double az = Math.sin(yaw);
+                double alongRay = Math.abs(forward * ax + right * az);
+                double acrossRay = Math.abs(-forward * az + right * ax);
                 if (alongRay <= length && acrossRay <= widthAt(alongRay) / 2.0) {
                     return true;
                 }
@@ -233,8 +234,10 @@ public sealed interface Shape permits Shape.Rectangle, Shape.Cone, Shape.Circle,
             return rayCount() / 2;
         }
 
+        /** {@code count} as the zone draws it: at least 2, rounded up to even (as {@link AttackZone.CircleRays}). */
         public int rayCount() {
-            return ((AttackZone.CircleRays) zone()).rayCount();
+            int rays = Math.max(2, count);
+            return (rays & 1) != 0 ? rays + 1 : rays;
         }
 
         @Override

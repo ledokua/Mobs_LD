@@ -55,13 +55,16 @@ public record AttackProfile(ResourceLocation entity, Optional<Double> referenceH
     public record Match(Optional<DamageTypeMatch> damageType, Optional<ResourceLocation> direct,
                         Optional<String> ability, boolean noAttacker, double within) {
         public static final Match ANY = new Match(Optional.empty(), Optional.empty(), Optional.empty(), false, 16.0);
-        public static final Codec<Match> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final Codec<Match> CODEC = RecordCodecBuilder.<Match>create(i -> i.group(
                 DamageTypeMatch.CODEC.optionalFieldOf("damage_type").forGetter(Match::damageType),
                 ResourceLocation.CODEC.optionalFieldOf("direct").forGetter(Match::direct),
                 Codec.STRING.optionalFieldOf("ability").forGetter(Match::ability),
                 Codec.BOOL.optionalFieldOf("no_attacker", false).forGetter(Match::noAttacker),
                 Codec.doubleRange(0.0, 128.0).optionalFieldOf("within", 16.0).forGetter(Match::within)
-        ).apply(i, Match::new));
+        ).apply(i, Match::new)).validate(match -> match.noAttacker && match.damageType.isEmpty()
+                // Without a damage type it would resize every fall, lava and drowning hit near such a mob (L21).
+                ? DataResult.error(() -> "\"no_attacker\" needs a \"damage_type\" (else it matches falls, lava, drowning)")
+                : DataResult.success(match));
 
         /** {@code direct}: the direct entity's type id or null; {@code ability}: the dealer's running ability or null. */
         public boolean matches(DamageSource source, ResourceLocation direct, String ability) {

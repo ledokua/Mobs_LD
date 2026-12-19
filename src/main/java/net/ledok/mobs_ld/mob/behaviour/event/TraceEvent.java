@@ -45,7 +45,7 @@ public record TraceEvent(double from, double to, List<String> path, double radiu
             Codec.DOUBLE.fieldOf("from").forGetter(TraceEvent::from),
             Codec.DOUBLE.fieldOf("to").forGetter(TraceEvent::to),
             Codec.STRING.listOf().fieldOf("path").forGetter(TraceEvent::path),
-            Codec.DOUBLE.optionalFieldOf("radius", 0.6).forGetter(TraceEvent::radius),
+            Codec.doubleRange(0.0, 32.0).optionalFieldOf("radius", 0.6).forGetter(TraceEvent::radius),
             Codec.STRING.optionalFieldOf("clip").forGetter(TraceEvent::clip),
             Codec.DOUBLE.optionalFieldOf("aim_side").forGetter(TraceEvent::aimSide),
             HitSpec.CODEC.optionalFieldOf("hit", HitSpec.DEFAULT).forGetter(TraceEvent::hit)

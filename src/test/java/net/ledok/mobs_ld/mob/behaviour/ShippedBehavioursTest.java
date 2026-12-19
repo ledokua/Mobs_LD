@@ -393,8 +393,9 @@ class ShippedBehavioursTest {
             assertEquals(2.6, event.up());
             assertEquals(1.5, event.spread());
             assertTrue(event.telegraph().isEmpty() && event.placement().isEmpty() && event.scale().isEmpty());
-            assertTrue(event.loot() && event.xp());
-            assertFalse(event.bound());
+            // Audit L8 (LeDok, 2026-12-20): like every other boss's adds, no loot or XP and bound to him.
+            assertFalse(event.loot() || event.xp());
+            assertTrue(event.bound());
             assertEquals(SummonEvent.AddTarget.AIM, event.target());
             assertTrue(event.minionLink().isEmpty(), "Gorefist's rot warts do not hurt him");
             assertEquals(event.at(), event.begin(), "untelegraphed: fires at its time, as before");

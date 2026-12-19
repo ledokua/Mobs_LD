@@ -72,7 +72,7 @@ public record MobBehaviour(
             HostSpec.CODEC.optionalFieldOf("host", HostSpec.NONE).forGetter(MobBehaviour::host),
             Codec.unboundedMap(Codec.STRING, TargetSlot.CODEC).optionalFieldOf("target_slots", Map.of()).forGetter(MobBehaviour::targetSlots),
             Movement.CODEC.optionalFieldOf("movement", Movement.DEFAULT).forGetter(MobBehaviour::movement),
-            Codec.DOUBLE.optionalFieldOf("global_cooldown", 0.5).forGetter(MobBehaviour::globalCooldown),
+            Codec.doubleRange(0.0, 3600.0).optionalFieldOf("global_cooldown", 0.5).forGetter(MobBehaviour::globalCooldown),
             Codec.intRange(1, 1000).optionalFieldOf("hits_to_break").forGetter(MobBehaviour::hitsToBreak),
             Ability.CODEC.optionalFieldOf("intro").forGetter(MobBehaviour::intro),
             Stagger.CODEC.optionalFieldOf("stagger").forGetter(MobBehaviour::stagger),
@@ -335,11 +335,11 @@ public record MobBehaviour(
                 Optional.empty(), Optional.empty(), ReachRule.PATH, Optional.empty(), 8, Optional.empty());
         public static final Codec<Movement> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Style.CODEC.optionalFieldOf("style", Style.STANDOFF).forGetter(Movement::style),
-                Codec.DOUBLE.optionalFieldOf("distance", 2.0).forGetter(Movement::distance),
-                Codec.DOUBLE.optionalFieldOf("speed", 1.0).forGetter(Movement::speed),
+                Codec.doubleRange(0.0, 256.0).optionalFieldOf("distance", 2.0).forGetter(Movement::distance),
+                Codec.doubleRange(0.0, 100.0).optionalFieldOf("speed", 1.0).forGetter(Movement::speed),
                 TargetRule.CODEC.optionalFieldOf("follow", TargetRule.CURRENT).forGetter(Movement::follow),
-                Codec.DOUBLE.optionalFieldOf("reach_height").forGetter(Movement::reachHeight),
-                Codec.DOUBLE.optionalFieldOf("reach_depth").forGetter(Movement::reachDepth),
+                Codec.doubleRange(0.0, 512.0).optionalFieldOf("reach_height").forGetter(Movement::reachHeight),
+                Codec.doubleRange(0.0, 512.0).optionalFieldOf("reach_depth").forGetter(Movement::reachDepth),
                 ReachRule.CODEC.optionalFieldOf("reach_rule", ReachRule.PATH).forGetter(Movement::reachRule),
                 Codec.doubleRange(0.0, 600.0).optionalFieldOf("lose_after").forGetter(Movement::loseAfter),
                 Codec.intRange(1, 384).optionalFieldOf("ground_scan", 8).forGetter(Movement::groundScan),
@@ -501,10 +501,10 @@ public record MobBehaviour(
                             double aimSide, boolean invulnerable, boolean skipWhenFull, List<AbilityEvent> events) {
             static final MapCodec<Core> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.optionalFieldOf("clip", "").forGetter(Core::clip),
-                Codec.DOUBLE.fieldOf("duration").forGetter(Core::duration),
+                Codec.doubleRange(0.0, 3600.0).fieldOf("duration").forGetter(Core::duration),
                 Seconds.CODEC.optionalFieldOf("cooldown", Seconds.of(0.0)).forGetter(Core::cooldown),
                 Seconds.CODEC.optionalFieldOf("initial_cooldown", Seconds.of(0.0)).forGetter(Core::initialCooldown),
-                Codec.INT.optionalFieldOf("weight", 1).forGetter(Core::weight),
+                Codec.intRange(0, 1_000_000).optionalFieldOf("weight", 1).forGetter(Core::weight),
                 Range.CODEC.optionalFieldOf("range", Range.ANY).forGetter(Core::range),
                 TargetRule.CODEC.optionalFieldOf("target", TargetRule.CURRENT).forGetter(Core::target),
                 Codec.DOUBLE.optionalFieldOf("track_until").forGetter(Core::trackUntil),
@@ -720,7 +720,7 @@ public record MobBehaviour(
     public record Stagger(String clip, double duration, double recover) {
         public static final Codec<Stagger> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.optionalFieldOf("clip", "stagger").forGetter(Stagger::clip),
-                Codec.DOUBLE.fieldOf("duration").forGetter(Stagger::duration),
+                Codec.doubleRange(0.0, 600.0).fieldOf("duration").forGetter(Stagger::duration),
                 Codec.doubleRange(0.0, 60.0).optionalFieldOf("recover", 0.0).forGetter(Stagger::recover)
         ).apply(i, Stagger::new));
     }
@@ -761,7 +761,7 @@ public record MobBehaviour(
                 Ability.CODEC.optionalFieldOf("transition").forGetter(Phase::transition),
                 Codec.unboundedMap(Codec.STRING, Seconds.CODEC).optionalFieldOf("cooldowns", Map.of()).forGetter(Phase::cooldowns),
                 Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("ready_in", Map.of()).forGetter(Phase::readyIn),
-                Codec.DOUBLE.optionalFieldOf("attack_speed", 1.0).forGetter(Phase::attackSpeed),
+                Codec.doubleRange(0.0, 100.0).optionalFieldOf("attack_speed", 1.0).forGetter(Phase::attackSpeed),
                 DamageTaken.CODEC.listOf().optionalFieldOf("damage_taken", List.of()).forGetter(Phase::damageTaken),
                 Codec.STRING.optionalFieldOf("texture").forGetter(Phase::texture),
                 Movement.CODEC.optionalFieldOf("movement").forGetter(Phase::movement),
@@ -814,7 +814,7 @@ public record MobBehaviour(
     public record DamageTaken(Kind kind, double multiplier, Optional<ResourceLocation> whileAdds) {
         public static final Codec<DamageTaken> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Kind.CODEC.fieldOf("kind").forGetter(DamageTaken::kind),
-                Codec.DOUBLE.fieldOf("multiplier").forGetter(DamageTaken::multiplier),
+                Codec.doubleRange(0.0, 1000.0).fieldOf("multiplier").forGetter(DamageTaken::multiplier),
                 ResourceLocation.CODEC.optionalFieldOf("while_adds").forGetter(DamageTaken::whileAdds)
         ).apply(i, DamageTaken::new));
 
@@ -879,8 +879,8 @@ public record MobBehaviour(
     ) {
         public static final Codec<Boss> CODEC = RecordCodecBuilder.<Boss>create(i -> i.group(
                 BossBar.CODEC.optionalFieldOf("bar").forGetter(Boss::bar),
-                Codec.DOUBLE.optionalFieldOf("leash", 0.0).forGetter(Boss::leash),
-                Codec.DOUBLE.optionalFieldOf("reset_after", 15.0).forGetter(Boss::resetAfter),
+                Codec.doubleRange(0.0, 4096.0).optionalFieldOf("leash", 0.0).forGetter(Boss::leash),
+                Codec.doubleRange(0.0, 3600.0).optionalFieldOf("reset_after", 15.0).forGetter(Boss::resetAfter),
                 SoftEnrage.CODEC.optionalFieldOf("soft_enrage").forGetter(Boss::softEnrage),
                 EngageOn.CODEC.optionalFieldOf("engage_on", EngageOn.ANY).forGetter(Boss::engageOn),
                 WardDamage.CODEC.optionalFieldOf("ward_damage").forGetter(Boss::wardDamage),
@@ -1063,8 +1063,8 @@ public record MobBehaviour(
 
     public record SoftEnrage(double after, double damageMultiplier, Optional<String> clip) {
         public static final Codec<SoftEnrage> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.DOUBLE.fieldOf("after").forGetter(SoftEnrage::after),
-                Codec.DOUBLE.optionalFieldOf("damage_multiplier", 2.0).forGetter(SoftEnrage::damageMultiplier),
+                Codec.doubleRange(0.0, 86400.0).fieldOf("after").forGetter(SoftEnrage::after),
+                Codec.doubleRange(0.0, 1000.0).optionalFieldOf("damage_multiplier", 2.0).forGetter(SoftEnrage::damageMultiplier),
                 Codec.STRING.optionalFieldOf("clip").forGetter(SoftEnrage::clip)
         ).apply(i, SoftEnrage::new));
     }

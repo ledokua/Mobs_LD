@@ -13,6 +13,8 @@ import net.minecraft.util.RandomSource;
 public final class ScreenShake {
     /** Peak camera offset, in blocks, of a strength-1.0 shake felt point-blank. */
     private static final float MAX_PEAK = 0.32F;
+    /** The farthest a shake is felt, in blocks. */
+    private static final double MAX_RADIUS = 128.0;
 
     private static float magnitude = 0.0F;
     private static int ticksRemaining = 0;
@@ -37,9 +39,12 @@ public final class ScreenShake {
      */
     public static void shakeAt(double x, double y, double z, float strength, double radius) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || strength <= 0.0F || radius <= 0.0) {
+        // NaN or Infinity from a bad animation file would break the camera or shake the whole level (audit L23).
+        if (mc.player == null || !Float.isFinite(strength) || !Double.isFinite(radius) || strength <= 0.0F
+                || radius <= 0.0) {
             return;
         }
+        radius = Math.min(radius, MAX_RADIUS);
         double distSqr = mc.player.distanceToSqr(x, y, z);
         if (distSqr >= radius * radius) {
             return;
@@ -56,6 +61,10 @@ public final class ScreenShake {
      * @param durationTicks  how long it decays to zero over
      */
     public static void trigger(float strength, int durationTicks) {
+        if (!Float.isFinite(strength) || strength <= 0.0F) {
+            return;
+        }
+        strength = Math.min(strength, MAX_PEAK);
         if (strength <= magnitude && ticksRemaining > 0) {
             return; // don't let a weaker shake cut a stronger one short
         }

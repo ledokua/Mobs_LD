@@ -278,8 +278,8 @@ public record HitSpec(Optional<Double> damage, Optional<Double> amount, Optional
 
         public static final Codec<EffectSpec> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(EffectSpec::id),
-                Codec.DOUBLE.fieldOf("duration").forGetter(EffectSpec::duration),
-                Codec.INT.optionalFieldOf("amplifier", 0).forGetter(EffectSpec::amplifier)
+                Codec.doubleRange(0.0, 86400.0).fieldOf("duration").forGetter(EffectSpec::duration),
+                Codec.intRange(0, 255).optionalFieldOf("amplifier", 0).forGetter(EffectSpec::amplifier)
         ).apply(i, EffectSpec::new));
 
         /** Resolved at use time, so a datapack may name effects from optional mods; missing ones are skipped. */

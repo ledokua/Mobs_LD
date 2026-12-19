@@ -40,6 +40,9 @@ public class MobsLdMod implements ModInitializer {
         HitTracks.register();
         AttackProfiles.register();
         DamageConfig.get(); // writes config/mobs_ld_damage.json with its defaults on the first start
+        // Loaded here, on the main thread, not lazily by the first mob built (that can be a worldgen thread, and two
+        // threads could load it at once: audit L20).
+        net.ledok.mobs_ld.config.ThreatConfig.get();
         ModEffects.register();
         ModPotions.register();
         ModCreativeTabs.register();

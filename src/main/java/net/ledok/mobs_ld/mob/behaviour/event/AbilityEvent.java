@@ -104,6 +104,13 @@ public interface AbilityEvent {
         /** The ability was interrupted (phase change, stagger, reset) before {@link AbilityEvent#end()}. */
         default void cancel(AbilityRun run) {
         }
+
+        /**
+         * The mob left the level mid-event (destroyed, unloaded): touch no other entity's existence, but let go of
+         * anything held (a grabbed player must not fall without protection, audit L10).
+         */
+        default void abandon(AbilityRun run) {
+        }
     }
 
     /** For events that just happen at one moment. */

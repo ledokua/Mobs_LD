@@ -26,7 +26,7 @@ public final class ModEntities {
             ResourceLocation.fromNamespaceAndPath(MobsLdMod.MOD_ID, "attack_zone_visual"),
             EntityType.Builder.of(AttackZoneVisualEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F)
-                    .clientTrackingRange(64)
+                    .clientTrackingRange(10) // 160 blocks: past any zone's reach + draw range (was 64 chunks, L24)
                     .build()
     );
 
