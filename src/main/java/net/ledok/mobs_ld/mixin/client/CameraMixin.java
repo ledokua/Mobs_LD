@@ -2,8 +2,10 @@ package net.ledok.mobs_ld.mixin.client;
 
 import net.ledok.mobs_ld.client.ScreenShake;
 import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,12 +27,23 @@ public abstract class CameraMixin {
             float partialTick,
             CallbackInfo ci
     ) {
-        float amount = ScreenShake.currentIntensity(partialTick);
-        if (amount <= 0.0F) {
+        float vertical = ScreenShake.vertical(partialTick);
+        float horizontal = ScreenShake.horizontal(partialTick);
+        if (vertical == 0.0F && horizontal == 0.0F) {
             return;
         }
-        float vertical = (float) (Math.random() * 2.0 - 1.0) * amount;
-        float horizontal = (float) (Math.random() * 2.0 - 1.0) * amount;
+        if (!detached) {
+            // First person: never push the eye into a block the player is standing against (the view would clip
+            // through the wall). Check where it would land; if that is inside a solid block, keep the eye where it is.
+            Camera self = (Camera) (Object) this;
+            Vec3 from = self.getPosition();
+            Vec3 to = from.add(new Vec3(self.getUpVector()).scale(vertical))
+                    .add(new Vec3(self.getLeftVector()).scale(horizontal));
+            BlockPos at = BlockPos.containing(to);
+            if (!at.equals(BlockPos.containing(from)) && !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+                return;
+            }
+        }
         mobs_ld$move(0.0F, vertical, horizontal);
     }
 }

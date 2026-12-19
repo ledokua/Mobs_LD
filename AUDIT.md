@@ -26,6 +26,7 @@ None found.
 ## Medium
 
 ### M1. A dragon death that skips the hand-off leaves the End without an exit portal
+- **Status:** fixed in 1.8.2 (see CHANGELOG).
 - **Where:** `mob/host/dragon/DragonAdapter.java:406-413` (`endFightOnDeath`), `mixin/dragon/EnderDragonHostMixin.java:75`.
   The documentation claim is in `docs/behaviour.md:1240`.
 - **Evidence (Confirmed in vanilla 1.21.1):** two vanilla paths kill the dragon outright instead of holding it at 1 HP:
@@ -45,6 +46,7 @@ None found.
   - Ask MCP eden whether the 2026-12-08 live kill produced the portal and loot.
 
 ### M2. Plain-number summon and homing counts have no upper limit
+- **Status:** fixed in 1.8.2 (see CHANGELOG).
 - **Where:** `mob/behaviour/event/SummonEvent.java:640-641` (`Count.CODEC`), `:684-685` (`MaxAlive.CODEC`);
   `HomingEvent.java:52` reuses `Count`.
 - **Evidence (Confirmed):** `Codec.either(Codec.INT, RANGE)`. The object form is range-checked (0..256, cap ≤1024);
@@ -55,6 +57,7 @@ None found.
 - **Fix:** use `Codec.intRange(0, 256)` / `intRange(0, 1024)` for the plain forms.
 
 ### M3. A broken config file is silently replaced with defaults
+- **Status:** fixed in 1.8.2 (see CHANGELOG).
 - **Where:** `config/DamageConfig.java:47-61` (`load`), `config/ThreatConfig.java` (`load`, same pattern).
 - **Evidence (Confirmed):**
   - `catch (Exception ignored)` falls through to `new DamageConfig()` and `save()`, which overwrites the file with
@@ -70,6 +73,7 @@ None found.
   - Clamp caps to (0, 1] and threat values to > 0.
 
 ### M4. A hosted dragon's background cost: End chunks ticking 24/7 and a 512-block entity scan
+- **Status:** fixed in 1.8.3 (see CHANGELOG).
 - **Where:** `DragonAdapter.java:741-748` (`keepLoaded`); `mob/combat/MobCombat.java:2011-2016` (`countShield`, live
   `within: 256`).
 - **Evidence (Confirmed):**
@@ -85,6 +89,7 @@ None found.
   - Query `getEntities(EntityTypeTest.forClass(EndCrystal.class), box, …)` and centre the box on the fight origin.
 
 ### M5. `hits` / `set` attack profiles ignore difficulty scaling
+- **Status:** fixed in 1.8.3 (see CHANGELOG).
 - **Where:** `mixin/LivingEntityHitMixin.java` (wrap of `LivingEntity.hurt`), `mob/damage/AttackShaping.java`.
 - **Evidence (Confirmed):**
   - `Player.hurt` applies difficulty first (Easy `min(f/2+1, f)`, Hard ×1.5), then calls `super.hurt`, where the
@@ -97,6 +102,7 @@ None found.
   measured at the server's difficulty.
 
 ### M6. Telegraph ground rendering has no cell cap and samples terrain heavily (client)
+- **Status:** fixed in 1.8.3 (see CHANGELOG).
 - **Where:** `client/renderer/AttackZoneVisualRenderer.java:261`, `:334-335`, `:364-365`; `TerrainDrape.java:45-78`.
 - **Evidence (Potential; cost estimated, not measured):**
   - Cells per axis are `ceil(2·size/0.25)` with no cap, so a 22-block ring is about 31k cells per frame per entity.
@@ -109,6 +115,7 @@ None found.
   reused arrays.
 
 ### M7. Screen shake ignores accessibility settings and strobes at high frame rates (client)
+- **Status:** fixed in 1.8.3 (see CHANGELOG).
 - **Where:** `client/ScreenShake.java:36`, `mixin/client/CameraMixin.java:31-34`.
 - **Evidence (Confirmed):**
   - Up to 0.32 blocks for 12 ticks.

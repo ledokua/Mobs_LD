@@ -43,6 +43,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -2092,8 +2093,14 @@ public final class MobCombat {
             }
             return count;
         }
+        // Ask the level for the shield's one entity type only: a box of 2 x within (512 blocks for the dragon's
+        // crystals) used to list every loaded entity in it (items, endermen, projectiles) twice a second.
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(shield.entity()).orElse(null);
+        if (type == null) {
+            return 0;
+        }
         AABB box = new AABB(at, at).inflate(shield.within());
-        for (Entity entity : level.getEntities((Entity) null, box, Entity::isAlive)) {
+        for (Entity entity : level.getEntities(type, box, Entity::isAlive)) {
             if (counts(shield, entity, summons.contains(entity.getUUID()), at)) {
                 count++;
             }

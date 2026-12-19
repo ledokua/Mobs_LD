@@ -84,4 +84,21 @@ class AttackProfileTest {
         assertTrue(AttackProfile.Match.ANY.matches(null, null, null));
         assertEquals(List.of(), parse("{ \"entity\": \"zombie\" }").orElseThrow().attacks());
     }
+
+    /** Audit M5: hits / set are Normal numbers and get vanilla's difficulty scaling; multiply already has it. */
+    @Test
+    void replacedHitsScaleWithDifficultyLikeVanilla() {
+        assertEquals(30.0F, AttackShaping.scaledFor(net.minecraft.world.Difficulty.HARD, 20.0F));
+        assertEquals(20.0F, AttackShaping.scaledFor(net.minecraft.world.Difficulty.NORMAL, 20.0F));
+        assertEquals(11.0F, AttackShaping.scaledFor(net.minecraft.world.Difficulty.EASY, 20.0F));
+        assertEquals(1.5F, AttackShaping.scaledFor(net.minecraft.world.Difficulty.EASY, 1.5F), "Easy never raises a hit");
+        AttackProfile.Attack hits = parse("{ \"entity\": \"zombie\", \"reference_hit\": 4, \"attacks\": [{ \"hits\": 2 }] }")
+                .orElseThrow().attacks().get(0);
+        AttackProfile.Attack set = parse("{ \"entity\": \"zombie\", \"attacks\": [{ \"set\": 9 }] }").orElseThrow().attacks().get(0);
+        AttackProfile.Attack multiply = parse("{ \"entity\": \"zombie\", \"attacks\": [{ \"multiply\": 2 }] }")
+                .orElseThrow().attacks().get(0);
+        assertTrue(hits.replacesAmount());
+        assertTrue(set.replacesAmount());
+        assertFalse(multiply.replacesAmount());
+    }
 }

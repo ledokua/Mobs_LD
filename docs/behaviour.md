@@ -1352,6 +1352,9 @@ An attack: `match` (every hit when absent; every field set must hold) and exactl
   attacker; the nearest such mob stands in as the dealer).
 - `hits: N` = N x `reference_hit` x R (attack_damage scaling by Dungeon Difficulty or Arenas still carries);
   `multiply: m` = the mod's own number x m; `set: n` = n; `ignore: true` = keep the number, stop looking.
+- `hits` and `set` are Normal-difficulty numbers. When the hit scales with difficulty (vanilla: every mob hit), they
+  are scaled the way vanilla scales a player's damage: Hard x1.5, Easy min(n / 2 + 1, n). `multiply` scales the
+  number vanilla already scaled, so it carries the difficulty by itself.
 
 The dealer is who DD Loot Stage scales by: the attacker (the shooter, the owner of a cloud), else a living direct
 source; never a player. Order of one hit: the profile (at the very start of `LivingEntity.hurt`, wrapping every other
